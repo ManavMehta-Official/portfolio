@@ -100,3 +100,12 @@
 .index{background:#f2d9c2}
 .entry,dialog{background:#fff0da;border-color:#bd8a88}
 #world :focus-visible,#world[data-lighting="day"] :focus-visible{outline-color:#f0a575}
+/* Clear daylight cards match the painted limestone and brass on the river. */
+#world[data-lighting="day"] button:not(.primary),#world[data-lighting="day"] .actions a,#world[data-lighting="day"] #progress,#world[data-lighting="day"] #tips,#world[data-lighting="day"] #reg-status{background:#fff0d6ee;border-color:#986d70;color:#463345}
+#world[data-lighting="day"] .brand b{color:#fff5df}
+#world #beacons button span{background:#9d5357}
+@media (min-width:661px) and (max-width:1000px){
+ #world #arrival{width:min(315px,calc(100% - 32px));bottom:24px;padding:14px 16px}
+ #world #arrival h2{font-size:30px}
+ #world #arrival #arr-hook{font-size:15px}
+}

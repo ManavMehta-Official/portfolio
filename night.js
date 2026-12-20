@@ -1,7 +1,7 @@
 import * as T from "three";
 // Azimuth and direction Y in the sky shader's angular chart. Both shaders
 // use the same positions so the light path remains under the visible disk.
-const moonAz=-.64,moonY=.185,sunAz=-.67,sunY=.105;
+const moonAz=-.64,moonY=.185,sunAz=-.65,sunY=.207;
 const moonUV=`vec2(${moonAz},${moonY})`,sunUV=`vec2(${sunAz},${sunY})`;
 // Original night-sky illustration in view direction: stays distant while sailing.
 export function nightSky(scene){
@@ -25,7 +25,7 @@ export function nightSky(scene){
   f=f*f*(3.-2.*f);
   return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);
  }
- vec3 cloudStroke(vec2 uv,float t,float glow){
+ vec4 cloudStroke(vec2 uv,float t,float glow){
   // Broken, flat color masses build the clouds like layered brushstrokes.
   vec2 w=uv*vec2(9.1,13.2)+vec2(t*.021,-t*.004);
   float low=paintNoise(w*.86);
@@ -35,13 +35,18 @@ export function nightSky(scene){
   float mask=smoothstep(.50,.553,torn)*gap;
   float rim=(1.-smoothstep(.012,.064,torn-.523))*mask;
   float slab=smoothstep(.55,.67,body)*mask;
-  return vec3(mask,rim*(.30+.70*glow),slab);
+  float edge=mask*(1.-smoothstep(.015,.031,abs(torn-.545)));
+  // Fine ink strokes carved into the silhouettes, not a grain overlay.
+  float curve=uv.y*63.+.31*sin(uv.x*16.8)+.18*sin(uv.x*39.0+uv.y*10.);
+  float hatch=(1.-smoothstep(.040,.17,abs(fract(curve+.5)-.5)))*rim*.32;
+  return vec4(mask,rim*(.30+.70*glow),slab,max(edge*.65,hatch));
  }
- vec3 skyPaint(vec3 base,vec3 cloud,vec3 shade,vec3 sunlit,vec3 silver){
+ vec3 skyPaint(vec3 base,vec4 cloud,vec3 shade,vec3 sunlit,vec3 silver){
   vec3 top=mix(shade,sunlit,.33+.66*cloud.y);
   top=mix(top,shade,smoothstep(.25,.60,cloud.z)*.52);
   top=mix(top,silver,cloud.y*.63);
-  return mix(base,top,cloud.x*.92);
+  top=mix(top,shade*.57,cloud.w*.76);
+  return mix(base,top,cloud.x*.94);
  }
  void main(){
   vec3 d=normalize(vP);
@@ -50,14 +55,14 @@ export function nightSky(scene){
   vec2 sun=uv-${sunUV},m=uv-${moonUV};
   float solarGlow=exp(-length(sun*vec2(1.03,1.95))*3.4);
   float halo=exp(-length(sun*vec2(1.,1.30))*8.);
-  vec3 zenith=vec3(.30,.49,.67),horizon=vec3(.94,.555,.451);
-  vec3 day=mix(horizon,zenith,smoothstep(.11,.65,h));
-  day=mix(day,vec3(.993,.733,.454),solarGlow*.69);
+  vec3 zenith=vec3(.44,.674,.751),horizon=vec3(.986,.783,.608);
+  vec3 day=mix(horizon,zenith,smoothstep(.015,.43,h));
+  day=mix(day,vec3(.993,.733,.454),solarGlow*.53);
   day=mix(day,vec3(1.,.88,.62),halo*.66);
   vec3 night=mix(vec3(.365,.328,.460),vec3(.098,.123,.268),smoothstep(.02,.58,h));
   night+=vec3(.68,.67,.83)*star(uv*27.)*smoothstep(.09,.36,d.y)*.58;
-  vec3 clouds=cloudStroke(uv,driftTime,solarGlow);
-  day=skyPaint(day,clouds,mix(vec3(.305,.346,.522),vec3(.765,.427,.493),solarGlow*.85),vec3(.979,.623,.493),vec3(1.,.818,.61));
+  vec4 clouds=cloudStroke(uv,driftTime,solarGlow);
+  day=skyPaint(day,clouds,mix(vec3(.479,.543,.585),vec3(.774,.529,.489),solarGlow*.90),vec3(.986,.847,.673),vec3(1.,.935,.742));
   night=skyPaint(night,clouds,vec3(.17,.20,.348),vec3(.40,.356,.48),vec3(.56,.55,.65));
   float moon=disk(m,.036)*(1.-disk(m-vec2(.015,.016),.034));
   night+=vec3(.17,.125,.17)*exp(-length(m)*13.);
@@ -180,8 +185,8 @@ export const waterShader=`
   float seaDepth=clamp(.48+.31*broad+.17*crease+.06*current.y,0.,1.);
   vec3 night=mix(vec3(.090,.085,.154),vec3(.214,.187,.273),seaDepth);
   night=mix(night,vec3(.284,.261,.410),fresnel*.35);
-  vec3 day=mix(vec3(.202,.144,.229),vec3(.543,.299,.334),tone);
-  day=mix(day,vec3(.936,.605,.475),fresnel*.49);
+  vec3 day=mix(vec3(.158,.348,.366),vec3(.463,.586,.489),tone);
+  day=mix(day,vec3(.930,.742,.535),fresnel*.50);
   vec3 ocean=mix(night,day,daylight);
   float paint=smoothstep(.22,.36,broad)+.54*smoothstep(.58,.67,broad);
   ocean+=mix(vec3(.013,.009,.020),vec3(.031,.014,.016),daylight)*(paint-.64);
@@ -204,7 +209,7 @@ export const waterShader=`
   vec3 ink=mix(vec3(.89,.862,.688),vec3(.988,.938,.777),daylight);
   ocean=mix(ocean,ink,mix(nightLines*.18,dayLines*.19,daylight));
   float marks=breakerPrint(q,clock*.67)*(1.-smoothstep(36.,78.,dist));
-  ocean=mix(ocean,vec3(.044,.095,.109),marks*.28);
+  ocean=mix(ocean,vec3(.141,.229,.221),marks*.38);
   ocean=mix(ocean,ink,marks*(.31+.10*daylight));
   vec2 beam=q-beaconOrigin;float along=dot(beam,beaconDir);
   float cross=abs(beam.x*beaconDir.y-beam.y*beaconDir.x);
@@ -214,6 +219,6 @@ export const waterShader=`
   float grid=1.-smoothstep(0.,.043,min(abs(fract(q.x*.1+.5)-.5),abs(fract(q.y*.1+.5)-.5)));
   vec3 chart=mix(vec3(.105,.164,.297),vec3(.650,.790,.740),daylight)-grid*.035+detail*.10;
   vec3 col=mix(ocean,chart,mapMode);
-  col=mix(col,mix(vec3(.216,.211,.339),vec3(.806,.48,.438),daylight),smoothstep(94.,190.,dist)*(1.-mapMode)*.59);
+  col=mix(col,mix(vec3(.216,.211,.339),vec3(.78,.69,.55),daylight),smoothstep(94.,190.,dist)*(1.-mapMode)*.59);
   gl_FragColor=vec4(col,1.);
  }`;

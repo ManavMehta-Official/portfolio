@@ -39,12 +39,12 @@ function init(){
  try{if(localStorage.getItem(themeKey)==="day")dayMode="day"}catch{}
  let blendDay=Number(dayMode==="day");
  const dayColors={night:[0x4a4569,0xa9a6da,0x4a3448,0xb2a4d8,0xffa468,0x252540].map(c=>new T.Color(c)),
-  day:[0xc8898c,0xb0a2d8,0x745b85,0xffbf87,0xf3a48f,0xcc9ca2].map(c=>new T.Color(c))};
+  day:[0xd4bcab,0xc6c9e0,0x907787,0xffd7a0,0xf9c7a4,0xd5beb0].map(c=>new T.Color(c))};
  function applyDayLabel(){
   const day=dayMode==="day";world.dataset.lighting=dayMode;dayButton.ariaPressed=String(day);
   // Keep the toggle's accessible name stable; aria-pressed conveys the mode.
   dayButton.title=day?"Switch to night":"Switch to day";
-  el("day-symbol").textContent=day?"☀":"☾";el("day-text").textContent=day?"Sunset":"Night";
+  el("day-symbol").textContent=day?"☀":"☾";el("day-text").textContent=day?"Day":"Night";
  }
  applyDayLabel();
  dayButton.onclick=()=>{dayMode=dayMode==="day"?"night":"day";applyDayLabel();try{localStorage.setItem(themeKey,dayMode)}catch{}};
@@ -133,10 +133,10 @@ function init(){
   blendDay=reduced?goalDay:T.MathUtils.damp(blendDay,goalDay,3.7,dt);
   if(Math.abs(blendDay-goalDay)<.003)blendDay=goalDay;
   const color=(dest,i)=>dest.copy(dayColors.night[i]).lerp(dayColors.day[i],blendDay);
-  lights.key.position.set(-24,18,12);
+  lights.key.position.set(-24,18+10*blendDay,12);
   color(scene.fog.color,0);color(lights.ambient.color,1);color(lights.ambient.groundColor,2);
   color(lights.key.color,3);color(lights.rim.color,4);color(scene.background,5);
-  lights.ambient.intensity=1.12+.36*blendDay;lights.key.intensity=2.08+1.15*blendDay;lights.rim.intensity=.56-.12*blendDay;
+  lights.ambient.intensity=1.12+.62*blendDay;lights.key.intensity=2.08+1.15*blendDay;lights.rim.intensity=.56-.12*blendDay;
   sky.material.uniforms.daylight.value=blendDay;sky.material.uniforms.driftTime.value=time;seaUniforms.daylight.value=blendDay;
   const dusk=(1-blendDay)**1.6;
   for(const line of shorelines)line.material.opacity=line.userData.shorelineOpacity*(.49+.51*blendDay);
