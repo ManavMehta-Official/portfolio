@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {Scene,SpotLight} from 'three';
+import {Box3,Scene,SpotLight,Vector3} from 'three';
 import {bankAngle,island,lighthouseAngle,lighthouseLamp,waterWake,boat} from '../scenery.js';
 
 test('the lighthouse light starts at the island center and revolves',()=>{
@@ -53,4 +53,15 @@ test('older wake banks distort independently instead of mirroring the new foam',
  assert.ok(a.getX(0)>a.getX(28*6));
  assert.ok(uv.getY(28*6)>uv.getY(0)+8);
  assert.ok(width(0)+width(4)>1.2*(width(28*6)+width(28*6+4)));
+});
+
+test('the inboard drive and swim-step mounts reach into the transom',()=>{
+ const world=new Scene(),v=boat(world);
+ v.updateWorldMatrix(true,true);
+ const stern=v.getObjectByName("fitted-stern-hardware");
+ const drive=new Box3().setFromObject(stern.getObjectByName("inboard-drive-mount"));
+ const step=new Box3().setFromObject(stern.getObjectByName("stern-platform-braces"));
+ assert.ok(drive.containsPoint(new Vector3(0,.23,-1.365)));
+ assert.ok(step.containsPoint(new Vector3(.23,.235,-1.40)));
+ assert.ok(drive.min.y<.06&&step.min.z<-1.59);
 });

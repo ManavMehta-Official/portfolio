@@ -937,8 +937,31 @@ function retroRunabout(b){
  for(let j=-1;j<=1;j++){
   const mark=box(b,j*.064,.319,-1.514,.032,.032,.013,wine);mark.rotation.z=Math.PI/4;
  }
- for(let j=0;j<3;j++)rounded(b,0,.161,-1.519-j*.055,.74-j*.060,.038,.039,board,.013);
- rounded(b,0,.006,-1.43,.086,.196,.13,dark,.021);
+
+}
+function mountSternHardware(b){
+ const stern=group(b,0,0,0);stern.name="fitted-stern-hardware";
+ const chrome=0x9c9990,dark=0x454a54,teak=0x946449;
+ // Mount the swim step into the transom, not out past its curved underside.
+ const crossbar=rounded(stern,0,.251,-1.439,.68,.055,.108,chrome,.014);
+ const rails=group(stern,0,0,0);rails.name="stern-platform-braces";
+ for(const x of [-.235,.235]){
+  bough(rails,[x,.266,-1.385],[x,.209,-1.61],.035,chrome);
+  bough(rails,[x,.195,-1.387],[x,.198,-1.568],.022,dark);
+ }
+ for(let j=0;j<3;j++)rounded(rails,0,.224,-1.481-j*.062,.714-j*.046,.039,.062,teak,.009);
+ // One solid inboard drive fairing with an upper flange inside the hull.
+ const drive=group(stern,0,0,0);drive.name="inboard-drive-mount";
+ rounded(drive,0,.222,-1.377,.199,.067,.159,dark,.025);
+ const profile=new T.Shape().moveTo(-1.32,.253).lineTo(-1.433,.253)
+  .quadraticCurveTo(-1.440,.12,-1.513,.018).quadraticCurveTo(-1.509,-.012,-1.469,-.010)
+  .lineTo(-1.407,.028).quadraticCurveTo(-1.359,.106,-1.32,.253);
+ const fin=new T.ExtrudeGeometry(profile,{depth:.105,bevelEnabled:true,bevelSize:.013,bevelThickness:.01,bevelSegments:2,curveSegments:9});
+ fin.rotateY(-Math.PI*.5);
+ useSoft(mesh(drive,fin,dark,.0525,0,0),dark);
+ rounded(drive,0,.013,-1.489,.133,.088,.119,0x545a61,.027);
+ for(const part of [rails,drive])batchStatic(part);
+ return stern;
 }
 export function boat(scene){
  const b=group(scene);b.userData.facet="burgundy-inboard-runabout";
@@ -964,6 +987,7 @@ export function boat(scene){
   box(driver,k*.108,.31,.409,.102,.091,.114,0xc89976);
  }
  batchStatic(b);
+ mountSternHardware(b);
  return b;
 }
 export function interior(i){
