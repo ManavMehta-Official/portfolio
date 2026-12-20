@@ -8,11 +8,21 @@ const themeKey="portfolio-daylight";
 const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const portrait=()=>innerWidth<661;
 const world=el("world"), frame=el("scene"), markers=el("beacons"), dialog=el("details");
-const ids=projects.map(p=>p[0]);
+const cardSource=el("project-cards").content,directory=el("project-directory");
+let directoryFocus;
+document.querySelectorAll("[data-project-directory]").forEach(link=>link.onclick=e=>{
+ e.preventDefault();
+ if(directory.open)return;
+ directoryFocus=link;
+ if(!el("projectlist").childElementCount)el("projectlist").append(cardSource.cloneNode(true));
+ directory.showModal();el("close-directory").focus();
+});
+el("close-directory").onclick=()=>directory.close();
+directory.addEventListener("close",()=>directoryFocus?.focus({preventScroll:true}));
 let audio=null,wave=null,mute=true, focusBack=null;
 function showCard(i,selected){
  focusBack=document.activeElement;
- const p=projects[i], a=document.querySelector('#index article[id="'+p[0]+'"]').cloneNode(true);a.removeAttribute('id');
+ const p=projects[i], a=cardSource.getElementById(p[0]).cloneNode(true);a.removeAttribute('id');
  a.querySelector('h3').id='dtitle';
  if(i===2||i===3){const image=document.createElement("img");image.src=i===2?new URL("./assets/bitepay.webp",import.meta.url):new URL("./assets/tickets.webp",import.meta.url);image.alt=i===2?"BitePay wallet screen":"Artist-centric ticket passes";a.append(image)}
  el("dcontent").replaceChildren(a);if(!dialog.open)dialog.showModal();(a.querySelectorAll(".entries-links a")[selected]??el("close")).focus();
@@ -69,6 +79,7 @@ function init(){
  const spawn=new T.Vector3(9.6,0,43), pos=spawn.clone(), pivot=new T.Vector3(0,0,5), camPos=new T.Vector3(12,11.5,60), focus=new T.Vector3(-.8,2.1,24), keys=new Set(), seen=new Set();
  const pins=projects.map((p,i)=>{const b=document.createElement("button");b.innerHTML='<span>'+String(i+1).padStart(2,"0")+'</span>'+p[1];b.addEventListener("click",()=>route(i));markers.append(b);return b});
  let chase=newCameraRig(heading), lastView=null, departure=null, approach=null, releaseDock=null;
+ let touring=false,tourScrollAt=0,touchStart=null,wheelSum=0,lastWheel=0;
  const opening=el("opening"), header=world.querySelector("header"), controls=header.querySelector(".actions");
  const camGoal=new T.Vector3(), lookGoal=new T.Vector3(), work=new T.Vector3(), move=new T.Vector3(), arrivalEye=new T.Vector3(), arrivalLook=new T.Vector3();
  const angle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
@@ -84,23 +95,50 @@ function init(){
   el("progress").textContent=seen.size+" of "+projects.length+" islands visited";
   if(!race)el("reg-status").hidden=true;
  }
- function enterHarbor(){
+ function enterHarbor(withTour=false){
   if(mode!=="intro")return;
   opening.inert=true;
   world.dataset.opening=reduced?"closed":"leaving";
   sail();
   world.tabIndex=-1;world.focus({preventScroll:true});
+  if(withTour)startGuidedTour();
   if(reduced)opening.hidden=true;
   else setTimeout(()=>{opening.hidden=true;world.dataset.opening="closed";},1670);
  }
- opening.addEventListener("click",e=>{if(!e.target.closest("a"))enterHarbor()});
+ el("opening-tour").onclick=e=>{e.stopPropagation();enterHarbor(true)};
+ opening.addEventListener("click",()=>enterHarbor());
  header.querySelector(".brand").addEventListener("click",e=>{if(mode==="intro"){e.preventDefault();enterHarbor()}});
- world.addEventListener("wheel",e=>{if(mode==="intro"&&!e.ctrlKey&&Math.abs(e.deltaY)>6){e.preventDefault();enterHarbor()}},{passive:false});
+ function scrollTour(direction){
+  if(mode==="intro"&&direction>0){enterHarbor(true);return true}
+  if(!touring||mode!=="land"||performance.now()<tourScrollAt)return false;
+  const next=docked+Math.sign(direction);
+  if(next<0||next>=land.length)return false;
+  route(next);return true;
+ }
+ world.addEventListener("wheel",e=>{
+  if(e.ctrlKey||Math.abs(e.deltaX)>Math.abs(e.deltaY)||!(mode==="intro"||touring&&mode==="land"))return;
+  const now=performance.now(),dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?world.clientHeight:1);
+  if(now-lastWheel>220||Math.sign(wheelSum)!==Math.sign(dy))wheelSum=0;
+  lastWheel=now;wheelSum+=dy;
+  if(Math.abs(wheelSum)>=16){scrollTour(wheelSum);wheelSum=0}
+  e.preventDefault();
+ },{passive:false});
+ world.addEventListener("touchstart",e=>{
+  if(e.touches.length!==1||!(mode==="intro"||touring&&mode==="land")||e.target.closest("button,a")){touchStart=null;return}
+  touchStart=[e.touches[0].clientX,e.touches[0].clientY];
+ },{passive:true});
+ world.addEventListener("touchend",e=>{
+  if(!touchStart)return;
+  const [x,y]=touchStart;touchStart=null;
+  const t=e.changedTouches[0],dy=y-t.clientY;
+  if(Math.abs(dy)>46&&Math.abs(dy)>Math.abs(x-t.clientX)*1.25&&scrollTour(dy)&&e.cancelable)e.preventDefault();
+ },{passive:false});
+ world.addEventListener("touchcancel",()=>touchStart=null);
  if(mode==="intro"){
   world.dataset.opening="open";
   opening.hidden=false;controls.inert=true;
  }
- function sail(){if(mode==="intro"){pos.copy(spawn);heading=-2.73}mode="sail";target=null;speed=0;drag=null;ui()}
+ function sail(){touring=false;if(mode==="intro"){pos.copy(spawn);heading=-2.73}mode="sail";target=null;speed=0;drag=null;ui()}
  function route(i){
   if(!land[i])return;race=null;buoySet.visible=false;if(reduced){arrive(i);return}
   if(mode==="land"||mode==="room")pos.copy(land[docked].dock);
@@ -110,24 +148,26 @@ function init(){
   waypoints=routeAround(pos,land[i].dock,centers);
   mode="sail";target=waypoints.length?i:null;ui();el("tips").textContent="Sailing to "+projects[i][1]+" · steer to take over";
  }
- function arrive(i){docked=i;seen.add(i);target=null;speed=0;drag=null;keys.clear();pos.copy(land[i].dock);mode="land";ui();const p=projects[i];el("arr-type").textContent=String(i+1).padStart(2,"0")+" / "+p[2];el("arr-title").textContent=p[1];el("arr-hook").textContent=p[3];el("prev").disabled=i===0;el("next").disabled=i===projects.length-1;el("arr-title").focus({preventScroll:true})}
+ function arrive(i){tourScrollAt=performance.now()+600;el("tour-scroll-hint").hidden=!touring||i>=land.length-1;docked=i;seen.add(i);target=null;speed=0;drag=null;keys.clear();pos.copy(land[i].dock);mode="land";ui();const p=projects[i];el("arr-type").textContent=String(i+1).padStart(2,"0")+" / "+p[2];el("arr-title").textContent=p[1];el("arr-hook").textContent=p[3];el("prev").disabled=i===0;el("next").disabled=i===projects.length-1;el("arr-title").focus({preventScroll:true})}
  function goInside(){
   const p=projects[docked];mode="room";ui();el("exhibit-title").textContent=p[1]+" workshop";el("exhibits").replaceChildren();
   if(!rooms.has(docked)){const room=interior(docked);batchStatic(room);rooms.set(docked,room)}
   p[6].forEach(([v,u])=>{const b=document.createElement("button");b.textContent=v+" ↗";b.onclick=()=>showCard(docked,p[6].findIndex(l=>l[1]===u));el("exhibits").append(b)});
   el("exhibits").firstElementChild?.focus();
  }
- el("startTour").onclick=()=>route(0);
- el("chart").onclick=()=>{if(mode==="chart"){mode=previousChart;ui();return}previousChart=mode==="sail"?"sail":"sail";target=null;mode="chart";speed=0;ui()};
+ function startGuidedTour(){touring=true;route(0)}
+ el("startTour").onclick=startGuidedTour;
+ el("chart").onclick=()=>{touring=false;if(mode==="chart"){mode=previousChart;ui();return}previousChart=mode==="sail"?"sail":"sail";target=null;mode="chart";speed=0;ui()};
  el("inside").onclick=goInside;el("card").onclick=()=>showCard(docked);el("prev").onclick=()=>route(docked-1);el("next").onclick=()=>route(docked+1);el("depart").onclick=()=>{if(docked>=0)pos.copy(land[docked].dock).add(new T.Vector3(0,0,1.8));sail()};el("out").onclick=()=>arrive(docked);
- el("regatta").onclick=()=>{if(race){race=null;buoySet.visible=false;ui();return}mode="sail";target=null;speed=0;pos.set(-2,0,47);heading=-2.18;race={i:0,elapsed:0};buoySet.visible=true;el("reg-status").hidden=false;ui()};
+ el("regatta").onclick=()=>{touring=false;if(race){race=null;buoySet.visible=false;ui();return}mode="sail";target=null;speed=0;pos.set(-2,0,47);heading=-2.18;race={i:0,elapsed:0};buoySet.visible=true;el("reg-status").hidden=false;ui()};
 
- function steerStart(){if(mode==="chart"){mode="sail";ui()}target=null;el("tips").textContent="WASD or arrows · drag the water to steer · Space to boost"}
+ function steerStart(){touring=false;if(mode==="chart"){mode="sail";ui()}target=null;el("tips").textContent="WASD or arrows · drag the water to steer · Space to boost"}
  const codes=new Set(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","KeyW","KeyA","KeyS","KeyD","Space"]);
  addEventListener("keydown",e=>{
-  if(dialog.open||!inWorld()||e.altKey||e.ctrlKey||e.metaKey||e.isComposing||e.target.matches("input,textarea,select"))return;
+  if(dialog.open||directory.open||!inWorld()||e.altKey||e.ctrlKey||e.metaKey||e.isComposing||e.target.matches("input,textarea,select"))return;
   if(mode==="intro"){
-   const linkKey=e.target.closest("a")&&(e.key==="Enter"||e.key===" ");
+   if(e.key==="PageDown"){e.preventDefault();if(!e.repeat)enterHarbor(true);return}
+   const linkKey=e.target.closest("a,button")&&(e.key==="Enter"||e.key===" ");
    if(!e.repeat&&!linkKey&&!["Tab","Shift","Control","Alt","Meta","Escape"].includes(e.key)){e.preventDefault();enterHarbor()}
    return;
   }
@@ -139,7 +179,7 @@ function init(){
  el("touch").querySelectorAll("button").forEach(b=>{const k=b.dataset.key;b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);steerStart();keys.add(k)};b.onclick=()=>{if(!keys.has(k)&&document.activeElement===b){steerStart();keys.add(k);setTimeout(()=>keys.delete(k),130)}};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys.delete(k)});
  const c=renderer.domElement; const ray=new T.Raycaster(); const hitStone=new T.Plane(new T.Vector3(0,1,0),-2.3); const groundPoint=new T.Vector3();
  c.addEventListener("click",e=>{if(mode!=="room")return;const r=c.getBoundingClientRect();ray.setFromCamera(new T.Vector2(2*(e.clientX-r.left)/r.width-1,1-2*(e.clientY-r.top)/r.height),camera);if(!ray.ray.intersectPlane(hitStone,groundPoint)||Math.abs(groundPoint.z+1.3)>2.25||Math.abs(groundPoint.x)>5.6)return;const i=groundPoint.x<-2.12?0:groundPoint.x>2.12?2:1;showCard(docked,Math.min(i,projects[docked][6].length-1))});
- c.onpointerdown=e=>{if(mode!=="sail"||e.button!==0)return;c.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,steer:0,drive:0};target=null};
+ c.onpointerdown=e=>{if(mode!=="sail"||e.button!==0)return;touring=false;c.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,steer:0,drive:0};target=null};
  c.onpointermove=e=>{if(!drag)return;drag.steer=T.MathUtils.clamp((e.clientX-drag.x)/50,-1,1);drag.drive=T.MathUtils.clamp((drag.y-e.clientY)/45,-1,1)};
  c.onpointerup=c.onpointercancel=c.onlostpointercapture=()=>drag=null;
  const down=(...k)=>k.some(x=>keys.has(x));
@@ -285,5 +325,4 @@ function init(){
  }
  ui();requestAnimationFrame(loop);
 }
-document.querySelectorAll('#index [data-walk]').forEach(b=>b.onclick=()=>showCard(Number(b.dataset.walk)));
 try{init()}catch(err){el("opening").hidden=true;delete world.dataset.opening;world.querySelector(".actions").inert=false;el("fallback").hidden=false;el("startTour").hidden=true;el("chart").hidden=true;el("day-night").hidden=true;console.warn("3D world unavailable",err)}

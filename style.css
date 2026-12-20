@@ -158,3 +158,18 @@
  #opening-projects{font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){#opening{transition:none}#world[data-opening="leaving"] :is(#statusbar,#touch,#beacons,.actions){animation:none}}
+
+/* The portfolio lives on the map; the accessible directory is on demand. */
+#opening h1{white-space:nowrap;font-size:clamp(48px,9.65vw,176px);line-height:.87;letter-spacing:-.086em}
+#opening h1 span{padding-left:.43em}
+#world #opening-tour{justify-self:end;background:#191b39d9;color:#faedda;border-color:#b48f9e;box-shadow:0 2px 0 #19162e;min-height:42px}
+#world #opening-tour:hover{background:#3a3153}
+#opening-tour svg{vertical-align:middle;margin-left:4px}
+#project-directory{width:min(960px,calc(100% - 24px))}
+#project-directory #projectlist{padding:12px}
+#project-directory footer{padding:3px 14px 14px;font-size:12px}
+#tour-scroll-hint{font:650 11px/1.4 var(--mono);margin:0 0 10px}
+@media(max-width:660px){
+ #opening h1{font-size:clamp(39px,11.65vw,77px)}
+ .opening-deck{top:calc(clamp(78px,15vh,125px) + clamp(39px,11.65vw,77px)*1.75 + 42px)}
+}
