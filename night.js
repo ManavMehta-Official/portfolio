@@ -39,7 +39,7 @@ export function nightSky(scene){
  }
  vec3 skyPaint(vec3 base,vec3 cloud,vec3 shade,vec3 sunlit,vec3 silver){
   vec3 top=mix(shade,sunlit,.33+.66*cloud.y);
-  top=mix(top,shade,cloud.z*.43);
+  top=mix(top,shade,smoothstep(.25,.60,cloud.z)*.52);
   top=mix(top,silver,cloud.y*.63);
   return mix(base,top,cloud.x*.92);
  }
@@ -63,8 +63,7 @@ export function nightSky(scene){
   night+=vec3(.17,.125,.17)*exp(-length(m)*13.);
   night=mix(night,vec3(.94,.893,.771),moon);
   day=mix(day,vec3(1.,.928,.676),disk(sun,.042)*(1.-.44*clouds.x));
-  float fiber=hash(floor(gl_FragCoord.xy))-.5;
-  gl_FragColor=vec4(mix(night,day,daylight)+fiber*.009,1.);
+  gl_FragColor=vec4(mix(night,day,daylight),1.);
  }`}));
  sky.renderOrder=-100;scene.add(sky);return sky;
 }
@@ -145,7 +144,8 @@ export const waterShader=`
  }
  float diskReflection(vec3 eye,vec3 normal,vec3 light,float roughness){
   float spec=max(0.,dot(reflect(-light,normal),eye));
-  return pow(spec,118.)*.24+pow(spec,460.)*(.52+.22*roughness);
+  float glint=pow(spec,174.);
+  return smoothstep(.29,.49,glint)*(.21+.12*roughness)+smoothstep(.70,.86,glint)*.38;
  }
  void main(){
   vec2 q=p.xz;
@@ -183,6 +183,8 @@ export const waterShader=`
   vec3 day=mix(vec3(.202,.144,.229),vec3(.543,.299,.334),tone);
   day=mix(day,vec3(.936,.605,.475),fresnel*.49);
   vec3 ocean=mix(night,day,daylight);
+  float paint=smoothstep(.22,.36,broad)+.54*smoothstep(.58,.67,broad);
+  ocean+=mix(vec3(.013,.009,.020),vec3(.031,.014,.016),daylight)*(paint-.64);
   float moonshine=diskReflection(eye,reflectiveNormal,skyRay(${moonUV}),rough);
   vec3 sunAngle=skyRay(${sunUV});
   float sunshine=diskReflection(eye,reflectiveNormal,sunAngle,rough);
@@ -204,8 +206,6 @@ export const waterShader=`
   float marks=breakerPrint(q,clock*.67)*(1.-smoothstep(36.,78.,dist));
   ocean=mix(ocean,vec3(.044,.095,.109),marks*.28);
   ocean=mix(ocean,ink,marks*(.31+.10*daylight));
-  float fiber=hash(floor(gl_FragCoord.xy))+hash(floor(gl_FragCoord.xy*.37))-.97;
-  ocean+=fiber*.014;
   vec2 beam=q-beaconOrigin;float along=dot(beam,beaconDir);
   float cross=abs(beam.x*beaconDir.y-beam.y*beaconDir.x);
   float beamWash=smoothstep(3.,7.,along)*(1.-smoothstep(14.,26.,along))*(1.-smoothstep(.22,max(.8,along*.22),cross));

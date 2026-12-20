@@ -13,23 +13,18 @@ function celPaint(material){
   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
    vec3 brushKey=normalize(mat3(viewMatrix)*vec3(-.56,.65,.40));
    float brushLight=dot(normal,brushKey);
-   float brushStep=.63+.22*smoothstep(-.23,-.08,brushLight)+.24*smoothstep(.23,.34,brushLight);
+   float brushStep=.66+.20*smoothstep(-.18,-.13,brushLight)+.25*smoothstep(.27,.32,brushLight);
    float brushEdge=1.-smoothstep(.045,.28,abs(dot(normal,normalize(vViewPosition))));
-   vec3 texel=floor(printPosition*55.);
-   float paper=fract(sin(dot(texel,vec3(14.13,31.17,92.81)))*15361.57);
-   float blot=sin(dot(printPosition,vec3(4.3,2.7,5.2))+.73*sin(printPosition.z*9.1))*sin(printPosition.y*6.3-printPosition.x*2.9);
-   float tooth=.965+.064*paper+.076*smoothstep(.16,.28,blot)-.088*smoothstep(.25,.38,-blot);
-   float grainPos=dot(printPosition,vec3(4.6,14.8,3.4))+.27*sin(printPosition.y*7.+printPosition.z*2.);
-   float hatch=1.-smoothstep(.08,.31,abs(fract(grainPos+.5)-.5));
-   hatch*=1.-smoothstep(.27,.68,fwidth(grainPos));
-   float carved=1.-.060*hatch*(1.-smoothstep(-.40,.16,brushLight));
+   // Broad color shapes, with no screen or world-space grain.
+   float blot=sin(dot(printPosition,vec3(1.3,.86,1.27))+.51*sin(printPosition.z*1.73));
+   float tooth=.99+.034*smoothstep(.21,.32,blot)-.05*smoothstep(.33,.45,-blot);
    vec3 ink=vec3(.040,.045,.033);
    vec3 brushTint=mix(vec3(.75,.75,1.12),vec3(1.16,1.04,.86),smoothstep(-.22,.48,brushLight));
-   outgoingLight=mix(outgoingLight*brushTint*brushStep*tooth*carved,ink,.22*brushEdge) ;
+   outgoingLight=mix(outgoingLight*brushTint*brushStep*tooth,ink,.22*brushEdge) ;
    #include <opaque_fragment>
   `);
  };
- material.customProgramCacheKey=()=> 'river-paint-v3';
+ material.customProgramCacheKey=()=> 'river-paint-clean-v4';
  return material;
 }
 const M=c=>{if(!mat.has(c))mat.set(c,celPaint(new T.MeshLambertMaterial({color:c,flatShading:true})));return mat.get(c)};
@@ -716,7 +711,7 @@ function riverHull(p,main=false){
   shell[4].push(new T.Vector3(x*.60,floor+.14,z*.79));
   shell[5].push(new T.Vector3(x*.55,floor+.10,z*.75));
  }
- const paint=main?[0x603b3b,0x9c513f,0xe7a96c,0x684541,0x906142]:[0x583e47,0x73484a,0xbe8a66,0x634344,0x805a4d];
+ const paint=main?[0x334557,0xdeceba,0x426074,0x5f5450,0xa37454]:[0x583e47,0x73484a,0xbe8a66,0x634344,0x805a4d];
  for(let ring=0;ring<5;ring++){
   const pos=[],idx=[];
   for(let i=0;i<n;i++){
@@ -731,9 +726,9 @@ function riverHull(p,main=false){
  for(let j=0;j<7;j++){
   const z=-1.18+j*.36,w=.49+.59*Math.sqrt(Math.max(0,1-(z/1.56)**2));
   rounded(p,0,.212,z,w,.052,.070,j%2?0xc28b58:0x976144,.016);
-  for(const side of [-1,1])bough(p,[side*w*.49,.218,z],[side*(w*.50+.10),.396,z],.035,0xc69565);
+  if(!main)for(const side of [-1,1])bough(p,[side*w*.49,.218,z],[side*(w*.50+.10),.396,z],.035,0xc69565);
  }
- for(const z of [-.83,.36,.89]){
+ for(const z of (main?[]:[-.83,.36,.89])){
   const w=z>.8?.91:1.07;
   rounded(p,0,.396,z,w,.063,.22,0xad774e,.022);
   box(p,0,.431,z,w*.93,.014,.037,0xdfa474);
@@ -751,51 +746,85 @@ function mooredBoat(p,x,z,heading,scale=1){
  bough(b,[0,.41,.75],[.83,.35,-.72],.025,0xe3a56f);
  return b;
 }
-export function boat(scene){
- const b=group(scene);
- b.userData.facet="river-launch";
- riverHull(b,true);
- const ink=0x513844;
- rounded(b,0,.52,.57,.45,.21,.22,0xb57b52,.026);
- rounded(b,0,.64,.59,.48,.05,.23,0xdd9a63,.018);
- const wheel=mesh(b,new T.TorusGeometry(.113,.015,8,24),ink,0,.70,.43);wheel.rotation.x=-.11;
+function launchDeck(b){
+ // One curved bow cap with an inlaid accent and a wrap-around glass screen.
+ const s=new T.Shape().moveTo(-.61,.56).quadraticCurveTo(-.60,1.23,0,1.72)
+  .quadraticCurveTo(.60,1.23,.61,.56).quadraticCurveTo(0,.71,-.61,.56);
+ const cap=new T.ExtrudeGeometry(s,{depth:.067,bevelEnabled:true,bevelSegments:3,bevelThickness:.018,bevelSize:.030,curveSegments:20});
+ cap.rotateX(-Math.PI*.5);cap.rotateY(Math.PI);
+ useSoft(mesh(b,cap,0xe8d9c0,0,.50,0),0xe8d9c0);
+ for(const side of [-1,1]){
+  const curve=[[-.003,.641,1.62],[.205,.579,1.40],[.344,.558,1.13],[.423,.563,.89]];
+  for(let i=0;i+1<curve.length;i++){
+   const a=curve[i].map((v,k)=>k===0?v*side:v),c=curve[i+1].map((v,k)=>k===0?v*side:v);
+   bough(b,a,c,.018,0xc37860);
+  }
+ }
+ const verts=[],ind=[],glassPts=[];
+ for(let j=0;j<=18;j++){
+  const x=-.50+j/18,edge=Math.abs(x*2),z=.681-.30*edge**2,h=.29-.106*edge;
+  glassPts.push([x,.61+h,z-.105]);
+  verts.push(x,.594,z, x,.61+h,z-.105);
+  if(j<18){const a=j*2;ind.push(a,a+1,a+2,a+2,a+1,a+3);}
+ }
+ const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(verts,3));g.setIndex(ind);g.computeVertexNormals();
+ const glass=new T.Mesh(g,new T.MeshBasicMaterial({color:0xb4cdcc,transparent:true,opacity:.44,side:T.DoubleSide,depthWrite:false}));b.add(glass);
+ for(let j=0;j<glassPts.length-1;j++)bough(b,glassPts[j],glassPts[j+1],.014,0x435c65);
+ for(const side of [-1,1])bough(b,[side*.50,.602,.40],[side*.50,.795,.275],.022,0x476069);
+ rounded(b,0,.595,.38,.58,.125,.22,0x324754,.038);
+ for(let j=-1;j<=1;j++)luminous(rounded(b,j*.11,.650,.356,.081,.009,.048,0xaed7d5,.003),j===1?0xf6b482:0x91cfd0);
+ const wheel=mesh(b,new T.TorusGeometry(.112,.016,9,28),0x253a45,0,.654,.253);wheel.rotation.x=-.27;
  for(let j=0;j<3;j++){
   const a=j*2*Math.PI/3;
-  const spoke=box(b,Math.cos(a)*.049,.70+Math.sin(a)*.049,.428,.104,.014,.018,0xc58b60);spoke.rotation.z=a;
+  const spoke=box(b,Math.cos(a)*.049,.654+Math.sin(a)*.049,.25,.103,.014,.017,0xacaba3);spoke.rotation.z=a;
  }
- // Painted timber bow, with a little brass lamp in a wooden fitting.
- for(let j=0;j<3;j++){
-  const plate=box(b,0,.46+j*.043,1.20+j*.121,.40-j*.085,.04,.13,j%2?0xe0a269:0xad6347);plate.rotation.x=-.13;
- }
- rounded(b,0,.66,1.58,.115,.08,.14,0x724943,.019);
- luminous(sphere(b,0,.74,1.57,.050,0xffcf87),0xffc581);
+ rounded(b,0,.49,-.83,1.10,.15,.31,0xdac8ad,.057);
+ const bench=rounded(b,0,.61,-1.025,1.07,.235,.116,0xf3e4c8,.049);bench.rotation.x=-.14;
+ for(let j=-1;j<=1;j++)rounded(b,j*.26,.566,-.82,.021,.013,.242,0xb9a68f,.006);
+ const seat=rounded(b,0,.431,-.35,.48,.13,.31,0xd9cdb8,.048);
+ rounded(b,0,.535,-.55,.49,.28,.100,0xe7d8ba,.055).rotation.x=-.13;
+ return seat;
+}
+function modernPilot(b){
+ const person=group(b,0,.44,-.30);person.userData.facet="illustrated-pilot";
+ const skin=0xc78e6d,jacket=0xdcd6bd,navy=0x3f5266;
+ const torso=rounded(person,0,.314,-.064,.383,.40,.243,jacket,.105);torso.rotation.x=.12;
+ const collar=rounded(person,0,.502,-.042,.235,.071,.209,0xb4735c,.027);
+ rounded(person,0,.159,-.168,.306,.04,.022,0x8e9188,.010);
+ const seam=rounded(person,0,.307,-.185,.018,.235,.019,0xc1ba9e,.008);seam.rotation.x=.10;
  for(const side of [-1,1]){
-  const paint=box(b,side*.77,.321,-.31,.028,.061,.79,0xd9a36a);paint.rotation.y=side*.048;
-  rounded(b,side*.61,.48,-.80,.08,.075,.25,0x835746,.016);
+  const leg=rounded(person,side*.109,.059,.175,.165,.141,.394,navy,.048);leg.rotation.y=side*.10;
+  rounded(person,side*.123,-.008,.385,.138,.111,.227,0x514854,.041);
+  const arm=rounded(person,side*.202,.315,.063,.137,.149,.327,jacket,.053);arm.rotation.y=-side*.37;arm.rotation.x=.22;
+  const cuff=rounded(person,side*.153,.282,.226,.114,.103,.075,0x9c7162,.028);cuff.rotation.y=-side*.33;
+  const hand=sphere(person,side*.125,.281,.264,.065,skin);hand.scale.set(.82,.65,1.21);
  }
- const helm=group(b,0,.43,-.38);
- rounded(helm,0,.21,.03,.37,.28,.29,0x986058,.098).rotation.x=.18;
- const body=rounded(helm,0,.38,-.046,.38,.42,.244,0xbb775f,.107);body.rotation.x=.14;
- // A saffron shoulder drape and the folded tail of a cotton head wrap.
- const drape=rounded(helm,-.13,.37,-.177,.085,.36,.049,0xe5a466,.025);drape.rotation.z=-.22;
- for(let i=0;i<3;i++)box(helm,-.13+i*.019,.256+i*.032,-.204,.045,.011,.014,0x934b4e).rotation.z=.17;
+ cyl(person,0,.533,-.036,.076,.080,.12,skin,14);
+ const face=sphere(person,0,.663,-.044,.133,skin);face.scale.set(.90,1.12,.98);
+ const hair=sphere(person,0,.717,-.094,.125,0x3a3443);hair.scale.set(1.02,.80,.75);
  for(const side of [-1,1]){
-  bough(helm,[side*.153,.395,.025],[side*.167,.312,.25],.058,0xbd7d5c);
-  bough(helm,[side*.167,.312,.25],[side*.102,.282,.66],.044,0xc89169);
-  rounded(helm,side*.11,.078,.28,.158,.117,.32,0xe1bd8b,.036);
+  const ear=sphere(person,side*.117,.651,-.051,.033,skin);ear.scale.set(.49,1.22,.85);
+  const eye=rounded(person,side*.046,.682,.078,.026,.013,.016,0x3d3543,.005);eye.rotation.y=side*.21;
  }
- cyl(helm,0,.59,-.028,.075,.081,.10,0xc28765,10);
- const face=sphere(helm,0,.708,-.028,.139,0xc89169);face.scale.set(.89,1.13,.91);
- const cap=sphere(helm,0,.808,-.045,.145,0xc35e4f);cap.scale.set(1.18,.60,.97);
- for(let i=0;i<3;i++){
-  const wrap=cyl(helm,0,.775+i*.025,-.039,.153-i*.014,.155-i*.013,.019,i%2?0xe59c79:0xad564f,18);
-  wrap.rotation.z=.15+i*.015;
+ const nose=sphere(person,0,.649,.080,.030,skin);nose.scale.set(.80,.93,1.07);
+ const cap=sphere(person,0,.757,-.05,.143,navy);cap.scale.set(1.02,.60,1.05);
+ const bill=rounded(person,0,.744,.070,.225,.026,.173,0x354859,.012);bill.rotation.x=.18;
+ rounded(person,0,.740,-.183,.092,.027,.019,0xe3b292,.008);
+ return person;
+}
+export function boat(scene){
+ const b=group(scene);b.userData.facet="river-launch";
+ riverHull(b,true);launchDeck(b);modernPilot(b);
+ // Low-profile outboard cowling, navigation lights, and flush chrome trim.
+ rounded(b,0,.455,-1.437,.405,.272,.294,0x34495a,.067);
+ rounded(b,0,.571,-1.451,.378,.046,.254,0x52677a,.021);
+ rounded(b,0,.49,-1.578,.22,.018,.018,0xc47f64,.006);
+ rounded(b,0,.215,-1.493,.121,.33,.15,0x3c4657,.027);
+ for(const side of [-1,1]){
+  rounded(b,side*.638,.467,-.322,.079,.054,.119,0xa5a7a0,.023);
+  const c=side>0?0x75c7ba:0xec7e75;
+  luminous(rounded(b,side*.51,.495,.736,.075,.041,.084,c,.019),c);
  }
- const tail=rounded(helm,-.09,.694,-.166,.08,.15,.038,0xc6685c,.017);tail.rotation.z=-.32;
- rounded(b,0,.46,-1.41,.35,.25,.27,ink,.043);
- rounded(b,0,.57,-1.405,.34,.061,.27,0x91645c,.017);
- rounded(b,0,.236,-1.48,.11,.36,.12,0x513744,.023);
- rounded(b,0,.560,-1.546,.17,.028,.019,0xe0a47d,.008);
  batchStatic(b);return b;
 }
 export function interior(i){

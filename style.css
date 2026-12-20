@@ -74,7 +74,7 @@
 #world button.primary{background:#923e2e;color:#fff0ca;border-color:#d1a06c;box-shadow:0 2px 0 #402d22}
 #world button.primary:hover{background:#ae5742}
 #world[data-lighting="day"] :focus-visible{outline-color:#7c3227}
-.index{background-color:#e7d6af;background-image:repeating-linear-gradient(0deg,transparent 0 3px,#7557380b 4px,transparent 5px)}
+.index{background-color:#e7d6af;background-image:none}
 .entry,dialog{border-radius:2px;border-color:#9f8565;background:#faf0d5}
 .index-head .eyebrow,.entry .eyebrow{color:#8b3c2e}
 @media(max-width:660px){#world #beacons button{font-size:11px}#world #beacons button span{font-size:8px}}
