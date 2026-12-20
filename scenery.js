@@ -74,17 +74,64 @@ const tones=[0x717e66,0x7c826d,0x8d8b65,0x7d8a6c,0x687c63,0x708479,0x77876a];
 const grass=[0x74865a,0x838264,0xa36d52,0x758456,0x9e874c,0x548176,0x697d4f];
 export const random=(i,seed=0)=>{const n=Math.sin(i*29.9817+seed*53.089)*41993.138;return n-Math.floor(n)};
 const outline=(i,a,r)=>r*(1+.12*Math.sin(3*a+i*.918)+.07*Math.cos(5*a-i*.4)+.03*Math.sin(9*a+i));
-const terrainMaterials=new Map();
-function terrain(p,i,layers,col){
- const n=80,pos=[],idx=[];
- for(const [r,y] of layers)for(let k=0;k<n;k++){const a=k/n*Math.PI*2, rr=outline(i,a,r),x=Math.cos(a)*rr,z=Math.sin(a)*rr*.8;
-  // Cut the terrain back where the ghats go. Otherwise the older round
-  // island mesh would bury most of the modeled stone treads.
-  const trim=y>=0?.97*Math.max(0,Math.min(1,(4.34-Math.abs(x))/.66)):0;
-  pos.push(x,y,z-Math.max(0,z-3.25)*trim);}
+const terrainMaterials=new Map(),paperExposure={value:1};
+export function setIslandDaylight(blend){paperExposure.value=blend;}
+function islandPoint(i,a,r,y){
+ const rr=outline(i,a,r),x=Math.cos(a)*rr,z=Math.sin(a)*rr*.8;
+ // Only cut a narrow slot for the landing now, not a broad stone apron.
+ const trim=y>=0?.94*Math.max(0,Math.min(1,(1.26-Math.abs(x))/.48)):0;
+ return [x,y,z-Math.max(0,z-3.02)*trim];
+}
+function islandInk(col,kind){
+ const key=col+":"+kind;
+ if(!terrainMaterials.has(key)){
+  // Flat ink colors are the same treatment used on the planar leaf cards.
+  // Soft geometric motion is unnecessary here: the print is fixed to the island.
+  const mat=new T.MeshBasicMaterial({color:col,side:T.DoubleSide,toneMapped:false});
+  mat.userData.islandInk=true;
+  mat.onBeforeCompile=shader=>{
+   shader.uniforms.paperExposure=paperExposure;
+   shader.vertexShader='varying vec3 inkIsland;\n'+shader.vertexShader;
+   shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',`
+    inkIsland=transformed;
+    #include <project_vertex>
+   `);
+   shader.fragmentShader='varying vec3 inkIsland;uniform float paperExposure;\n'+shader.fragmentShader;
+   const grass=kind==="ground";
+   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+    vec2 q=inkIsland.xz;
+    float patch=sin(q.x*1.13+sin(q.y*.72)*.87)*cos(q.y*1.38+q.x*.33)+.37*sin(q.x*2.70-q.y*1.57);
+    float lightPatch=smoothstep(.40,.445,patch);
+    float darkPatch=smoothstep(.46,.51,-patch);
+    vec3 inkShade=mix(vec3(.55,.59,.76),vec3(1.),paperExposure);
+    outgoingLight*=inkShade*(1.+lightPatch*${grass?".105":".07"}-darkPatch*${grass?".114":".088"});
+    #include <opaque_fragment>
+   `);
+  };
+  mat.customProgramCacheKey=()=>kind==="ground"?"island-ink-ground":"island-ink-band";
+  terrainMaterials.set(key,mat);
+ }
+ return terrainMaterials.get(key);
+}
+function terrain(p,i,layers,col,kind){
+ const n=96,pos=[],idx=[];
+ for(const [r,y] of layers)for(let k=0;k<n;k++)pos.push(...islandPoint(i,k/n*Math.PI*2,r,y));
  for(let j=0;j<layers.length-1;j++)for(let k=0;k<n;k++){const a=j*n+k,b=j*n+(k+1)%n,c=b+n,d=a+n;idx.push(a,d,b,b,d,c)}
  const center=pos.length/3;pos.push(0,layers.at(-1)[1],0);for(let k=0;k<n;k++){const a=(layers.length-1)*n+k,b=(layers.length-1)*n+(k+1)%n;idx.push(a,center,b)}
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();const o=mesh(p,g,col,0,0,0);if(!terrainMaterials.has(col))terrainMaterials.set(col,celPaint(new T.MeshLambertMaterial({color:col,side:T.DoubleSide})));o.material=terrainMaterials.get(col);return o;
+ const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(pos,3));geo.setIndex(idx);geo.computeVertexNormals();
+ const o=new T.Mesh(geo,islandInk(col,kind));o.userData.facet="painted-island-"+kind;p.add(o);
+ return o;
+}
+function inkRim(p,i,r,y,color,cutoutGap){
+ const samples=96,positions=[];
+ for(let k=0;k<samples;k++){
+  const a=islandPoint(i,k/samples*Math.PI*2,r,y),b=islandPoint(i,(k+1)/samples*Math.PI*2,r,y);
+  if(cutoutGap&&a[2]>2.88&&b[2]>2.88&&Math.abs((a[0]+b[0])*.5)<1.35)continue;
+  positions.push(a[0],a[1]+.021,a[2],b[0],b[1]+.021,b[2]);
+ }
+ const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(positions,3));
+ const rim=new T.LineSegments(g,new T.LineBasicMaterial({color,transparent:true,opacity:.60,depthWrite:false}));
+ rim.userData.shorelineOpacity=.60;p.add(rim);
 }
 function ring(p,i,r,y,color,opacity){const a=[];for(let k=0;k<65;k++){const t=k/64*2*Math.PI,rr=outline(i,t,r);a.push(new T.Vector3(Math.cos(t)*rr,y,Math.sin(t)*rr*.8))}const o=new T.Line(new T.BufferGeometry().setFromPoints(a),new T.LineBasicMaterial({color,transparent:true,opacity}));o.userData.shorelineOpacity=opacity;p.add(o);return o}
 export const cherryColors=[0xad626e,0xce8290,0xe3a6a6,0xf3c4bb];
@@ -308,29 +355,44 @@ export function waterWake(scene,waves="float seaHeight(vec2 p,float t){return 0.
 // geometry, while the painted panels and leaves deliberately stay flat.
 const sandstone=[0x90847e,0xb4a28c,0xc6b396,0xd5c096,0x968577];
 const stoneDark=0x514c55, stoneLight=0xe8cf9e;
-function shoreSteps(p,x,y,z,w,run,drop,seed,n=11,rails=true,modern=false){
- const g=group(p,x,y,z);g.userData.facet="stone-stair";
- for(let j=0;j<n;j++){
-  const f=j/(n-1), top=-drop*f,zz=run*f,th=run/(n-1),blocks=9;
-  if(modern){
-   box(g,0,top-.107,zz,w,.209,th+.021,j%4===0?0xb4a18b:0x9d948a);
-   for(let k=0;k<3;k++)box(g,(k-1)*w/3,top+.003,zz,w/3-.022,.025,th*.95,(j+k)%3===0?0xd8c7a9:0xbeb29c);
-   box(g,0,top-.044,zz+th*.51,w,.033,.025,0x8b847e);
-   continue;
-  }
-  box(g,0,top-.10,zz,w+f*.26,.20,th+.021,sandstone[(j+seed)%5]);
-  for(let k=0;k<blocks;k++){
-   const col=sandstone[(j*13+k*7+seed)%5];
-   box(g,(k-4)*w/blocks,top+.006,zz,w/blocks-.014,.028,th*.93,col);
-  }
-  box(g,0,top-.035,zz+th*.485,w,.038,.024,stoneLight);
-  if(rails&&(j%3===0||j===n-1))for(const side of [-1,1]){
-   const xx=side*w*.39;
-   box(g,xx,top+.235,zz,.092,.47,.113,stoneDark);
-   sphere(g,xx,top+.48,zz,.067,stoneLight);
+// A compact stone approach to a slim cedar jetty, not a full-width ghat.
+function timberLanding(p,seed){
+ const g=group(p,0,0,0);g.userData.facet="timber-landing";
+ const stairs=group(g,0,0,0);stairs.userData.facet="stone-stair";
+ const tints=[0xc0a88a,0xc9b092,0xd0b99a,0xbfa88e],stone=0x897b74,post=0x68524a,rope=0xc1a17a;
+ for(let j=0;j<11;j++){
+  const y=1.10-j*.080,z=3.06+j*.239;
+  box(stairs,0,y-.087,z,1.74,.174,.253,stone);
+  for(const x of [-.427,.427])box(stairs,x,y-.009,z,.835,.026,.231,tints[(j+seed+Number(x>0))%4]);
+  box(stairs,0,y-.058,z+.131,1.72,.025,.027,0xe0c298);
+ }
+ for(const side of [-1,1]){
+  const x=side*.947;
+  for(let j=0;j<4;j++){
+   const z=3.14+.72*j,y=1.10-.242*j;
+   cyl(stairs,x,y+.239,z,.044,.052,.53,post,8);
+   cyl(stairs,x,y+.486,z,.048,.048,.046,0x9a795e,8);
+   if(j<3)bough(stairs,[x,y+.445,z],[x,y+.203,z+.72],.023,rope);
   }
  }
- if(rails)for(const side of [-1,1])bough(g,[side*w*.39,.48,0],[side*w*.39,.48-drop,run],.040,stoneLight);
+ const dock=group(g,0,0,0);dock.userData.facet="japanese-jetty";
+ const width=1.03,start=5.43;
+ for(let j=0;j<12;j++){
+  const z=start+.169*j;
+  box(dock,0,.255+j*.002,z,width,.082,.153,j%3===1?0xb18563:0xbd9970);
+  if(j%3===0)box(dock,-.298,.301+j*.002,z,.017,.008,.116,0x735b50);
+ }
+ for(const side of [-1,1]){
+  const x=side*.40;
+  box(dock,x,.195,6.34,.084,.093,1.99,post);
+  for(const z of [5.66,6.44,7.23]){
+   cyl(dock,x,.201,z,.054,.075,.72,post,9);
+   cyl(dock,x,.332,z,.061,.064,.065,rope,9);
+  }
+ }
+ cyl(dock,-.64,.412,6.92,.051,.061,.82,post,8);
+ box(dock,-.64,.804,6.92,.18,.07,.17,0x554451);
+ paperLantern(dock,-.64,.65,6.92,.083);
  return g;
 }
 const decoLetter={
@@ -552,9 +614,11 @@ function landmark(p,i){
 }
 export function island(scene,i,preset){
  const [x,z]=points[i];const p=group(scene,x,0,z);p.userData.index=i;
- terrain(p,i,[[7.95,-.65],[8.22,-.16],[8.25,.025],[8.16,.15],[7.85,.31]],0x857e62);
- terrain(p,i,[[7.92,.29],[7.81,.393],[7.65,.502],[7.55,.54]],0xcab78b);
- terrain(p,i,[[7.14,.537],[6.99,.62],[6.83,.696],[6.66,.73],[6.42,.73]],tones[i]);
+ terrain(p,i,[[7.95,-.65],[8.22,-.16],[8.25,.025],[8.16,.15],[7.85,.31]],0x8c8477,"rock");
+ terrain(p,i,[[7.92,.29],[7.81,.393],[7.65,.502],[7.55,.54]],0xcbb591,"sand");
+ terrain(p,i,[[7.14,.537],[6.99,.62],[6.83,.696],[6.66,.73],[6.42,.73]],tones[i],"ground");
+ inkRim(p,i,7.55,.54,0x74645f,true);
+ inkRim(p,i,6.42,.73,0x5d6358,true);
  ring(p,i,8.65,.06,0xf4e5b6,.61);ring(p,i,9.12,.049,0xeadcb2,.30);
  for(let j=0;j<27;j++){
   const a=random(j+5,i)*Math.PI*2,r=4.05+2.25*random(j+22,i);const x=Math.cos(a)*r,z=Math.sin(a)*r*.74;
@@ -576,17 +640,12 @@ export function island(scene,i,preset){
  if(i!==6)box(p,0,.91,-.80,6.53,.53,4.25,0x945e58);
  landmark(town,i);
  if(i===2||i===3)torii(p,i===3?1.85:-2.7,.73,2.22,.73);
- shoreSteps(p,0,1.10,3.29,7.35,3.20,1.09,i,12,true);
- // Two stone retaining walls support the stairs. Stonework is visible
- // around the apron but ends well before the existing dock trigger.
- for(const side of [-1,1]){
-  box(p,side*3.72,.42,4.30,.24,.88,2.36,0x825650);
-  box(p,side*3.72,.82,4.21,.32,.095,2.07,0xc18a73);
+ timberLanding(p,i);
+ for(let n=0;n<5;n++){
+  const z=1.69+n*.241,x=.096*Math.sin(n*.8);
+  const stone=cyl(p,x,1.098,z,.201,.211,.026,n%2?0xcbb597:0xb29b87,8);stone.scale.z=.70;
  }
- for(let n=0;n<7;n++){const z=2.25+n*.29,x=-.30*Math.sin(n*.51);
-  const stone=cyl(p,x,.745,z,.24,.29,.049,n%2?0xbeb09a:0x9c9aa0,7);stone.scale.z=.78;}
  for(const side of [-1,1]){
-  lantern(p,side*1.03,.26,6.78,i);
   lantern(p,side*3.3,.70,2.77,i+1);
   for(let c=0;c<6;c++){const a=(.32+c*.137)*Math.PI,x=side*Math.cos(a)*5.48,z=Math.sin(a)*4.17;
    if(Math.abs(x)<1.11)continue;
@@ -597,13 +656,10 @@ export function island(scene,i,preset){
   for(let n=0;n<3;n++){
     const x=side*(3.12+n*.54),z=1.9+Math.cos(n)*.3;
     const pot=cyl(p,x,1.00,z,.24,.20,.44,0x8b6457,7);sphere(p,x,1.29,z,.31,grass[i]);
-    if(n===1){const crate=box(p,side*1.04,.48,5.99,.42,.36,.47,0x9d7455);crate.rotation.y=.21*side;}
+    if(n===1){const crate=box(p,side*1.54,.77,2.93,.31,.26,.36,0x9d7455);crate.rotation.y=.21*side;}
   }
  }
  
- // One readable dock on each southern shore.
- for(let j=0;j<9;j++)box(p,0,.23,4.8+j*.28,1.48,.11,.253,j%2?0xb68663:0xc2946c);
- for(const x of [-.67,.67])for(const z of [5.18,6.91])cyl(p,x,.20,z,.095,.095,.75,0x745c4c,8);
  return {object:p,center:new T.Vector3(x,0,z),dock:new T.Vector3(x,0,z+8.3)};
 }
 // Keep the wooded terraces continuous, even around corners. The navigable
@@ -872,7 +928,7 @@ export function batchStatic(root){
    const g=m.geometry.clone().applyMatrix4(inverse.clone().multiply(m.matrixWorld));
    bucket.push(g.getAttribute("position").array);g.dispose();stamps.set(color,bucket);used.push(m);return;
   }
-  if(!m.isMesh||Array.isArray(m.material)||m.material.transparent||m.material.vertexColors)return;
+  if(!m.isMesh||Array.isArray(m.material)||m.material.transparent||m.material.vertexColors||m.material.userData.islandInk)return;
   const baked=inverse.clone().multiply(m.matrixWorld);
   if(m.userData.draftedEdge){
    const edge=new T.EdgesGeometry(m.geometry,32);

@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {PerspectiveCamera,Scene,Vector3} from 'three';
+import {Box3,PerspectiveCamera,Scene,Vector3} from 'three';
 import {arrivalPose,routeAround,waterLeg} from '../navigation.js';
 import {points,cherryColors,constrainToLagoon,island,lighthouseLamp,distantShore,batchStatic} from '../scenery.js';
 import {waterHeight,seaVertexShader} from '../night.js';
@@ -64,11 +64,12 @@ test('river islands have modeled stairs and distinct landmark silhouettes withou
   const result=island(scene,i), kinds=[];
   result.object.traverse(o=>{
    if(o.userData.facet)kinds.push(o.userData.facet);
-   if(o.userData.facet==='stone-stair')assert.ok(o.children.length>90);
+   if(o.userData.facet==='stone-stair')assert.ok(o.children.length>40);
   });
   facets.push(kinds);
   assert.deepEqual(result.dock.toArray(),[points[i][0],0,points[i][1]+8.3]);
   assert.ok(kinds.includes('stone-stair'));
+  assert.ok(kinds.includes('japanese-jetty')&&kinds.includes('painted-island-ground'));
   assert.ok(kinds.includes(i===0?'playroom-casino':'machiya'));
  }
  assert.ok(facets[0].includes('playroom-marquee'));
@@ -96,4 +97,18 @@ test('island groves and coastal trees share the same planar painted canopy',()=>
  });
  for(const key of ["pine","blossom","broadleaf","slender"])assert.ok(forms.has(key));
  assert.ok(count>250);
+});
+
+test('narrow timber jetties leave the mooring target unchanged',()=>{
+ const scene=new Scene();
+ for(let i=0;i<points.length;i++){
+  const {object,dock}=island(scene,i);
+  let pier,ground;
+  object.traverse(o=>{if(o.userData.facet==="japanese-jetty")pier=o;if(o.userData.facet==="painted-island-ground")ground=o});
+  assert.ok(pier&&ground&&ground.material.isMeshBasicMaterial);
+  object.updateWorldMatrix(true,true);
+  const b=new Box3().setFromObject(pier);
+  assert.ok(b.max.x-b.min.x<1.50);
+  assert.ok(dock.z>b.max.z&&dock.z-b.max.z<1.1);
+ }
 });
