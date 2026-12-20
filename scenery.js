@@ -196,6 +196,59 @@ function paintedTree(p,x,y,z,h,seed,{form="broadleaf",color=0x56766c}={}){
  }
  return g;
 }
+// Closed roof and gables, painted as flat color planes like the foliage.
+// The narrower structural foot sits inside the eaves, not on top of them.
+function connectedRoof(parent,w,d,wallTop,color,rise=.57){
+ const root=group(parent,0,0,0);root.name="connected-roof";
+ const width=w*.5+.26,depth=d*.5+.27, n=9, m=7;
+ const sample=(x,t,side)=>{
+  const edge=Math.abs(x)/width;
+  return [x,wallTop+.028+rise*(1-t)**1.31+.085*t**4*edge**3,side*t*depth];
+ };
+ const shade=(c,add)=>new T.Color(c).lerp(new T.Color(add),.22).getHex();
+ const panel=(name,points,index,c)=>{
+  const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(points,3));geo.setIndex(index);geo.computeVertexNormals();
+  const o=new T.Mesh(geo,printCard(c));o.name=name;root.add(o);return o;
+ };
+ const edgeLines=[];
+ for(const side of [-1,1]){
+  const points=[],indices=[];
+  for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){
+   points.push(...sample(width*(2*i/n-1),j/m,side));
+   if(i<n&&j<m){const a=j*(n+1)+i,b=a+n+1;indices.push(a,b,a+1,a+1,b,b+1);}
+  }
+  panel("painted-roof-plane",points,indices,side===1?color:shade(color,0x556177));
+  // Solid triangular gable panels actually meet the roof on both sides.
+  for(const sign of [-1,1]){
+   const x=sign*w*.5,ps=[],ix=[];
+   for(let j=0;j<=m;j++){
+    const t=j/m*(d*.5/depth),[a,y,z]=sample(x,t,side);
+    ps.push(a,wallTop-.107,z,a,y-.003,z);
+    if(j<m){const k=j*2;ix.push(k,k+1,k+2,k+2,k+1,k+3);}
+   }
+   panel("roof-gable-join",ps,ix,side===1?0x716255:0x695d56);
+  }
+  for(let i=0;i<n;i++){
+   const a=sample(width*(2*i/n-1),1,side),b=sample(width*(2*(i+1)/n-1),1,side);
+   bough(root,[a[0],a[1]-.012,a[2]],[b[0],b[1]-.012,b[2]],.039,0x3a3846);
+  }
+  // Outline and tile marks are flat strokes, not reflective tile tubes.
+  for(let i=1;i<8;i++){
+   const x=w*(i/8-.5);
+   for(let j=1;j<6;j++){
+    const a=sample(x,j/7,side),b=sample(x,(j+1)/7,side);
+    a[1]+=.008;b[1]+=.008;edgeLines.push(...a,...b);
+   }
+  }
+ }
+ const inkGeo=new T.BufferGeometry();inkGeo.setAttribute("position",new T.Float32BufferAttribute(edgeLines,3));
+ const stamp=new T.LineSegments(inkGeo,new T.LineBasicMaterial({color:0x677587,toneMapped:false}));
+ stamp.userData.inkStamp=true;root.add(stamp);
+ const collar=inkBox(root,0,wallTop-.011,0,w+.063,.133,d+.066,0x514551);
+ collar.name="roof-wall-collar";
+ rounded(root,0,wallTop+rise+.044,0,w+.32,.090,.106,0x424354,.022);
+ return root;
+}
 function carvedRoof(g,w,d,h,color){
  const nx=10,nz=6,half=w*.5+.25;
  const sample=(x,t,side)=>new T.Vector3(x,h+.81-.47*Math.sin(t*1.23)+.212*t**3*Math.pow(Math.abs(x/half),3),side*t*(d*.52+.31));
@@ -550,8 +603,9 @@ function paperLantern(g,x,y,z,size=.20){
 }
 function machiya(p,x,z,w,d,h,color=plaster,variant=0){
  const g=group(p,x,0,z);g.userData.facet="machiya";
- inkBox(g,0,.12,0,w+.25,.24,d+.20,0x71685d);
- inkBox(g,0,.27+h*.5,0,w,h,d,color);
+ inkBox(g,0,.125,0,w+.25,.25,d+.20,0x71685d).material=printCard(0x77695d);
+ const wall=inkBox(g,0,.225+h*.5,0,w,h+.07,d,color);
+ wall.name="painted-wall";wall.material=printCard(color);
  const front=d*.503;
  for(const side of [-1,1]){
   inkBox(g,side*w*.485,h*.5+.26,front,.093,h,.11,sumi);
@@ -563,8 +617,10 @@ function machiya(p,x,z,w,d,h,color=plaster,variant=0){
   for(let j=0;j<5;j++)shoji(g,(j-2)*w*.169,.37+h*.57,front+.011,w*.15,h*.282,false);
   for(let j=0;j<13;j++)box(g,(j-6)*w*.065,h*.71+.31,front+.098,.033,h*.30,.046,sumi);
  }
- const roofG=group(g,0,0,0);carvedRoof(roofG,w+.18,d+.16,h+.22,variant%3===1?0x46545e:tiles);
- const awning=rounded(g,0,h*.57+.36,front+.37,w+.36,.104,.71,0x495064,.035);awning.rotation.x=.15;
+ connectedRoof(g,w,d,h+.254,variant%3===1?0x46545e:tiles);
+ const awning=rounded(g,0,h*.57+.36,front+.32,w+.28,.104,.71,0x495064,.026);awning.rotation.x=.15;
+ awning.material=printCard(0x495064);
+ for(const side of [-1,1])bough(g,[side*w*.405,h*.57+.30,front-.025],[side*w*.405,h*.57+.308,front+.47],.036,sumi);
  if(w>2.4)noren(g,0,h*.56+.33,front+.71,w*.49,h*.24,variant%2===0?0x9f514c:0x536878);
  if(variant!==3)for(const side of [-1,1])paperLantern(g,side*w*.41,h*.56+.09,front+.53,.15);
  return g;
@@ -573,14 +629,15 @@ function pagoda(p,x,y,z,w,h,tint=beni,tierCount=3){
  const g=group(p,x,y,z);g.userData.facet="pagoda";
  for(let j=0;j<tierCount;j++){
   const wd=w*(1-.193*j),lvl=h*j/tierCount,gh=h/tierCount;
-  box(g,0,lvl+gh*.37,0,wd,gh*.74,wd*.84,j%2?tint:plaster);
+  const wall=box(g,0,lvl+gh*.425,0,wd,gh*.89,wd*.84,j%2?tint:plaster);
+  wall.material=printCard(j%2?tint:plaster);
+  wall.name="pagoda-wall-course";
   for(const side of [-1,1]){
    inkBox(g,side*wd*.47,lvl+gh*.39,wd*.434,.074,gh*.76,.097,tint);
    box(g,side*wd*.5,lvl+gh*.71,0,.098,.060,wd*.90,sumi);
   }
   shoji(g,0,lvl+gh*.14,wd*.433,wd*.40,gh*.50,j===0);
-  const roof=group(g,0,lvl+.20,0);roof.scale.y=.61;
-  carvedRoof(roof,wd,wd*.90,gh*.80,tiles);
+  connectedRoof(g,wd,wd*.84,lvl+gh*.847,tiles,Math.min(.40,gh*.34));
   box(g,0,lvl+gh*.80,wd*.49,wd*1.07,.087,.10,tint);
  }
  const spireY=h+.10;
@@ -606,8 +663,8 @@ function torii(p,x,y,z,scale=1){
 function landmark(p,i){
  if(i===0){
   const g=casinoHall(p);
-  const roof=group(g,0,3.35,-.16);roof.scale.y=.62;
-  carvedRoof(roof,2.27,2.55,0,tiles);
+  const roof=group(g,0,0,-.16);
+  connectedRoof(roof,2.14,2.51,3.235,tiles,.36);
   noren(g,0,1.40,2.267,1.69,.36,0x96504e);
   for(const x of [-1.12,1.12])paperLantern(g,x,1.39,2.25,.16);
   return;
@@ -728,7 +785,7 @@ function bankStrip(p,n,step){
  g.setAttribute("position",new T.Float32BufferAttribute(positions,3));g.setAttribute("color",new T.Float32BufferAttribute(shade,3));
  g.setIndex(indices);g.computeVertexNormals();
  const o=new T.Mesh(g,celPaint(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})));
- p.add(o);
+ p.add(o);return o;
 }
 function summit(p,x,z){
  const n=38;
@@ -757,8 +814,30 @@ function summit(p,x,z){
  const geom=new T.BufferGeometry();geom.setAttribute("position",new T.Float32BufferAttribute(pos,3));geom.setAttribute("color",new T.Float32BufferAttribute(shade,3));geom.setIndex(ids);geom.computeVertexNormals();
  p.add(new T.Mesh(geom,celPaint(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,flatShading:true,fog:false}))));
 }
+function anchorWaterfront(g,bank,w,d){
+ const ray=new T.Raycaster(),down=new T.Vector3(0,-1,0);
+ const corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([s,t])=>[s*(w*.5+.16),t*(d*.5+.13)]);
+ g.updateWorldMatrix(true,false);
+ // Probe along the real terrain mesh. The top of the masonry stays level;
+ // each exposed wall continues down into the particular slope beneath it.
+ const sampled=corners.map(([x,z])=>{
+  const v=g.localToWorld(new T.Vector3(x,0,z));
+  ray.set(new T.Vector3(v.x,110,v.z),down);
+  return ray.intersectObject(bank,false)[0]?.point.y??v.y-.08;
+ });
+ const original=g.getWorldPosition(new T.Vector3()).y, top=Math.max(...sampled)+.035;
+ g.position.y+=top-original;
+ const points=[];
+ corners.forEach(([x,z],i)=>points.push(x,sampled[i]-top-.115,z,x,.048,z));
+ const faces=[0,1,2,2,1,3,2,3,4,4,3,5,4,5,6,6,5,7,6,7,0,0,7,1,1,5,3,1,7,5];
+ const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(points,3));geo.setIndex(faces);geo.computeVertexNormals();
+ const stone=new T.Mesh(geo,printCard(0x82786d));stone.name="terrain-fitted-footing";g.add(stone);
+ g.userData.waterfrontGrounded=true;
+ const lip=inkBox(g,0,.040,0,w+.33,.056,d+.28,0xa1927b);lip.material=printCard(0xa1927b);
+ return stone;
+}
 export function distantShore(p){
- const n=144,step=Math.PI*2/n;bankStrip(p,n,step);
+ const n=144,step=Math.PI*2/n,bank=bankStrip(p,n,step);bank.updateWorldMatrix(true,false);
  for(let i=0;i<n;i++){
   const a=i*step+(random(i,3)-.5)*step*.7;
   for(let k=0;k<2;k++){
@@ -766,7 +845,7 @@ export function distantShore(p){
    const angle=a+(deep?.006:0),[x,z]=shorePoint(angle,offset);
    const y=bankHeight(angle,offset)-.035;
    const h=(deep?2.4:1.7)+random(i,k+10)*(deep?3.6:2.75);
-   if(!deep&&(i%13===0||i%13===1)&&i%3===1){const o=machiya(p,x,z,1.55,1.28,1.32,0xb49b8b,3);o.position.y=y;continue}
+   if(!deep&&(i%13===0||i%13===1)&&i%3===1){const o=machiya(p,x,z,1.55,1.28,1.32,0xb49b8b,3);o.position.y=y;anchorWaterfront(o,bank,1.55,1.28);continue}
    const col=[0x3e6150,0x50654e,0x3b574e,0x617458,0x526951][i%5];
    if(!deep&&((i>=23&&i<=29)||(i>=47&&i<=50)||(i>=100&&i<=104)))cherry(p,x,y,z,h*.93,i);
    else if(i%5===1||i%5===3)broadleaf(p,x,y,z,h,col,Number(i%5===3));
@@ -781,8 +860,12 @@ export function distantShore(p){
   const a=(j-2)*.34+(side===1?0:Math.PI),[x,z]=shorePoint(a,9.30);
   const inland=group(p,x,bankHeight(a,9.30),z);inland.rotation.y=-side*Math.PI*.5;
   const width=3.10+(j%3)*.56,depth=2.56+j%2*.31;
-  machiya(inland,-1.65,0,width,depth,1.59+(j%3)*.32,sandstone[(j+2)%5],3);
-  if(j%2===0)pagoda(inland,1.90,-.05,-.69,1.69,2.94+j%3*.36,beni,2);
+  const home=machiya(inland,-1.65,0,width,depth,1.59+(j%3)*.32,sandstone[(j+2)%5],3);
+  anchorWaterfront(home,bank,width,depth);
+  if(j%2===0){
+   const watch=pagoda(inland,1.90,-.05,-.69,1.69,2.94+j%3*.36,beni,2);
+   anchorWaterfront(watch,bank,1.78,1.50);
+  }
  }
  // Boats tucked into the island apron, away from the approach lane.
  mooredBoat(p,-5.38,35.15,-1.28,.68);

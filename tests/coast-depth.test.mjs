@@ -112,3 +112,23 @@ test('narrow timber jetties leave the mooring target unchanged',()=>{
   assert.ok(dock.z>b.max.z&&dock.z-b.max.z<1.1);
  }
 });
+
+test('waterfront buildings use terrain-fitted foundations and joined illustrated roofs',()=>{
+ const world=new Scene();distantShore(world);world.updateMatrixWorld(true);
+ let found=0;
+ world.traverse(g=>{
+  if(!g.userData.waterfrontGrounded)return;
+  found++;
+  const footing=g.getObjectByName("terrain-fitted-footing");
+  const roof=g.getObjectByName("connected-roof");
+  const wall=g.getObjectByName("painted-wall")??g.getObjectByName("pagoda-wall-course");
+  assert.ok(footing&&roof&&wall);
+  const slab=new Box3().setFromObject(footing),walls=new Box3().setFromObject(wall);
+  const join=new Box3().setFromObject(roof.getObjectByName("roof-wall-collar"));
+  assert.ok(join.intersectsBox(walls));
+  assert.ok(slab.min.y<g.getWorldPosition(new Vector3()).y-.08);
+  assert.ok(roof.getObjectByName("painted-roof-plane").material.isMeshBasicMaterial);
+  assert.ok(roof.getObjectByName("roof-gable-join"));
+ });
+ assert.ok(found>=15);
+});
