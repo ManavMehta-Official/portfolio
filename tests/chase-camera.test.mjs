@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Box3,PerspectiveCamera,Scene,Vector3} from 'three';
-import {chasePose,routeAround,waterLeg} from '../navigation.js';
+import {chasePose,newCameraRig,updateCameraRig,routeAround,waterLeg} from '../navigation.js';
 import {boat,points} from '../scenery.js';
 
 test('the closer camera changes yaw exactly with the boat, even across north',()=>{
@@ -37,4 +37,46 @@ test('existing island routes remain free of shoreline crossings',()=>{
   const trail=routeAround(start,goal,centers);
   assert.ok(trail.length);trail.forEach((v,i)=>assert.ok(waterLeg(i?trail[i-1]:start,v,centers)));
  }
+});
+
+test('adaptive yaw crosses the angle seam smoothly and recenters',()=>{
+ const rig=newCameraRig(Math.PI-.04),boat=new Vector3(),eye=new Vector3(),target=new Vector3();
+ const h=-Math.PI+.16;
+ const step={boat,heading:h,speed:4,dockRange:20,guided:false,portrait:false,reduced:false,dt:1/60};
+ const before=rig.heading;
+ updateCameraRig(rig,step,eye,target);
+ assert.ok(rig.heading>before&&rig.heading-before<.065);
+ for(let i=0;i<60;i++)updateCameraRig(rig,step,eye,target);
+ const d=target.clone().sub(eye).setY(0).normalize(), direction=new Vector3(Math.sin(h),0,Math.cos(h));
+ assert.ok(d.distanceTo(direction)<.001);
+});
+test('camera eases wider at speed, lifts at a dock, and returns to chase',()=>{
+ const rig=newCameraRig(0),boat=new Vector3(),eye=new Vector3(),target=new Vector3();
+ const frames=(cfg,n=90)=>{for(let i=0;i<n;i++)updateCameraRig(rig,{boat,heading:0,portrait:false,reduced:false,dt:1/60,speed:0,dockRange:25,guided:false,...cfg},eye,target)};
+ frames({});const idle=eye.clone(),fov=rig.fov;
+ frames({speed:22},1);assert.ok(eye.y-idle.y<.09&&rig.fov-fov<.2);
+ frames({speed:22});assert.ok(eye.z<idle.z-2&&rig.fov>fov+5);
+ frames({dockRange:2});assert.ok(eye.y>8.8&&eye.z>idle.z+2);
+ frames({dockRange:26});assert.ok(eye.distanceTo(idle)<.09);
+ frames({dockRange:8,guided:true,speed:16});assert.ok(eye.y>5.85);
+ frames({dockRange:5,guided:false,speed:22});assert.ok(eye.y<5.1);
+});
+test('adaptive framing keeps the boat visible from a narrow phone near the dock',()=>{
+ for(const aspect of [16/10,390/844,320/740])for(const [speed,dockRange,guided] of [[0,30,false],[22,30,false],[1,1,false],[12,5,true]]){
+  const rig=newCameraRig(-2.73),p=new Vector3(4.6,0,44);
+  const eye=new Vector3(),look=new Vector3(), portrait=aspect<1;
+  for(let i=0;i<120;i++)updateCameraRig(rig,{boat:p,heading:-2.73,speed,dockRange,guided,portrait,reduced:false,dt:1/60},eye,look);
+  const cam=new PerspectiveCamera(rig.fov,aspect,.2,340);
+  cam.position.copy(eye);cam.lookAt(look);cam.updateMatrixWorld();
+  for(const v of [new Vector3(-.72,.4,-1.35),new Vector3(.72,.4,-1.35),new Vector3(0,1.4,.1),new Vector3(0,.4,1.65)]){
+   v.applyAxisAngle(new Vector3(0,1,0),-2.73).add(p).project(cam);
+   assert.ok(Math.abs(v.x)<.9&&Math.abs(v.y)<.93&&v.z<1,JSON.stringify({aspect,dockRange,v}));
+  }
+ }
+});
+test('reduced motion keeps the fixed chase framing',()=>{
+ const rig=newCameraRig(0),p=new Vector3(),eye=new Vector3(),look=new Vector3(),expectedEye=new Vector3(),expectedLook=new Vector3();
+ chasePose(p,2,false,expectedEye,expectedLook);
+ const fov=updateCameraRig(rig,{boat:p,heading:2,speed:22,dockRange:1,guided:true,portrait:false,reduced:true,dt:1/60},eye,look);
+ assert.equal(fov,55);assert.deepEqual(eye,expectedEye);assert.deepEqual(look,expectedLook);
 });

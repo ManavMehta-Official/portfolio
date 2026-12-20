@@ -1,6 +1,6 @@
 import * as T from "three";
 import {nightSky,waterShader} from "./night.js";
-import {routeAround,chasePose} from "./navigation.js";
+import {routeAround,newCameraRig,updateCameraRig} from "./navigation.js";
 import {projects} from "./projects.js";
 import {island,illum,boat,interior,mesh,batchStatic,distantShore} from "./scenery.js";
 const el=id=>document.getElementById(id);
@@ -49,6 +49,7 @@ function init(){
  let mode="sail",previousChart="sail",last=performance.now(),speed=0,heading=-2.73, target=null,race=null,docked=-1,drag=null,waypoints=[],wakeAt=0,wakeIx=0,lastRender=0,renderKey="",layout=0;
  const spawn=new T.Vector3(4.6,0,44), pos=spawn.clone(), pivot=new T.Vector3(0,0,5), camPos=new T.Vector3(12,11.5,60), focus=new T.Vector3(-.8,2.1,24), keys=new Set(), seen=new Set();
  const pins=projects.map((p,i)=>{const b=document.createElement("button");b.innerHTML='<span>'+String(i+1).padStart(2,"0")+'</span>'+p[1];b.addEventListener("click",()=>route(i));markers.append(b);return b});
+ let chase=newCameraRig(heading), lastView="sail";
  const camGoal=new T.Vector3(), lookGoal=new T.Vector3(), work=new T.Vector3(), move=new T.Vector3();
  const angle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
  const inWorld=()=>world.getBoundingClientRect().bottom>0&&world.getBoundingClientRect().top<innerHeight;
@@ -139,20 +140,29 @@ function init(){
   vessel.position.set(pos.x,.035+.075*Math.sin(time*2.4),pos.z);vessel.rotation.set(.037*Math.sin(time*2.4),heading,.041*Math.cos(time*2.4));
   seaUniforms.t.value=time;seaUniforms.mapMode.value=mode==="chart"||mode==="intro"?1:0;
   if(mode==="room"){
+    lastView=mode;
+    if(camera.fov!==55){camera.fov=55;camera.updateProjectionMatrix()}
     camera.position.set(portrait()?7.5:9.9,7.9,portrait()?14:12.6);camera.lookAt(0,1.5,-1);renderer.render(rooms.get(docked),camera);return;
   }
-  let view=camera,damp=reduced?1:Math.min(1,dt*4.4);
+  let view=camera,damp=reduced?1:1-Math.exp(-dt*4.4);
+  let frameFov=55;
   if(mode==="chart"||mode==="intro"){
    ortho.position.set(portrait()?-.1:3,115,7.7);ortho.lookAt(portrait()?0:2.9,0,7.49);view=ortho;
   }else{
    if(mode==="land"){const center=land[docked].center;lookGoal.copy(center).add(new T.Vector3(portrait()?0:-2,1.1,0));camGoal.copy(center).add(new T.Vector3(portrait()?8:11,portrait()?16:15,portrait()?24:22))}
-   else{chasePose(pos,heading,portrait(),camGoal,lookGoal);}
-   if(mode==="sail"){
-    // Set both camera points in the boat's frame every time it turns. No lag in yaw.
-    camPos.copy(camGoal);focus.copy(lookGoal);
-   }else{focus.lerp(lookGoal,damp);camPos.lerp(camGoal,damp);}
+   else{
+    if(lastView!=="sail")chase=newCameraRig(heading);
+    let dockRange=Infinity;
+    if(target!==null)dockRange=pos.distanceTo(land[target].dock);
+    else for(const a of land)dockRange=Math.min(dockRange,pos.distanceTo(a.dock));
+    frameFov=updateCameraRig(chase,{boat:pos,heading,speed,dockRange,guided:target!==null,portrait:portrait(),reduced,dt},camGoal,lookGoal);
+   }
+   if(mode==="sail"){camPos.copy(camGoal);focus.copy(lookGoal);}
+   else{focus.lerp(lookGoal,damp);camPos.lerp(camGoal,damp);frameFov=camera.fov+(55-camera.fov)*damp;}
    camera.position.copy(camPos);camera.lookAt(focus);
   }
+  lastView=mode;
+  if(view===camera&&Math.abs(camera.fov-frameFov)>.001){camera.fov=frameFov;camera.updateProjectionMatrix()}
   for(const halo of lanternHalos)halo.quaternion.copy(view.quaternion);sky.visible=mode!=="chart";sky.position.copy(view.position);renderer.render(scene,view);
   if(!markers.hidden)land.forEach(({center},i)=>{
     work.copy(center).add(new T.Vector3(0,3.35,0)).project(view);const vis=work.z<1&&Math.abs(work.x)<.92&&Math.abs(work.y)<.79;
