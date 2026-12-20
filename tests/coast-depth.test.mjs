@@ -43,7 +43,7 @@ test('all shores stop the boat and routes remain inside the new lagoon',()=>{
  }
  const scene=new Scene();distantShore(scene);let meshes=0;scene.traverse(o=>{if(o.isMesh)meshes++});
  assert.ok(meshes>250);
- let walks=0;scene.traverse(o=>{if(o.userData.facet==='river-promenade')walks++;});assert.equal(walks,18);
+ let walks=0;scene.traverse(o=>{if(o.userData.facet==='harbor-terrace')walks++;});assert.equal(walks,18);
  batchStatic(scene);assert.ok(scene.children.some(o=>o.isLineSegments));let colored=0;scene.traverse(o=>{if(o.isMesh&&o.material.vertexColors){assert.ok(o.geometry.getAttribute("color"));colored++}});
  assert.equal(colored,2);
 });
@@ -64,15 +64,16 @@ test('river islands have modeled stairs and distinct landmark silhouettes withou
   const result=island(scene,i), kinds=[];
   result.object.traverse(o=>{
    if(o.userData.facet)kinds.push(o.userData.facet);
-   if(o.userData.facet==='ghat')assert.ok(o.children.length>90);
+   if(o.userData.facet==='stone-stair')assert.ok(o.children.length>90);
   });
   facets.push(kinds);
   assert.deepEqual(result.dock.toArray(),[points[i][0],0,points[i][1]+8.3]);
-  assert.ok(kinds.includes('ghat'));
-  assert.ok(kinds.includes(i===0?'playroom-casino':'haveli'));
+  assert.ok(kinds.includes('stone-stair'));
+  assert.ok(kinds.includes(i===0?'playroom-casino':'machiya'));
  }
  assert.ok(facets[0].includes('playroom-marquee'));
- assert.ok(facets[4].filter(k=>k==='shikhara').length>=2);
+ assert.ok(facets[4].includes('pagoda')&&facets[4].includes('torii'));
+ assert.ok(facets[3].includes('printed-noren'));
  assert.ok(facets[6].includes('lighthouse'));
  assert.ok(facets.flat().includes('painted-foliage'));
 });

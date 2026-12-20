@@ -39,7 +39,7 @@ function init(){
  try{if(localStorage.getItem(themeKey)==="night")dayMode="night"}catch{}
  let blendDay=Number(dayMode==="day");
  const dayColors={night:[0x4a4569,0xa9a6da,0x4a3448,0xb2a4d8,0xffa468,0x252540].map(c=>new T.Color(c)),
-  day:[0xd4bcab,0xc6c9e0,0x907787,0xffd7a0,0xf9c7a4,0xd5beb0].map(c=>new T.Color(c))};
+  day:[0xb3bdaf,0xccd0de,0x8d8b97,0xffd8a5,0xe5c7a8,0xb9c1ae].map(c=>new T.Color(c))};
  function applyDayLabel(){
   const day=dayMode==="day";world.dataset.lighting=dayMode;dayButton.ariaPressed=String(day);
   // Keep the toggle's accessible name stable; aria-pressed conveys the mode.

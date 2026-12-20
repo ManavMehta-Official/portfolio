@@ -109,3 +109,17 @@
  #world #arrival h2{font-size:30px}
  #world #arrival #arr-hook{font-size:15px}
 }
+
+/* Harbor print: indigo ink, warm ivory, and a small vermilion index stamp. */
+:root{--ink:#293748;--paper:#f4e9ca;--accent:#a04a41;--border:#787364}
+#world[data-lighting="day"] button:not(.primary),#world[data-lighting="day"] .actions a,#world[data-lighting="day"] #progress,#world[data-lighting="day"] #tips,#world[data-lighting="day"] #reg-status{background:#f6e9cbf4;color:#344355;border-color:#6f7680;box-shadow:0 2px 0 #364c5b}
+#world[data-lighting="day"] button:not(.primary):hover,#world[data-lighting="day"] .actions a:hover{background:#fff4d6}
+#world:not([data-lighting="day"]) button:not(.primary),#world:not([data-lighting="day"]) .actions a,#world:not([data-lighting="day"]) #progress,#world:not([data-lighting="day"]) #tips,#world:not([data-lighting="day"]) #reg-status{background:#212a43f0;border-color:#858c9c;color:#f5e7c9}
+#world #beacons button span{background:#a04e43;color:#fff0ce}
+#world #beacons button:before{background:#e0c69a}
+#world[data-lighting="day"] #arrival,#world[data-lighting="day"] #exhibit-controls{background:#f4e5c8f5;border-color:#7e8072;color:#304153;box-shadow:0 3px 0 #435563}
+#world:not([data-lighting="day"]) #arrival,#world:not([data-lighting="day"]) #exhibit-controls{background:#222b43f2;border-color:#929aaa;color:#eadfc6}
+#world button.primary{background:#a04e43;color:#fff0cf;border-color:#e0a878;box-shadow:0 2px 0 #653a37}
+#world button.primary:hover{background:#b05c4f}
+.index{background:#ede2c5}
+.entry,dialog{background:#fff1d5;border-color:#a49d83}

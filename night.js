@@ -1,7 +1,7 @@
 import * as T from "three";
 // Azimuth and direction Y in the sky shader's angular chart. Both shaders
 // use the same positions so the light path remains under the visible disk.
-const moonAz=-.64,moonY=.185,sunAz=-.65,sunY=.207;
+const moonAz=-.64,moonY=.185,sunAz=-.66,sunY=.177;
 const moonUV=`vec2(${moonAz},${moonY})`,sunUV=`vec2(${sunAz},${sunY})`;
 // Original night-sky illustration in view direction: stays distant while sailing.
 export function nightSky(scene){
@@ -55,19 +55,19 @@ export function nightSky(scene){
   vec2 sun=uv-${sunUV},m=uv-${moonUV};
   float solarGlow=exp(-length(sun*vec2(1.03,1.95))*3.4);
   float halo=exp(-length(sun*vec2(1.,1.30))*8.);
-  vec3 zenith=vec3(.44,.674,.751),horizon=vec3(.986,.783,.608);
+  vec3 zenith=vec3(.337,.565,.659),horizon=vec3(.938,.811,.596);
   vec3 day=mix(horizon,zenith,smoothstep(.015,.43,h));
-  day=mix(day,vec3(.993,.733,.454),solarGlow*.53);
-  day=mix(day,vec3(1.,.88,.62),halo*.66);
+  day=mix(day,vec3(.970,.635,.412),solarGlow*.63);
+  day=mix(day,vec3(1.,.79,.54),halo*.52);
   vec3 night=mix(vec3(.365,.328,.460),vec3(.098,.123,.268),smoothstep(.02,.58,h));
   night+=vec3(.68,.67,.83)*star(uv*27.)*smoothstep(.09,.36,d.y)*.58;
   vec4 clouds=cloudStroke(uv,driftTime,solarGlow);
-  day=skyPaint(day,clouds,mix(vec3(.479,.543,.585),vec3(.774,.529,.489),solarGlow*.90),vec3(.986,.847,.673),vec3(1.,.935,.742));
+  day=skyPaint(day,clouds,mix(vec3(.427,.482,.510),vec3(.700,.467,.391),solarGlow*.90),vec3(.930,.811,.615),vec3(.993,.887,.701));
   night=skyPaint(night,clouds,vec3(.17,.20,.348),vec3(.40,.356,.48),vec3(.56,.55,.65));
   float moon=disk(m,.036)*(1.-disk(m-vec2(.015,.016),.034));
   night+=vec3(.17,.125,.17)*exp(-length(m)*13.);
   night=mix(night,vec3(.94,.893,.771),moon);
-  day=mix(day,vec3(1.,.928,.676),disk(sun,.042)*(1.-.44*clouds.x));
+  day=mix(day,vec3(.975,.599,.396),disk(sun,.052)*(1.-.33*clouds.x));
   gl_FragColor=vec4(mix(night,day,daylight),1.);
  }`}));
  sky.renderOrder=-100;scene.add(sky);return sky;
@@ -124,24 +124,33 @@ export const waterShader=`
  }
  // Short, ivory breaker marks cut by hand into the color block. A
  // second curl inside the lip leaves a pocket of Prussian blue.
- float breakerPrint(vec2 q,float time){
-  vec2 p=vec2(q.x*.96+q.y*.26,q.y-q.x*.27);
-  vec2 id=floor(p/vec2(7.1,5.5));
+ vec2 breakerPrint(vec2 q,float time){
+  // Each mark is a wide, tapered stroke with an offset indigo keyline.
+  // Nearby marks use rolled wave heads and a few distinct spray droplets.
+  vec2 p=vec2(q.x*.96+q.y*.29,q.y-q.x*.29);
+  vec2 id=floor(p/vec2(7.8,5.7));
   float rand=hash(id+13.7);
-  vec2 local=fract(p/vec2(7.1,5.5))-.5;
-  local-=vec2((hash(id+2.8)-.5)*.28,(hash(id+6.1)-.5)*.20);
+  vec2 local=fract(p/vec2(7.8,5.7))-.5;
+  local-=vec2((hash(id+2.8)-.5)*.28,(hash(id+6.1)-.5)*.17);
   local.x*=rand>.56?-1.:1.;
-  float x=local.x+.024*sin(time*.67+rand*16.);
-  float y=local.y+.018*cos(time*.80+rand*21.);
-  float crest=(x-.060)*7.2;
-  float bend=.23*exp(-crest*crest)-.14*x;
-  float spine=y-bend;
-  float arc=smoothstep(-.29,-.18,x)*(1.-smoothstep(.14,.27,x));
-  float taper=.018+.021*smoothstep(-.18,.13,x);
-  float lip=arc*(1.-smoothstep(taper*.50,taper,abs(spine)));
-  float curl=1.-smoothstep(.010,.026,abs(length(vec2((x-.075)*1.13,(y-.184)*.93))-.072));
-  curl*=smoothstep(-.09,.025,x)*(1.-smoothstep(.198,.24,y));
-  return max(lip,curl*.67)*smoothstep(.57,.73,rand)*(.66+.34*sin(time*.52+rand*27.));
+  float x=local.x+.035*sin(time*.61+rand*16.);
+  float y=local.y+.022*cos(time*.76+rand*21.);
+  float crest=(x-.046)*7.7;
+  float curve=.244*exp(-crest*crest)-.12*x;
+  float spine=y-curve;
+  float arc=smoothstep(-.37,-.19,x)*(1.-smoothstep(.14,.28,x));
+  float taper=.014+.032*smoothstep(-.17,.13,x);
+  float lip=arc*(1.-smoothstep(taper*.54,taper,abs(spine)));
+  float block=arc*(1.-smoothstep(taper,taper+.018,abs(spine+.013)));
+  vec2 coil=vec2((x-.097)*1.13,(y-.188)*.93);
+  float a=atan(coil.y,coil.x),r=length(coil);
+  float spiral=abs(r-.068-.012*a);
+  float curl=(1.-smoothstep(.013,.027,spiral))*smoothstep(-.91,-.57,a)*(1.-smoothstep(2.24,2.81,a));
+  float spray=1.-smoothstep(.012,.023,length(vec2(x-.164,(y-.29)*1.18)));
+  spray=max(spray,(1.-smoothstep(.007,.015,length(vec2(x-.224,(y-.335)*1.18))))*.87);
+  spray=max(spray,(1.-smoothstep(.008,.016,length(vec2(x-.107,(y-.36)*1.14))))*.76);
+  float stable=smoothstep(.52,.78,rand)*(.73+.27*sin(time*.41+rand*27.));
+  return vec2(max(lip,max(curl*.86,spray)),max(block,curl))*stable;
  }
  vec3 skyRay(vec2 disk){
   float xz=sqrt(1.-disk.y*disk.y);
@@ -183,10 +192,10 @@ export const waterShader=`
   float tone=clamp(.38+.31*broad+.21*crease+.10*p.y,0.,1.);
   vec2 current=nightCurrent(q,clock);
   float seaDepth=clamp(.48+.31*broad+.17*crease+.06*current.y,0.,1.);
-  vec3 night=mix(vec3(.090,.085,.154),vec3(.214,.187,.273),seaDepth);
-  night=mix(night,vec3(.284,.261,.410),fresnel*.35);
-  vec3 day=mix(vec3(.158,.348,.366),vec3(.463,.586,.489),tone);
-  day=mix(day,vec3(.930,.742,.535),fresnel*.50);
+  vec3 night=mix(vec3(.080,.107,.189),vec3(.193,.253,.353),seaDepth);
+  night=mix(night,vec3(.256,.316,.418),fresnel*.39);
+  vec3 day=mix(vec3(.118,.278,.402),vec3(.317,.527,.552),tone);
+  day=mix(day,vec3(.721,.748,.660),fresnel*.49);
   vec3 ocean=mix(night,day,daylight);
   float paint=smoothstep(.22,.36,broad)+.54*smoothstep(.58,.67,broad);
   ocean+=mix(vec3(.013,.009,.020),vec3(.031,.014,.016),daylight)*(paint-.64);
@@ -206,11 +215,11 @@ export const waterShader=`
   ocean+=mix(vec3(.067,.125,.146),vec3(.18,.235,.186),daylight)*shelf*.77;
   float nightLines=max(current.x*(1.-smoothstep(29.,84.,dist)),wash*shelf*.30);
   float dayLines=max(detail,wash*shelf*.72);
-  vec3 ink=mix(vec3(.89,.862,.688),vec3(.988,.938,.777),daylight);
-  ocean=mix(ocean,ink,mix(nightLines*.18,dayLines*.19,daylight));
-  float marks=breakerPrint(q,clock*.67)*(1.-smoothstep(36.,78.,dist));
-  ocean=mix(ocean,vec3(.141,.229,.221),marks*.38);
-  ocean=mix(ocean,ink,marks*(.31+.10*daylight));
+  vec3 ink=mix(vec3(.82,.831,.711),vec3(.986,.923,.746),daylight);
+  ocean=mix(ocean,ink,mix(nightLines*.24,dayLines*.27,daylight));
+  vec2 marks=breakerPrint(q,clock*.69)*(1.-smoothstep(28.,64.,dist));
+  ocean=mix(ocean,vec3(.095,.176,.294),marks.y*.56);
+  ocean=mix(ocean,ink,marks.x*(.58+.21*daylight));
   vec2 beam=q-beaconOrigin;float along=dot(beam,beaconDir);
   float cross=abs(beam.x*beaconDir.y-beam.y*beaconDir.x);
   float beamWash=smoothstep(3.,7.,along)*(1.-smoothstep(14.,26.,along))*(1.-smoothstep(.22,max(.8,along*.22),cross));
@@ -219,6 +228,6 @@ export const waterShader=`
   float grid=1.-smoothstep(0.,.043,min(abs(fract(q.x*.1+.5)-.5),abs(fract(q.y*.1+.5)-.5)));
   vec3 chart=mix(vec3(.105,.164,.297),vec3(.650,.790,.740),daylight)-grid*.035+detail*.10;
   vec3 col=mix(ocean,chart,mapMode);
-  col=mix(col,mix(vec3(.216,.211,.339),vec3(.78,.69,.55),daylight),smoothstep(94.,190.,dist)*(1.-mapMode)*.59);
+  col=mix(col,mix(vec3(.216,.211,.339),vec3(.62,.681,.644),daylight),smoothstep(94.,190.,dist)*(1.-mapMode)*.59);
   gl_FragColor=vec4(col,1.);
  }`;
