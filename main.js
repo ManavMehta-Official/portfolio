@@ -107,7 +107,6 @@ function init(){
  }
  el("opening-tour").onclick=e=>{e.stopPropagation();enterHarbor(true)};
  opening.addEventListener("click",()=>enterHarbor());
- header.querySelector(".brand").addEventListener("click",e=>{if(mode==="intro"){e.preventDefault();enterHarbor()}});
  function scrollTour(direction){
   if(mode==="intro"&&direction>0){enterHarbor(true);return true}
   if(!touring||mode!=="land"||performance.now()<tourScrollAt)return false;

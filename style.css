@@ -173,3 +173,11 @@
  #opening h1{font-size:clamp(39px,11.65vw,77px)}
  .opening-deck{top:calc(clamp(78px,15vh,125px) + clamp(39px,11.65vw,77px)*1.75 + 42px)}
 }
+
+/* Single nameplate; keep the map controls at the right without a wordmark. */
+#world header{justify-content:flex-end}
+#opening h1{font-size:clamp(48px,10.18vw,185px)}
+@media(max-width:660px){
+ #opening h1{font-size:clamp(34px,13.5vw,84px)}
+ .opening-deck{top:calc(clamp(78px,15vh,125px) + clamp(34px,13.5vw,84px)*.87 + 21px)}
+}
