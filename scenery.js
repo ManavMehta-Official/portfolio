@@ -845,96 +845,104 @@ function mooredBoat(p,x,z,heading,scale=1){
  bough(b,[0,.41,.75],[.83,.35,-.72],.025,0xe3a56f);
  return b;
 }
-function launchHull(b){
- const n=60,cross=[];
- // A longer raked bow, deep shoulder, and gently rounded transom.
- for(let j=0;j<n;j++){
-  const a=j/n*Math.PI*2,co=Math.cos(a),si=Math.sin(a);
-  const z=co*(co>0?1.86:1.50),x=si*(.84-.19*co+.081*si*si);
-  const sheer=.416+.258*Math.max(0,co)**5+.060*Math.max(0,-co)**3;
-  cross.push({x,z,sheer});
- }
- const levels=[
-  [.54,.79,-.17,0,0x31454a], // keel
-  [.74,.91,-.039,.04,0x354b50],
-  [.92,.976,-.11,.51,0x496862],
-  [.991,.999,-.094,1,0x366159],
-  [1,1,-.035,1,0x4c766c],
-  [1,1,-.016,1,0xe0b178], // narrow gilt chine
-  [.996,1,.042,1,0xe8d6ad],
-  [.959,.973,.058,1,0xd1ad78],
-  [.936,.960,.028,1,0x685245],
-  [.631,.89,.075,0,0x6e5147]
+function retroRunabout(b){
+ const milk=0xead8b5,wine=0x8e474b,wineDark=0x603d4a,chrome=0xc6c8bc,board=0x946449,dark=0x454a54;
+ // Hard-chine inboard shape: broad square tail, flatter deck, long knife bow.
+ const outline=new T.CatmullRomCurve3([
+  new T.Vector3(.645,.373,-1.47),new T.Vector3(.773,.395,-1.14),
+  new T.Vector3(.794,.407,-.56),new T.Vector3(.766,.429,.12),
+  new T.Vector3(.659,.463,.789),new T.Vector3(.419,.524,1.40),
+  new T.Vector3(.0,.613,1.94)
+ ],false,"centripetal");
+ const stations=Array.from({length:43},(_,i)=>outline.getPoint(i/42));
+ const bands=[
+  [.55,-.195,wineDark],[.73,-.126,wineDark],[.93,-.034,wine],[.975,.007,wine],
+  [1,.036,0xce977d],[1,.049,chrome],[.993,.072,milk],[.965,.087,board]
  ];
- const point=(a,row)=>{const [xs,zs,y,r]=levels[row];return [a.x*xs,a.sheer*r+y,a.z*zs]};
- for(let row=0;row<levels.length-1;row++){
-  const pos=[],idx=[];
-  cross.forEach((a,i)=>{
-   pos.push(...point(a,row),...point(a,row+1));
-   const v=i*2,u=((i+1)%n)*2;idx.push(v,v+1,u,v+1,u+1,u);
-  });
-  const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
-  const m=new T.Mesh(g,hullMaterial(levels[row][4]));m.userData.hullSection=true;b.add(m);
+ const at=(p,level,s)=>{const [w,d]=bands[level];return [p.x*w*s,d+p.y,zAt(p,level)]};
+ function zAt(p,level){return p.z+(level<4?(-Math.sign(p.z))*(4-level)*.032:0)}
+ for(let k=0;k<bands.length-1;k++){
+  const xyz=[],idx=[],col=bands[k][2];
+  for(const side of [-1,1]){
+   const start=xyz.length/3;
+   for(let j=0;j<stations.length;j++){
+    xyz.push(...at(stations[j],k,side),...at(stations[j],k+1,side));
+    if(j<stations.length-1){const a=start+j*2;idx.push(a,a+1,a+2,a+2,a+1,a+3)}
+   }
+  }
+  const a=xyz.length/3,stern=stations[0];
+  xyz.push(...at(stern,k,-1),...at(stern,k+1,-1),...at(stern,k,1),...at(stern,k+1,1));
+  idx.push(a,a+1,a+2,a+2,a+1,a+3);
+  const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(xyz,3));geo.setIndex(idx);geo.computeVertexNormals();
+  b.add(new T.Mesh(geo,hullMaterial(col)));
  }
- rounded(b,0,.153,-.071,1.02,.100,2.63,0x765344,.029);
- for(let j=0;j<7;j++)rounded(b,(j-3)*.128,.212,-.069,.124,.026,2.48,(j%4===0)?0xb8865c:0xc19266,.008);
- // Coach-built deck panels keep the open stern and sculpted bow distinct.
- const deckShape=new T.Shape().moveTo(-.637,.44).quadraticCurveTo(-.614,1.10,-.302,1.49)
-  .quadraticCurveTo(-.149,1.67,0,1.782).quadraticCurveTo(.185,1.653,.30,1.49)
-  .quadraticCurveTo(.597,1.10,.637,.44).quadraticCurveTo(0,.57,-.637,.44);
- const cap=new T.ExtrudeGeometry(deckShape,{depth:.039,bevelEnabled:true,bevelSegments:3,bevelThickness:.016,bevelSize:.023,curveSegments:19});
+ // Cabin is absent: two mahogany-covered engine and bow decks frame the
+ // small cockpit. The prop is below the hull, rather than an outboard block.
+ const fore=new T.Shape().moveTo(-.632,.49).quadraticCurveTo(-.55,1.315,0,1.89)
+   .quadraticCurveTo(.55,1.315,.632,.49).quadraticCurveTo(0,.444,-.632,.49);
+ const cap=new T.ExtrudeGeometry(fore,{depth:.037,bevelEnabled:true,bevelSegments:3,bevelThickness:.020,bevelSize:.023,curveSegments:20});
  cap.rotateX(-Math.PI*.5);cap.rotateY(Math.PI);
- const bow=useSoft(mesh(b,cap,0xe4cda4,0,.507,0),0xe4cda4);bow.rotation.x=-.081;
- const crest=new T.Shape().moveTo(-.31,.66).quadraticCurveTo(-.34,1.17,0,1.68)
-  .quadraticCurveTo(.34,1.17,.31,.66).quadraticCurveTo(0,.60,-.31,.66);
- const insert=new T.ShapeGeometry(crest,16);insert.rotateX(-Math.PI*.5);insert.rotateY(Math.PI);
- const wood=useSoft(mesh(b,insert,0xb77d54,0,.566,.003),0xb77d54);wood.rotation.x=-.081;
+ useSoft(mesh(b,cap,board,0,.468,.005),board).rotation.x=-.089;
+ for(const x of [-.243,-.123,0,.123,.243]){
+  const end=1.76-Math.abs(x)*1.41;
+  bough(b,[x,.530+.62*.089,.59],[x*.87,.527+end*.089,end],.0065,0xe7be87);
+ }
+ const aft=rounded(b,0,.442,-1.143,1.356,.122,.678,board,.033);aft.rotation.x=-.021;
+ rounded(b,0,.511,-1.128,1.131,.038,.482,0xa97152,.018);
+ for(let j=-3;j<=3;j++){
+  const x=j*.149;
+  rounded(b,x,.530,-1.131,.012,.010,.462,0xe8bd88,.004);
+ }
  for(const side of [-1,1]){
-  const x=side*.138;
-  bough(b,[x,.600,.83],[x*.96,.624,1.21],.007,0xe7bb87);
-  bough(b,[x*.96,.624,1.21],[x*.38,.646,1.47],.006,0xe7bb87);
-  rounded(b,side*.704,.48,-.89,.097,.07,.32,0x4e5351,.024);
-  rounded(b,side*.757,.449,-.63,.055,.046,.19,0xd9bd93,.015);
-  const light=side>0?0x76c7a9:0xe78a75;
-  luminous(rounded(b,side*.546,.588,.76,.073,.039,.103,light,.014),light);
+  rounded(b,side*.597,.533,-1.318,.144,.036,.088,chrome,.013);
+  rounded(b,side*.645,.342,-1.465,.120,.076,.047,chrome,.022);
+  const lamp=side>0?0x8fd2b2:0xf28a77;
+  luminous(rounded(b,side*.46,.604,.913,.07,.045,.094,lamp,.015),lamp);
  }
- rounded(b,0,.663,1.636,.113,.042,.126,0xcdab79,.016);
- // Low wraparound glass: as wide as the helm but noticeably raked.
- const data=[],ids=[],rib=[];
- for(let j=0;j<=22;j++){
-  const x=(j/22-.5)*1.20,u=Math.abs(x/.60),z=.576-.235*u*u;
-  const bottom=.548+.036*(1-u),top=.893-.108*u;
-  data.push(x,bottom,z,x*.977,top,z-.13);rib.push([x*.977,top,z-.13]);
-  if(j<22){const k=j*2;ids.push(k,k+1,k+2,k+2,k+1,k+3);}
+ // Almond-ivory seats, a dash with a small three-dial cluster, and split glass.
+ rounded(b,0,.258,-.218,1.16,.079,.868,0xa5795e,.038);
+ rounded(b,0,.422,-.621,1.128,.135,.325,milk,.058);
+ const seat=rounded(b,0,.582,-.752,1.15,.263,.105,0xe1c79f,.050);seat.rotation.x=-.14;
+ for(let j=-2;j<=2;j++)rounded(b,j*.183,.592,-.805,.010,.204,.015,0xbda07f,.004);
+ rounded(b,0,.573,.395,.728,.140,.243,wineDark,.045);
+ rounded(b,0,.662,.361,.72,.067,.222,board,.023);
+ for(let j=-1;j<=1;j++){
+  const ring=cyl(b,j*.14,.650,.244,.031,.031,.018,chrome,14);ring.rotation.x=Math.PI/2;
+  const dial=cyl(b,j*.14,.652,.232,.021,.021,.012,dark,14);dial.rotation.x=Math.PI/2;
  }
- const glass=new T.BufferGeometry();glass.setAttribute("position",new T.Float32BufferAttribute(data,3));glass.setIndex(ids);glass.computeVertexNormals();
- const screen=new T.Mesh(glass,new T.MeshLambertMaterial({color:0x9fcbc9,transparent:true,opacity:.36,depthWrite:false,side:T.DoubleSide}));
- screen.name="raked-windscreen";b.add(screen);
- for(let j=0;j<rib.length-1;j++)bough(b,rib[j],rib[j+1],.012,0x657b79);
- bough(b,[-.60,.55,.343],rib[0],.018,0x4e6666);
- bough(b,[.60,.55,.343],rib.at(-1),.018,0x4e6666);
- rounded(b,0,.588,.455,.63,.172,.355,0xa17657,.052);
- rounded(b,0,.683,.413,.61,.091,.208,0x42575a,.024);
- for(let j=-1;j<=1;j++)luminous(rounded(b,j*.120,.722,.389,.078,.023,.053,0x91aead,.008),j===0?0xf3c395:0xa4d3be);
- const wheel=useSoft(mesh(b,new T.TorusGeometry(.131,.016,9,27),0x344b55,0,.789,.19),0x344b55);
- wheel.rotation.x=-.25;
+ const wheel=useSoft(mesh(b,new T.TorusGeometry(.133,.016,9,28),0x563d47,0,.782,.158),0x563d47);
+ wheel.rotation.x=-.28;
  for(let j=0;j<3;j++){
-  const a=j*2*Math.PI/3,o=box(b,.060*Math.cos(a),.789+.060*Math.sin(a),.19,.117,.018,.019,0xb7a78a);o.rotation.z=a;
+  const a=j*2*Math.PI/3;
+  const spoke=box(b,.050*Math.cos(a),.782+.050*Math.sin(a),.151,.113,.015,.014,chrome);spoke.rotation.z=a;
  }
- // The white rear upholstery and brushed metal outboard sit below the pilot.
- rounded(b,0,.395,-.896,1.16,.140,.26,0xe6d6b0,.051);
- rounded(b,0,.528,-1.053,1.19,.226,.107,0xe1c9a0,.053).rotation.x=-.16;
- for(const x of [-.34,0,.34])rounded(b,x,.469,-.893,.012,.022,.212,0xb79e86,.005);
- rounded(b,0,.366,-1.363,.480,.179,.254,0x596b67,.044);
- rounded(b,0,.493,-1.470,.437,.247,.290,0x3f4e53,.067);
- rounded(b,0,.596,-1.467,.418,.067,.253,0x87958d,.026);
- rounded(b,0,.514,-1.607,.271,.032,.024,0xd0ae82,.009);
- rounded(b,0,.204,-1.529,.138,.340,.159,0x47545b,.031);
- return screen;
+ const panes=[],indices=[],top=[];
+ for(let j=0;j<=20;j++){
+  const x=(j/20-.5)*1.28,side=Math.abs(x/.64);
+  const y=.87-.127*side,z=.49-.277*side**1.27;
+  panes.push(x,.568,z,x*.97,y,z-.141);top.push([x*.97,y,z-.141]);
+  if(j<20){const n=j*2;indices.push(n,n+1,n+2,n+2,n+1,n+3);}
+ }
+ const glass=new T.BufferGeometry();glass.setAttribute("position",new T.Float32BufferAttribute(panes,3));glass.setIndex(indices);glass.computeVertexNormals();
+ const screen=new T.Mesh(glass,new T.MeshLambertMaterial({color:0xabc9cf,transparent:true,opacity:.34,depthWrite:false,side:T.DoubleSide}));
+ screen.name="split-chrome-windscreen";b.add(screen);
+ for(let j=0;j<top.length-1;j++)bough(b,top[j],top[j+1],.011,chrome);
+ for(const j of [0,10,20])bough(b,[panes[j*6],panes[j*6+1],panes[j*6+2]],top[j],.017,chrome);
+ // Thin chrome rub rail, broad transom badge and slatted stern step.
+ for(const side of [-1,1]){
+  const rub=new T.CatmullRomCurve3(stations.filter((_,j)=>j%3===0).map(p=>new T.Vector3(p.x*side,p.y+.052,p.z)));
+  useSoft(mesh(b,new T.TubeGeometry(rub,34,.013,5,false),chrome,0,0,0),chrome);
+ }
+ rounded(b,0,.316,-1.492,.584,.067,.036,0xe1c69c,.022);
+ for(let j=-1;j<=1;j++){
+  const mark=box(b,j*.064,.319,-1.514,.032,.032,.013,wine);mark.rotation.z=Math.PI/4;
+ }
+ for(let j=0;j<3;j++)rounded(b,0,.161,-1.519-j*.055,.74-j*.060,.038,.039,board,.013);
+ rounded(b,0,.006,-1.43,.086,.196,.13,dark,.021);
 }
 export function boat(scene){
- const b=group(scene);b.userData.facet="jade-harbor-launch";
- launchHull(b);
+ const b=group(scene);b.userData.facet="burgundy-inboard-runabout";
+ retroRunabout(b);
  // The original driver design and pose are deliberately retained.
  const driver=group(b,0,.52,-.26);driver.userData.facet="original-saffron-driver";
  box(driver,0,.035,-.03,.47,.10,.46,0x463f52);box(driver,0,.171,-.24,.49,.33,.075,0x4e495b);

@@ -36,11 +36,11 @@ test('the wake persists along a traveled curve, then clears on a jump or timeout
  trail.update(6.2,{x:950,z:951},0,0,false);assert.equal(trail.mesh.visible,false);
 });
 
-test('the raked-windscreen launch keeps the original saffron-jacketed driver',()=>{
+test('the inboard runabout keeps the original saffron-jacketed driver',()=>{
  const world=new Scene(),v=boat(world),facets=new Set();
  v.traverse(o=>facets.add(o.userData.facet));
- assert.ok(facets.has('jade-harbor-launch')&&facets.has('original-saffron-driver'));
- assert.ok(v.getObjectByName('raked-windscreen').material.transparent);
+ assert.ok(facets.has('burgundy-inboard-runabout')&&facets.has('original-saffron-driver'));
+ assert.ok(v.getObjectByName('split-chrome-windscreen').material.transparent);
  assert.ok(!facets.has('ro-sculling-oar'));
 });
 
