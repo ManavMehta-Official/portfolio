@@ -43,12 +43,13 @@ const tones=[0x91a767,0xa8a7ca,0xd1a18e,0xa4ad80,0xadad72,0x84b29c,0x91a77d];
 const grass=[0x739265,0x888cae,0xb48576,0x819a69,0x938a5d,0x5b987f,0x658861];
 export const random=(i,seed=0)=>{const n=Math.sin(i*29.9817+seed*53.089)*41993.138;return n-Math.floor(n)};
 const outline=(i,a,r)=>r*(1+.12*Math.sin(3*a+i*.918)+.07*Math.cos(5*a-i*.4)+.03*Math.sin(9*a+i));
+const terrainMaterials=new Map();
 function terrain(p,i,layers,col){
  const n=48,pos=[],idx=[];
  for(const [r,y] of layers)for(let k=0;k<n;k++){const a=k/n*Math.PI*2, rr=outline(i,a,r);pos.push(Math.cos(a)*rr,y,Math.sin(a)*rr*.8)}
  for(let j=0;j<layers.length-1;j++)for(let k=0;k<n;k++){const a=j*n+k,b=j*n+(k+1)%n,c=b+n,d=a+n;idx.push(a,d,b,b,d,c)}
  const center=pos.length/3;pos.push(0,layers.at(-1)[1],0);for(let k=0;k<n;k++){const a=(layers.length-1)*n+k,b=(layers.length-1)*n+(k+1)%n;idx.push(a,center,b)}
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();const o=mesh(p,g,col,0,0,0);o.material=new T.MeshLambertMaterial({color:col,flatShading:true,side:T.DoubleSide});return o;
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();const o=mesh(p,g,col,0,0,0);if(!terrainMaterials.has(col))terrainMaterials.set(col,new T.MeshLambertMaterial({color:col,flatShading:true,side:T.DoubleSide}));o.material=terrainMaterials.get(col);return o;
 }
 function ring(p,i,r,y,color,opacity){const a=[];for(let k=0;k<65;k++){const t=k/64*2*Math.PI,rr=outline(i,t,r);a.push(new T.Vector3(Math.cos(t)*rr,y,Math.sin(t)*rr*.8))}const o=new T.Line(new T.BufferGeometry().setFromPoints(a),new T.LineBasicMaterial({color,transparent:true,opacity}));p.add(o);return o}
 function pine(p,x,y,z,h,c){const g=group(p,x,y,z);cyl(g,0,h*.22,0,.12,.16,h*.6,0x80684e,7);cyl(g,0,h*.63,0,0,h*.36,h*.9,c,7);cyl(g,0,h*.94,0,0,h*.28,h*.65,c===0x4e7767?0x658d70:0x80a580,7);return g}
