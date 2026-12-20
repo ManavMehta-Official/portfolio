@@ -2,7 +2,7 @@ import * as T from "three";
 import {nightSky,waterShader} from "./night.js";
 import {routeAround,newCameraRig,updateCameraRig} from "./navigation.js";
 import {projects} from "./projects.js";
-import {island,illum,boat,interior,mesh,batchStatic,distantShore} from "./scenery.js";
+import {island,illum,boat,interior,mesh,batchStatic,distantShore,lighthouseLamp,lighthouseAngle,bankAngle,waterWake} from "./scenery.js";
 const el=id=>document.getElementById(id);
 const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const portrait=()=>innerWidth<661;
@@ -35,18 +35,19 @@ function init(){
  renderer.setPixelRatio(Math.min(devicePixelRatio,1.45));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.93;
  frame.append(renderer.domElement);renderer.domElement.setAttribute("aria-hidden","true");
  const camera=new T.PerspectiveCamera(55,1,.2,340), ortho=new T.OrthographicCamera(-1,1,1,-1,.1,340);
- const seaUniforms={t:{value:0},mapMode:{value:0}};
+ const seaUniforms={t:{value:0},mapMode:{value:0},beaconOrigin:{value:new T.Vector2()},beaconDir:{value:new T.Vector2()}};
  const sea=new T.Mesh(new T.PlaneGeometry(460,460,1,1),new T.ShaderMaterial({uniforms:seaUniforms,
  vertexShader:"varying vec3 p; void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}",
  fragmentShader:waterShader}));
  sea.rotation.x=-Math.PI/2;sea.position.y=-.045;scene.add(sea);
  const islands=new T.Group();scene.add(islands);const land=projects.map((_,i)=>island(islands,i)), rooms=new Map();distantShore(islands);batchStatic(islands);const lanternHalos=[];islands.traverse(o=>{if(o.userData.billboard)lanternHalos.push(o)});
- const vessel=boat(scene), wake=new T.Group();scene.add(wake);
- const wakeDots=Array.from({length:27},(_,j)=>{const m=new T.Mesh(new T.PlaneGeometry(.64,.97),new T.MeshBasicMaterial({color:0xf7f8d7,transparent:true,opacity:0,depthWrite:false}));m.rotation.x=-Math.PI/2;wake.add(m);m.position.y=.015+j*.0001;return {m,time:-999};});
+ const beacon=lighthouseLamp(land[6]);
+ seaUniforms.beaconOrigin.value.set(land[6].center.x,land[6].center.z);
+ const vessel=boat(scene),wake=waterWake(scene);
  const buoySet=new T.Group();scene.add(buoySet);buoySet.visible=false;
  const racePos=[[-8,43],[-16,37],[-18,30],[-14,23],[-11,15],[-12,7],[-13,-1],[-8,-10],[-2,-15],[7,-15]];
  const buoys=racePos.map(([x,z])=>{const orb=mesh(buoySet,new T.TorusGeometry(.66,.105,5,18),0xf5c565,x,.44,z);orb.rotation.x=-Math.PI/2;return orb});
- let mode="sail",previousChart="sail",last=performance.now(),speed=0,heading=-2.73, target=null,race=null,docked=-1,drag=null,waypoints=[],wakeAt=0,wakeIx=0,lastRender=0,renderKey="",layout=0;
+ let mode="sail",previousChart="sail",last=performance.now(),speed=0,heading=-2.73, target=null,race=null,docked=-1,drag=null,waypoints=[],bank=0,lastRender=0,renderKey="",layout=0;
  const spawn=new T.Vector3(4.6,0,44), pos=spawn.clone(), pivot=new T.Vector3(0,0,5), camPos=new T.Vector3(12,11.5,60), focus=new T.Vector3(-.8,2.1,24), keys=new Set(), seen=new Set();
  const pins=projects.map((p,i)=>{const b=document.createElement("button");b.innerHTML='<span>'+String(i+1).padStart(2,"0")+'</span>'+p[1];b.addEventListener("click",()=>route(i));markers.append(b);return b});
  let chase=newCameraRig(heading), lastView="sail";
@@ -110,9 +111,8 @@ function init(){
   if(["intro","chart","room"].includes(mode)&&key===renderKey){last=now;return}
   renderKey=key;lastRender=now;
   const dt=Math.min(.095,(now-last)/1000);last=now;
-  const time=reduced?0:now/1000;
+  const time=reduced?0:now/1000,previousHeading=heading;
   if(mode==="sail"&&!dialog.open){
-   const old=pos.clone();
    if(target!==null){
     const g=waypoints[0].clone().sub(pos),distance=g.length();
     speed=T.MathUtils.damp(speed,19,4,dt);
@@ -126,7 +126,6 @@ function init(){
    }
    pos.x=T.MathUtils.clamp(pos.x,-54,54);pos.z=T.MathUtils.clamp(pos.z,-53,62);
    for(const a of land)if(pos.distanceToSquared(a.center)<7.65**2){const v=pos.clone().sub(a.center).setLength(7.66);pos.copy(a.center).add(v);if(target===null)speed*=.62;}
-   if(!reduced&&Math.abs(speed)>1.2&&time-wakeAt>.067){wakeAt=time;const dot=wakeDots[wakeIx++%wakeDots.length];dot.time=time;const drift=(wakeIx%2?1:-1)*.19;dot.m.position.x=old.x-Math.sin(heading)*1.59+Math.cos(heading)*drift;dot.m.position.z=old.z-Math.cos(heading)*1.59-Math.sin(heading)*drift;dot.m.rotation.z=-heading;dot.m.scale.setScalar(.6)}
    let near=-1,min=4;
    land.forEach((a,i)=>{const d=pos.distanceTo(a.dock);if(d<min){min=d;near=i}});
    el("dock").hidden=mode!=="sail"||near<0||target!==null;
@@ -135,9 +134,16 @@ function init(){
     el("reg-status").textContent=race.i===racePos.length?"Finished in "+race.elapsed.toFixed(1)+"s":race.i+" / "+racePos.length+" buoys · "+race.elapsed.toFixed(1)+"s"}
   }
   if(!race)buoys.forEach(b=>b.visible=true);
-  wakeDots.forEach(({m,time:t})=>{const age=time-t;m.material.opacity=Math.max(0,.4-age*.28);if(age>0&&age<2)m.scale.setScalar(.6+age*.95)});
+  wake.update(time,pos,heading,speed,!reduced&&mode==="sail");
   if(race)buoys.forEach((b,i)=>{b.position.y=.42+(.12*Math.sin(time*3+i));b.scale.setScalar(i===race.i?1.34:1)});
-  vessel.position.set(pos.x,.035+.075*Math.sin(time*2.4),pos.z);vessel.rotation.set(.037*Math.sin(time*2.4),heading,.041*Math.cos(time*2.4));
+  const turnRate=dt>.0001&&mode==="sail"?angle(previousHeading,heading)/dt:0;
+  bank=reduced?0:bankAngle(bank,turnRate,mode==="sail"?speed:0,dt);
+  const pitch=reduced?0:.022*Math.sin(time*2.4)-Math.max(0,speed)*.0015;
+  vessel.position.set(pos.x,.035+.045*Math.sin(time*2.4),pos.z);
+  vessel.rotation.set(pitch,heading,bank,"YXZ");
+  const sweep=lighthouseAngle(time);
+  beacon.rotation.y=sweep;beacon.visible=mode!=="chart";
+  seaUniforms.beaconDir.value.set(Math.sin(sweep),Math.cos(sweep));
   seaUniforms.t.value=time;seaUniforms.mapMode.value=mode==="chart"||mode==="intro"?1:0;
   if(mode==="room"){
     lastView=mode;
