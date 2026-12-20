@@ -36,10 +36,21 @@ test('the wake persists along a traveled curve, then clears on a jump or timeout
  trail.update(6.2,{x:950,z:951},0,0,false);assert.equal(trail.mesh.visible,false);
 });
 
-test('the original outboard motorboat and saffron-jacketed driver are restored',()=>{
+test('the raked-windscreen launch keeps the original saffron-jacketed driver',()=>{
  const world=new Scene(),v=boat(world),facets=new Set();
  v.traverse(o=>facets.add(o.userData.facet));
- assert.ok(facets.has('original-motorboat')&&facets.has('original-saffron-driver'));
- assert.ok(v.getObjectByName('original-windscreen').material.transparent);
+ assert.ok(facets.has('jade-harbor-launch')&&facets.has('original-saffron-driver'));
+ assert.ok(v.getObjectByName('raked-windscreen').material.transparent);
  assert.ok(!facets.has('ro-sculling-oar'));
+});
+
+test('older wake banks distort independently instead of mirroring the new foam',()=>{
+ const scene=new Scene(),trail=waterWake(scene),g=trail.mesh.geometry;
+ for(let j=0;j<30;j++)trail.update(j*.063,{x:0,z:j*.49},0,11,true,1);
+ const a=g.getAttribute('aAge'),p=g.getAttribute('position'),uv=g.getAttribute('uv');
+ const width=i=>Math.hypot(p.getX(i+1)-p.getX(i),p.getZ(i+1)-p.getZ(i));
+ assert.ok(Math.abs(width(0)-width(4))>.025);
+ assert.ok(a.getX(0)>a.getX(28*6));
+ assert.ok(uv.getY(28*6)>uv.getY(0)+8);
+ assert.ok(width(0)+width(4)>1.2*(width(28*6)+width(28*6+4)));
 });
