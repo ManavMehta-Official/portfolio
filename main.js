@@ -36,7 +36,7 @@ function init(){
  const lights=illum(scene);
  const dayButton=el("day-night");
  let dayMode="day";
- try{if(localStorage.getItem(themeKey)==="day")dayMode="day"}catch{}
+ try{if(localStorage.getItem(themeKey)==="night")dayMode="night"}catch{}
  let blendDay=Number(dayMode==="day");
  const dayColors={night:[0x4a4569,0xa9a6da,0x4a3448,0xb2a4d8,0xffa468,0x252540].map(c=>new T.Color(c)),
   day:[0xd4bcab,0xc6c9e0,0x907787,0xffd7a0,0xf9c7a4,0xd5beb0].map(c=>new T.Color(c))};
@@ -128,7 +128,7 @@ function init(){
   let key=mode+":"+layout+":"+(mode==="room"?docked:"")+":"+dayMode;
   if(["intro","chart","room"].includes(mode)&&key===renderKey&&blendDay===goalDay){last=now;return}
   renderKey=key;lastRender=now;
-  const dt=Math.min(.095,(now-last)/1000);last=now;
+  const dt=Math.max(0,Math.min(.095,(now-last)/1000));last=now;
   const time=reduced?0:now/1000;
   blendDay=reduced?goalDay:T.MathUtils.damp(blendDay,goalDay,3.7,dt);
   if(Math.abs(blendDay-goalDay)<.003)blendDay=goalDay;
