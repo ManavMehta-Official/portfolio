@@ -30,3 +30,12 @@ export function routeAround(start,end,centers){
  if(parent[1]<0)return [];
  const out=[];for(let i=1;i>0;i=parent[i])out.unshift(nodes[i]);return out;
 }
+
+// Work in boat space. The shared lateral offset gives the slight shoulder
+// perspective without changing the camera's heading relative to the bow.
+export function chasePose(boat,heading,portrait,position,look){
+ const x=Math.sin(heading),z=Math.cos(heading);
+ const behind=portrait?7.9:7.0, up=portrait?3.4:3.15, side=portrait?.29:.42, ahead=3.8;
+ position.set(boat.x-x*behind+z*side,boat.y+up,boat.z-z*behind-x*side);
+ look.set(boat.x+x*ahead+z*side,boat.y+.91,boat.z+z*ahead-x*side);
+}

@@ -1,6 +1,6 @@
 import * as T from "three";
 import {nightSky,waterShader} from "./night.js";
-import {routeAround} from "./navigation.js";
+import {routeAround,chasePose} from "./navigation.js";
 import {projects} from "./projects.js";
 import {island,illum,boat,interior,mesh,batchStatic,distantShore} from "./scenery.js";
 const el=id=>document.getElementById(id);
@@ -42,7 +42,7 @@ function init(){
  sea.rotation.x=-Math.PI/2;sea.position.y=-.045;scene.add(sea);
  const islands=new T.Group();scene.add(islands);const land=projects.map((_,i)=>island(islands,i)), rooms=new Map();distantShore(islands);batchStatic(islands);const lanternHalos=[];islands.traverse(o=>{if(o.userData.billboard)lanternHalos.push(o)});
  const vessel=boat(scene), wake=new T.Group();scene.add(wake);
- const wakeDots=Array.from({length:27},(_,j)=>{const m=new T.Mesh(new T.PlaneGeometry(.35,.84),new T.MeshBasicMaterial({color:0xf7f8d7,transparent:true,opacity:0,depthWrite:false}));m.rotation.x=-Math.PI/2;wake.add(m);m.position.y=.015+j*.0001;return {m,time:-999};});
+ const wakeDots=Array.from({length:27},(_,j)=>{const m=new T.Mesh(new T.PlaneGeometry(.64,.97),new T.MeshBasicMaterial({color:0xf7f8d7,transparent:true,opacity:0,depthWrite:false}));m.rotation.x=-Math.PI/2;wake.add(m);m.position.y=.015+j*.0001;return {m,time:-999};});
  const buoySet=new T.Group();scene.add(buoySet);buoySet.visible=false;
  const racePos=[[-8,43],[-16,37],[-18,30],[-14,23],[-11,15],[-12,7],[-13,-1],[-8,-10],[-2,-15],[7,-15]];
  const buoys=racePos.map(([x,z])=>{const orb=mesh(buoySet,new T.TorusGeometry(.66,.105,5,18),0xf5c565,x,.44,z);orb.rotation.x=-Math.PI/2;return orb});
@@ -125,7 +125,7 @@ function init(){
    }
    pos.x=T.MathUtils.clamp(pos.x,-54,54);pos.z=T.MathUtils.clamp(pos.z,-53,62);
    for(const a of land)if(pos.distanceToSquared(a.center)<7.65**2){const v=pos.clone().sub(a.center).setLength(7.66);pos.copy(a.center).add(v);if(target===null)speed*=.62;}
-   if(!reduced&&Math.abs(speed)>1.2&&time-wakeAt>.067){wakeAt=time;const dot=wakeDots[wakeIx++%wakeDots.length];dot.time=time;dot.m.position.x=old.x-Math.sin(heading)*.86;dot.m.position.z=old.z-Math.cos(heading)*.86;dot.m.rotation.z=-heading;dot.m.scale.setScalar(.6)}
+   if(!reduced&&Math.abs(speed)>1.2&&time-wakeAt>.067){wakeAt=time;const dot=wakeDots[wakeIx++%wakeDots.length];dot.time=time;const drift=(wakeIx%2?1:-1)*.19;dot.m.position.x=old.x-Math.sin(heading)*1.59+Math.cos(heading)*drift;dot.m.position.z=old.z-Math.cos(heading)*1.59-Math.sin(heading)*drift;dot.m.rotation.z=-heading;dot.m.scale.setScalar(.6)}
    let near=-1,min=4;
    land.forEach((a,i)=>{const d=pos.distanceTo(a.dock);if(d<min){min=d;near=i}});
    el("dock").hidden=mode!=="sail"||near<0||target!==null;
@@ -146,8 +146,12 @@ function init(){
    ortho.position.set(portrait()?-.1:3,115,7.7);ortho.lookAt(portrait()?0:2.9,0,7.49);view=ortho;
   }else{
    if(mode==="land"){const center=land[docked].center;lookGoal.copy(center).add(new T.Vector3(portrait()?0:-2,1.1,0));camGoal.copy(center).add(new T.Vector3(portrait()?8:11,portrait()?16:15,portrait()?24:22))}
-   else{lookGoal.copy(pos).add(new T.Vector3(portrait()?-.8:-5.2,2.25,portrait()?-12:-20));camGoal.copy(pos).add(new T.Vector3(portrait()?3.5:7.4,portrait()?10:11.5,portrait()?16.8:16))}
-   focus.lerp(lookGoal,damp);camPos.lerp(camGoal,damp);camera.position.copy(camPos);camera.lookAt(focus);
+   else{chasePose(pos,heading,portrait(),camGoal,lookGoal);}
+   if(mode==="sail"){
+    // Set both camera points in the boat's frame every time it turns. No lag in yaw.
+    camPos.copy(camGoal);focus.copy(lookGoal);
+   }else{focus.lerp(lookGoal,damp);camPos.lerp(camGoal,damp);}
+   camera.position.copy(camPos);camera.lookAt(focus);
   }
   for(const halo of lanternHalos)halo.quaternion.copy(view.quaternion);sky.visible=mode!=="chart";sky.position.copy(view.position);renderer.render(scene,view);
   if(!markers.hidden)land.forEach(({center},i)=>{

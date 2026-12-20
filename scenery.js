@@ -153,12 +153,71 @@ export function distantShore(p){
  }
 }
 export function boat(scene){
- const b=group(scene); const hull=new T.Shape().moveTo(-.48,-.8).lineTo(.48,-.8).quadraticCurveTo(.59,.17,0,1.25).quadraticCurveTo(-.59,.17,-.48,-.8);
- const g=new T.ExtrudeGeometry(hull,{depth:.28,bevelEnabled:true,bevelSegments:1,bevelSize:.07,bevelThickness:.06,curveSegments:5});g.rotateX(-Math.PI/2);g.rotateY(Math.PI);
- mesh(b,g,0x90402f,0,.03,0);box(b,0,.35,-.34,.82,.07,.57,0xebc68e);box(b,0,.35,.26,.54,.07,.61,0xe9c58f);
- cyl(b,0,1.02,0,.035,.047,1.81,0x634c3e,8);
- const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute([.025,1.83,0,.03,.59,0,.66,.58,.08,.44,1.09,.19,.025,1.83,0,.66,.58,.08],3));geo.computeVertexNormals();b.add(new T.Mesh(geo,new T.MeshLambertMaterial({color:0xfff1c7,side:T.DoubleSide})));
- const f=box(b,.14,1.82,-.028,.34,.16,.018,0xca614a);f.rotation.z=.17;return b;
+ const b=group(scene), navy=0x182943, enamel=0xdccbb0, stripe=0x936157, wood=0x906d55;
+ // The bow is +Z, matching the steering and the chase camera.
+ function shell(y,h,sx,sz,color){
+  const plan=new T.Shape().moveTo(-.62,-1.14).lineTo(.62,-1.14)
+   .quadraticCurveTo(.80,-.70,.72,.24).quadraticCurveTo(.65,1.04,0,1.73)
+   .quadraticCurveTo(-.65,1.04,-.72,.24).quadraticCurveTo(-.80,-.70,-.62,-1.14);
+  const geo=new T.ExtrudeGeometry(plan,{depth:h,bevelEnabled:true,bevelSegments:1,bevelSize:.045,bevelThickness:.027,curveSegments:5});
+  geo.rotateX(-Math.PI/2);geo.rotateY(Math.PI);
+  const m=mesh(b,geo,color,0,y,0);m.scale.set(sx,1,sz);return m;
+ }
+ shell(-.06,.25,.88,.99,navy);shell(.16,.10,.99,1,stripe);shell(.27,.15,1,1,enamel);
+ shell(.42,.025,.89,.94,0x465267);
+ // Stern bench, planked cockpit and padded rails.
+ box(b,0,.46,-.88,1.17,.095,.21,wood);
+ box(b,0,.46,-1.15,1.16,.075,.085,navy);
+ for(let i=0;i<6;i++)box(b,(i-2.5)*.18,.46,-.02,.17,.035,1.16,i%2?0xa68062:0xb18a66);
+ for(const x of [-1,1]){
+  box(b,x*.66,.49,-.37,.102,.12,1.17,enamel);
+  const rail=box(b,x*.51,.49,.66,.102,.11,.84,enamel);rail.rotation.y=-x*.35;
+  box(b,x*.65,.56,-.69,.065,.032,.19,0x63717b);
+  box(b,x*.56,.51,-1.03,.19,.038,.075,0x6b7482)
+ }
+ for(let i=0;i<4;i++)box(b,0,.473,1.11+i*.095,.59-i*.106,.039,.09,i%2?0xc09670:0xba8a65);
+ box(b,0,.54,1.41,.28,.048,.078,0x7a7786);
+ luminous(box(b,-.57,.55,.79,.086,.071,.12,0xffa1a3),0xdd6e67);luminous(box(b,.57,.55,.79,.086,.071,.12,0x74c9ad),0x88cfb2);
+ // Helm console, upright windscreen with frame and little lit instruments.
+ box(b,0,.62,.43,.57,.32,.34,0xc7a787);box(b,0,.77,.46,.62,.057,.35,navy);
+ const glass=new T.Mesh(new T.BoxGeometry(.66,.27,.022),new T.MeshLambertMaterial({color:0x6b9db2,transparent:true,opacity:.39,depthWrite:false}));
+ glass.position.set(0,.91,.61);glass.rotation.x=-.30;b.add(glass);
+ for(const x of [-.345,.345]){const post=box(b,x,.91,.61,.026,.27,.027,0xa4b4b9);post.rotation.x=-.30;}
+ box(b,0,1.036,.572,.71,.027,.028,0xb4b4a9);
+ for (let i=0;i<3;i++)luminous(box(b,(i-1)*.1,.76,.251,.037,.027,.018,0xffdbaa),i===1?0xc9e5e4:0xf5cb88);
+ const wheel=mesh(b,new T.TorusGeometry(.132,.017,6,12),0x242f43,0,.817,.169);wheel.rotation.x=-.17;
+ for(let i=0;i<3;i++){const a=i*Math.PI*2/3;const spoke=box(b,Math.cos(a)*.052,.817+Math.sin(a)*.052,.168,.104,.021,.027,0x2c3242);spoke.rotation.z=a}
+ // Driver, with a saffron jacket, cap and hands at the wheel.
+ const driver=group(b,0,.52,-.26);
+ box(driver,0,.035,-.03,.47,.10,.46,0x463f52);box(driver,0,.171,-.24,.49,.33,.075,0x4e495b);
+ for(const k of [-1,1]){
+  box(driver,k*.121,.18,.16,.17,.158,.35,0x30425b);
+  box(driver,k*.12,.113,.29,.15,.11,.25,0x25384f);
+ }
+ const torso=box(driver,0,.353,-.035,.384,.44,.23,0xa85c43);torso.rotation.x=.10;
+ box(driver,0,.408,-.16,.372,.075,.024,0xc58d5d);
+ box(driver,0,.517,-.04,.24,.078,.23,0xc49469);
+ cyl(driver,0,.584,-.025,.078,.088,.12,0xc89976,7);
+ const head=mesh(driver,new T.SphereGeometry(.153,8,6),0xc89674,0,.712,-.008);head.scale.z=.89;
+ const hair=mesh(driver,new T.SphereGeometry(.159,8,5),0x3b3541,0,.738,-.04);hair.scale.set(1,.81,.77);
+ const brim=cyl(driver,0,.802,-.032,.223,.213,.037,0xcead74,10);brim.scale.z=1.10;
+ cyl(driver,0,.855,-.028,.126,.159,.10,0xc8a16b,9);
+ cyl(driver,0,.827,-.028,.16,.168,.034,0x72544c,9);
+ for(const k of [-1,1]){
+  const arm=box(driver,k*.205,.344,.11,.117,.115,.325,0xa85c43);arm.rotation.x=.21;arm.rotation.y=-k*.20;
+  box(driver,k*.108,.31,.409,.102,.091,.114,0xc89976);
+ }
+ // Outboard housing, trim, prop shaft and navigation lamp above the stern.
+ box(b,0,.39,-1.25,.44,.19,.24,0x465b70);
+ box(b,0,.53,-1.36,.41,.33,.30,navy);box(b,0,.71,-1.35,.39,.071,.28,0x687780);
+ box(b,0,.60,-1.525,.29,.033,.021,0xad7a67);
+ for(let i=0;i<3;i++)box(b,0,.51-.034*i,-1.52,.19,.013,.019,0x84919d);
+ box(b,0,.16,-1.36,.17,.35,.18,0x29354b);
+ box(b,0,.043,-1.51,.31,.06,.15,0x5b6475);
+ cyl(b,-.42,.68,-1.031,.019,.026,.36,0x5e697a,7);
+ luminous(sphere(b,-.42,.88,-1.031,.056,0xffdfa2),0xffd79b);
+ batchStatic(b);
+ return b;
 }
 export function interior(i){
  const s=new T.Scene();s.background=new T.Color(i===1?0x1e2743:0x2c3a52);illum(s,true);
