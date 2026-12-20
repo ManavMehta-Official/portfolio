@@ -70,3 +70,12 @@ export function updateCameraRig(rig,{boat,heading,speed,dockRange,guided,portrai
  rig.fov=ease(rig.fov,goal,4.5,dt);
  return rig.fov;
 }
+
+// From the water side of the dock, look down and facing the island, not along
+// the boat's last heading. Keep room below the island for the dock and boat.
+export function arrivalPose(center,dock,portrait,position,look){
+ const dx=dock.x-center.x,dz=dock.z-center.z,len=Math.hypot(dx,dz)||1;
+ const x=dx/len,z=dz/len,side=portrait?3.4:5.8,back=portrait?22.8:20.6;
+ position.set(center.x+x*back+z*side,center.y+(portrait?25.8:24.2),center.z+z*back-x*side);
+ look.set(center.x+x*2.2,center.y+.78,center.z+z*2.2);
+}

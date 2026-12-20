@@ -1,0 +1,45 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {PerspectiveCamera,Scene,Vector3} from 'three';
+import {arrivalPose,routeAround,waterLeg} from '../navigation.js';
+import {points,constrainToLagoon,island,lighthouseLamp,distantShore} from '../scenery.js';
+import {waterHeight,seaVertexShader} from '../night.js';
+
+test('water has real swell and updates with time',()=>{
+ const samples=[];for(let x=0;x<25;x++)for(let z=0;z<25;z++)samples.push(waterHeight(x,z,3));
+ assert.ok(Math.max(...samples)-Math.min(...samples)>1.1);
+ assert.notEqual(waterHeight(1,2,0),waterHeight(1,2,2));
+ assert.ok(seaVertexShader.includes('p.y+=seaHeight')&&seaVertexShader.includes('1.-mapMode'));
+});
+test('centered lighthouse tower and lamp use the raised scale',()=>{
+ const scene=new Scene(),last=points.at(-1);
+ assert.ok(Math.hypot(...last)<=4);assert.ok(points.slice(0,-1).every(c=>Math.hypot(...c)>11));
+ const center=island(scene,6),light=lighthouseLamp(center);assert.ok(light.position.y>5.9);
+ assert.equal(light.position.x,0);assert.equal(light.position.z,0);
+});
+test('the land camera faces the island from above with the dock still in view',()=>{
+ for(const [ratio,mobile] of [[1440/900,false],[390/844,true],[320/740,true]])for(const [x,z] of [[0,3],[-23,15],[25,-9]]){
+  const c=new Vector3(x,0,z),dock=new Vector3(x,0,z+8.3),cam=new PerspectiveCamera(55,ratio,.2,340),look=new Vector3();
+  arrivalPose(c,dock,mobile,cam.position,look);cam.lookAt(look);cam.updateMatrixWorld();
+  assert.ok(cam.position.y>22&&cam.position.z>dock.z&&Math.abs(look.z-c.z)<3);
+  const dir=look.clone().sub(cam.position);
+  assert.ok(-dir.y>Math.hypot(dir.x,dir.z)*1.08);
+  for(const p of [c,dock]){
+   const q=p.clone().project(cam);assert.ok(Math.abs(q.x)<.8&&Math.abs(q.y)<.92,JSON.stringify(q));
+  }
+ }
+});
+test('all shores stop the boat and routes remain inside the new lagoon',()=>{
+ for(const p of [[120,4],[-120,4],[0,120],[0,-120],[100,100],[-100,-100]]){
+  const v=new Vector3(p[0],0,p[1]);assert.equal(constrainToLagoon(v),true);
+  assert.ok(Math.abs(v.x)<=54.3&&Math.abs(v.z-4)<=59.7+.001);
+ }
+ const cs=points.map(([x,z])=>new Vector3(x,0,z)), docks=cs.map(c=>c.clone().add(new Vector3(0,0,8.3)));
+ const spawn=new Vector3(9.6,0,43);
+ for(const origin of [spawn,...docks])for(const goal of docks){
+  const route=routeAround(origin,goal,cs);assert.ok(route.length);
+  route.forEach((v,i)=>{assert.ok(waterLeg(i?route[i-1]:origin,v,cs));assert.equal(constrainToLagoon(v.clone()),false)});
+ }
+ const scene=new Scene();distantShore(scene);let meshes=0;scene.traverse(o=>{if(o.isMesh)meshes++});
+ assert.ok(meshes>250);
+});

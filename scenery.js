@@ -38,7 +38,7 @@ function lantern(p,x,y,z,seed=0){
  box(p,x,y+.93,z,.24,.06,.24,0x3a354f);
  glow(p,x,y+.02,z,3.5,true);glow(p,x,y+1.05,z,.73);
 }
-export const points=[[-24,-12],[1,-23],[25,-9],[-23,15],[1,8],[25,18],[-2,31]];
+export const points=[[-24,-12],[1,-23],[25,-9],[-23,15],[-2,31],[25,18],[0,3]];
 const tones=[0x91a767,0xa8a7ca,0xd1a18e,0xa4ad80,0xadad72,0x84b29c,0x91a77d];
 const grass=[0x739265,0x888cae,0xb48576,0x819a69,0x938a5d,0x5b987f,0x658861];
 export const random=(i,seed=0)=>{const n=Math.sin(i*29.9817+seed*53.089)*41993.138;return n-Math.floor(n)};
@@ -99,7 +99,7 @@ function useSoft(o,col){
  o.material=soft.get(col);return o;
 }
 export function lighthouseLamp(island){
- const rotor=group(island.object,0,.73+4.36,0), bulb=group(rotor,0,0,0);
+ const rotor=group(island.object,0,.73+4.36*1.22,0), bulb=group(rotor,0,0,0);
  bulb.rotation.x=.135;
  const length=27, wide=4.25;
  const shaft=new T.Mesh(new T.CylinderGeometry(wide,.115,length,24,1,true),new T.ShaderMaterial({
@@ -121,7 +121,7 @@ export function bankAngle(current,turn,speed,dt){
  const amount=.045+.119*Math.min(1,Math.abs(speed)/15);
  return current+(-tilt*amount-current)*(-Math.expm1(-6.5*Math.max(0,dt)));
 }
-export function waterWake(scene){
+export function waterWake(scene,waves="float seaHeight(vec2 p,float t){return 0.;}"){
  const samples=[], count=70, strips=3, positions=new Float32Array(count*strips*6), fades=new Float32Array(count*strips*2), coords=new Float32Array(count*strips*4);
  const g=new T.BufferGeometry(), pos=new T.BufferAttribute(positions,3), fade=new T.BufferAttribute(fades,1), uv=new T.BufferAttribute(coords,2);
  pos.setUsage(T.DynamicDrawUsage);fade.setUsage(T.DynamicDrawUsage);uv.setUsage(T.DynamicDrawUsage);
@@ -131,7 +131,7 @@ export function waterWake(scene){
  const clock={value:0};
  const m=new T.Mesh(g,new T.ShaderMaterial({
   transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{time:clock},
-  vertexShader:"attribute float aFade; varying float op; varying vec2 v; void main(){op=aFade;v=uv;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}",
+  vertexShader:"uniform float time; attribute float aFade; varying float op; varying vec2 v; "+waves+" void main(){op=aFade;v=uv;vec3 p=position;p.y+=seaHeight(p.xz,time);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}",
   fragmentShader:`uniform float time;varying vec2 v;varying float op;
    void main(){
     float edge=1.-smoothstep(.14,1.,abs(2.*v.x-1.));
@@ -186,7 +186,7 @@ function landmark(p,i){
  box(g,.85,.975,.14,.09,.09,1.45,0x743b6e).rotation.y=.36;
  }else if(i===5){const grid=group(p,0,.38,0);box(grid,0,-.1,0,4.05,.23,4.05,0x735943);for(let x=0;x<6;x++)for(let z=0;z<6;z++)box(grid,(x-2.5)*.62,.04,(z-2.5)*.62,.62,.105,.62,(x+z)%2?0x4c7d72:0xe4d4a0);
  for(const [x,z,c] of [[-.94,.94,0x263f4c],[.94,-.94,0xf4e8c8]]){cyl(grid,x,.19,z,.4,.47,.25,c);cyl(grid,x,.58,z,.22,.34,.65,c);sphere(grid,x,.99,z,.43,c)}
- }else{cabin(p,-2.5,-1.15,2.48,2.22,1.85,0xf4e0b5,0xc16c55);cyl(p,0,2,0,.72,1.06,3.8,0xf0dbb2,20);cyl(p,0,1.18,0,.93,1,.48,0xb96355,20);cyl(p,0,2.58,0,.82,.88,.42,0xb96355,20);cyl(p,0,3.97,0,.93,.9,.25,0x70524a,20);luminous(cyl(p,0,4.37,0,.61,.61,.62,0xf1ba69,16),0xffd488);for(let k=0;k<8;k++){const a=k*Math.PI/4;cyl(p,Math.sin(a)*.63,4.36,Math.cos(a)*.63,.029,.029,.64,0x614547,6)}glow(p,0,4.37,0,1.85);cyl(p,0,4.88,0,0,.84,.49,0xaf6255,18);}
+ }else{cabin(p,-2.5,-1.15,2.48,2.22,1.85,0xf4e0b5,0xc16c55);const tower=group(p);tower.scale.setScalar(1.22);cyl(tower,0,2,0,.72,1.06,3.8,0xf0dbb2,20);cyl(tower,0,1.18,0,.93,1,.48,0xb96355,20);cyl(tower,0,2.58,0,.82,.88,.42,0xb96355,20);cyl(tower,0,3.97,0,.93,.9,.25,0x70524a,20);luminous(cyl(tower,0,4.37,0,.61,.61,.62,0xf1ba69,16),0xffd488);for(let k=0;k<8;k++){const a=k*Math.PI/4;cyl(tower,Math.sin(a)*.63,4.36,Math.cos(a)*.63,.029,.029,.64,0x614547,6)}glow(tower,0,4.37,0,1.85);cyl(tower,0,4.88,0,0,.84,.49,0xaf6255,18);}
 }
 export function island(scene,i,preset){
  const [x,z]=points[i];const p=group(scene,x,0,z);p.userData.index=i;
@@ -231,15 +231,85 @@ export function island(scene,i,preset){
  for(const x of [-.67,.67])for(const z of [5.18,6.91])cyl(p,x,.20,z,.095,.095,.75,0x745c4c,8);
  return {object:p,center:new T.Vector3(x,0,z),dock:new T.Vector3(x,0,z+8.3)};
 }
+// Keep the wooded terraces continuous, even around corners. The navigable
+// boundary follows the same rounded-rectangle shape just before the rocks.
+const bankX=56.3,bankZ=61.7,coastMidZ=4;
+export function constrainToLagoon(pos){
+ const v=(pos.x/(bankX-2.1))**4+((pos.z-coastMidZ)/(bankZ-2.1))**4;
+ if(v<=1)return false;
+ const k=v**-.25;
+ pos.x*=k;pos.z=coastMidZ+(pos.z-coastMidZ)*k;return true;
+}
+function shorePoint(a,offset){
+ const co=Math.cos(a),si=Math.sin(a),sc=Math.sign(co)*Math.sqrt(Math.abs(co)),ss=Math.sign(si)*Math.sqrt(Math.abs(si));
+ const broken=.54*Math.sin(a*11)+.23*Math.sin(a*17);
+ return [sc*(bankX+offset+broken),coastMidZ+ss*(bankZ+offset+broken)];
+}
+function bankStrip(p,n,step){
+ const phases=[[-1.6,-.72],[.0,.57],[2.9,.59],[2.9,1.86],[6.5,1.89],[6.5,3.11],[11.4,3.13],[11.4,4.56],[42,4.70]];
+ const colors=[0x4e6286,0x586983,0x364661,0x485c73,0x394966,0x3c556e,0x354662,0x455978];
+ const positions=[],indices=[],shade=[];
+ const tint=new T.Color();
+ for(let r=0;r<phases.length-1;r++)for(let k=0;k<n;k++){
+  const a=k*step,b=((k+1)%n)*step,[ar,ay]=phases[r],[br,by]=phases[r+1];
+  const j=positions.length/3;
+  // Flat faces alternate gently around the bank so that the tiers read at night.
+  tint.setHex(colors[r]).multiplyScalar(.84+random(k+r*12,44)*.25);
+  for(const [angle,off,y] of [[a,ar,ay],[b,ar,ay],[b,br,by],[a,br,by]]){
+   const [x,z]=shorePoint(angle,off);positions.push(x,y,z);shade.push(tint.r,tint.g,tint.b);
+  }
+  indices.push(j,j+1,j+2,j,j+2,j+3);
+ }
+ const g=new T.BufferGeometry();
+ g.setAttribute("position",new T.Float32BufferAttribute(positions,3));g.setAttribute("color",new T.Float32BufferAttribute(shade,3));
+ g.setIndex(indices);g.computeVertexNormals();
+ const o=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide}));
+ p.add(o);
+}
+function summit(p,x,z){
+ const n=38;
+ const rings=[[37,3.5],[28,10.4],[18.5,19.2],[11.6,26.3],[7.4,31.7],[4.65,35.6],[1.75,36.8]];
+ const colors=[0x3c4b6a,0x4b5c7e,0x596d90,0x6a7fa2,0x91a8c2,0xb1c6d5,0xc7d4de];
+ const pos=[],shade=[],ids=[],rgb=new T.Color();
+ function point(level,j){
+  const a=j*Math.PI*2/n,[r,y]=rings[level];
+  const jag=.9*Math.sin(a*7)+.55*Math.sin(a*11)+.33*Math.cos(a*16);
+  // Irregular snow tongues run down the steep upper slope.
+  return [x+Math.cos(a)*(r+jag)*1.06,y+(level===3||level===4?jag*1.16:jag*.52),z+Math.sin(a)*(r+jag)*.82];
+ }
+ for(let r=0;r<rings.length-1;r++)for(let j=0;j<n;j++){
+  const k=pos.length/3;const land=point(r,j),side=point(r,j+1),high=point(r+1,j+1),peak=point(r+1,j);
+  pos.push(...land,...side,...high,...peak);ids.push(k,k+1,k+2,k,k+2,k+3);
+  const factor=.81+random(j,40)*.30;
+  for(let c=0;c<4;c++){const level=r+Number(c>=2);const icy=r===3&&c<2&&(j%9===2||j%9===3);
+   rgb.setHex(colors[icy?4:level]).multiplyScalar(factor);shade.push(rgb.r,rgb.g,rgb.b);}
+ }
+ const c=pos.length/3;pos.push(x,37.1,z);rgb.setHex(colors.at(-1));shade.push(rgb.r,rgb.g,rgb.b);
+ // The irregular crest is a low jagged crater rim, capped with pale stone.
+ for(let j=0;j<n;j++){
+  const start=pos.length/3;pos.push(...point(rings.length-1,j),...point(rings.length-1,j+1));
+  shade.push(rgb.r,rgb.g,rgb.b,rgb.r,rgb.g,rgb.b);ids.push(c,start,start+1);
+ }
+ const geom=new T.BufferGeometry();geom.setAttribute("position",new T.Float32BufferAttribute(pos,3));geom.setAttribute("color",new T.Float32BufferAttribute(shade,3));geom.setIndex(ids);geom.computeVertexNormals();
+ p.add(new T.Mesh(geom,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,flatShading:true,fog:false})));
+}
 export function distantShore(p){
- for(let i=0;i<20;i++){
-  const x=-116+i*12.2,z=-65-8*random(i,3);
-  const g=group(p,x,0,z);terrain(g,i,[[10.2,-.34],[10.6,.13],[9.6,.7]],i%3?0x3e5371:0x4c5e7c);
-  for(let j=0;j<8;j++){const x=-7+14*random(j,i),z=-4.6+7.5*random(j+18,i);
-   if(j===3&&i%3===0){cabin(g,x,z,1.65,1.26,1.53,0x697384,0x485571);continue}
-   pine(g,x,.61,z,.95+2.2*random(j+12,i),j%2?0x425d78:0x566985)
+ const n=144,step=Math.PI*2/n;bankStrip(p,n,step);
+ for(let i=0;i<n;i++){
+  const a=i*step+(random(i,3)-.5)*step*.7;
+  for(let k=0;k<2;k++){
+   const deep=k===1,offset=(deep?12:3.5)+random(i,k+4)*(deep?11:2.4);
+   const [x,z]=shorePoint(a+(deep?.006:0),offset);
+   const y=deep?4.3:1.9;
+   const h=(deep?2.4:1.7)+random(i,k+10)*(deep?3.6:2.75);
+   if(!deep&&(i%13===0||i%13===1)&&i%3===1){const o=cabin(p,x,z,1.55,1.28,1.52,0x888292,0x43546a);o.position.y=y;continue}
+   const col=[0x425c74,0x51647b,0x41556f,0x627589,0x526780][i%5];
+   if(i%5===1){cyl(p,x,y+h*.3,z,.13,.28,h*.63,0x3f4659,7);const crown=sphere(p,x,y+h*.77,z,h*.44,col);crown.scale.set(1.04,.89,.88);}
+   else pine(p,x,y,z,h,col);
+   if(!deep&&i%2===0){const [bx,bz]=shorePoint(a,1.25+random(i,6)*.8);const stone=sphere(p,bx,.59,bz,.22+random(i,11)*.6,0x5e6681);stone.scale.set(1.35,.48,.92)}
   }
  }
+ summit(p,-33,-91);
 }
 export function boat(scene){
  const b=group(scene), navy=0x182943, enamel=0xdccbb0, stripe=0x936157, wood=0x906d55;

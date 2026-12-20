@@ -46,8 +46,26 @@ export function nightSky(scene){
  }`}));
  sky.renderOrder=-100;scene.add(sky);return sky;
 }
+// One wave field drives the visible surface, floating objects and the wake.
+const swells=[[.37,.211,.354,1.08],[.228,-.526,.171,-1.37],[.102,.782,.594,2.07],[.052,-.923,.737,-2.51]];
+export function waterHeight(x,z,t){
+ return swells.reduce((h,[a,kx,kz,w])=>h+a*Math.sin(kx*x+kz*z+w*t),0);
+}
+export const waveGLSL="float seaHeight(vec2 q,float time){return "+swells.map(([a,kx,kz,w])=>
+ `${a}*sin(dot(q,vec2(${kx},${kz}))+${w}*time)`).join("+")+";}";
+export const seaVertexShader=`
+ varying vec3 p;
+ uniform float t;
+ uniform float mapMode;
+ ${waveGLSL}
+ void main(){
+  p=(modelMatrix*vec4(position,1.)).xyz;
+  p.y+=seaHeight(p.xz,t)*(1.-mapMode);
+  gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+ }`;
 export const waterShader=`
  varying vec3 p;uniform float t;uniform float mapMode;uniform vec2 beaconOrigin;uniform vec2 beaconDir;
+ ${waveGLSL}
  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
  float noise2(vec2 v){vec2 i=floor(v),f=fract(v);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
  void main(){
@@ -61,12 +79,27 @@ export const waterShader=`
   float bands=floor(field*5.)/5.;
   float tone=clamp(.49+.21*sin(bands*5.0),.16,.85);
   vec3 ocean=mix(vec3(.103,.144,.289),vec3(.235,.300,.477),tone);
-  float levels=field*22.+.18*noise2(swell*2.4);
+  float levels=field*19.+.28*noise2(swell*2.4)+p.y*.84*(1.-mapMode);
   float ring=abs(fract(levels+.5)-.5);
   float sharp=clamp(fwidth(levels),.005,.15);
   float thin=(1.-smoothstep(.021,.021+sharp,ring))*(1.-smoothstep(.10,.33,fwidth(levels)));
   float dist=length(q-cameraPosition.xz);
   ocean+=vec3(.083,.097,.136)*thin*(1.-smoothstep(49.,125.,dist));
+  // Analytic slopes and reflected light reveal crests instead of painted-flat water.
+  vec2 dx=vec2(.12,0.),dz=vec2(0.,.12);
+  float gx=(seaHeight(q+dx,t)-seaHeight(q-dx,t))/.24;
+  float gz=(seaHeight(q+dz,t)-seaHeight(q-dz,t))/.24;
+  vec3 N=normalize(vec3(-gx,1.,-gz));
+  vec3 eye=normalize(cameraPosition-p),moonlight=normalize(vec3(.57,.55,-.61));
+  float reflectMoon=pow(max(0.,dot(reflect(-moonlight,N),eye)),28.);
+  float rise=smoothstep(.13,.61,p.y), fall=smoothstep(.10,.54,-p.y);
+  float bevel=dot(N,normalize(vec3(.7,.23,-.67)));
+  ocean+=vec3(.097,.118,.160)*(rise*.64+bevel*.83);
+  ocean*=1.-fall*.26;
+  ocean+=vec3(.67,.72,.78)*reflectMoon*.48;
+  float shore = pow(abs(q.x)/56.3,4.)+pow(abs(q.y-4.)/61.7,4.);
+  float shorewash=smoothstep(.69,1.02,shore)*(1.-smoothstep(1.06,1.24,shore));
+  ocean+=vec3(.127,.175,.264)*shorewash*(.68+.31*thin);
   // Distant moon glints and the rotating light reflected over the water.
   float moon=exp(-abs(q.x-(33.+q.y*.25))*.095);
   float glint=smoothstep(1.04,1.34,sin(q.y*2.8+q.x*.61+t*.82)+sin(q.y*4.2-q.x*.71)*.43);
