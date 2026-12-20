@@ -123,3 +123,6 @@
 #world button.primary:hover{background:#b05c4f}
 .index{background:#ede2c5}
 .entry,dialog{background:#fff1d5;border-color:#a49d83}
+
+/* An ashore illustration is a real 2D canvas rather than a 3D room. */
+#room-art{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#dfceaa;touch-action:manipulation}

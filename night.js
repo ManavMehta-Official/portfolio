@@ -5,9 +5,14 @@ const moonAz=-.64,moonY=.185,sunAz=-.66,sunY=.177;
 const moonUV=`vec2(${moonAz},${moonY})`,sunUV=`vec2(${sunAz},${sunY})`;
 // Original night-sky illustration in view direction: stays distant while sailing.
 export function nightSky(scene){
- const geo=new T.SphereGeometry(232,28,16);
- const sky=new T.Mesh(geo,new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{daylight:{value:0},driftTime:{value:0}},
- vertexShader:`varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ const geo=new T.PlaneGeometry(2,2), clipToWorld={value:new T.Matrix4()}, eye={value:new T.Vector3()};
+ const sky=new T.Mesh(geo,new T.ShaderMaterial({depthWrite:false,depthTest:false,uniforms:{daylight:{value:0},driftTime:{value:0},clipToWorld,eye},
+ vertexShader:`varying vec3 vP;uniform mat4 clipToWorld;uniform vec3 eye;
+ void main(){
+  vec4 p=clipToWorld*vec4(position.xy,1.,1.);
+  vP=p.xyz/p.w-eye;
+  gl_Position=vec4(position.xy,.999,1.);
+ }`,
  fragmentShader:`
  varying vec3 vP;uniform float daylight;uniform float driftTime;
  float hash(vec2 p){return fract(sin(dot(p,vec2(132.71,257.11)))*43758.54);}
@@ -70,7 +75,12 @@ export function nightSky(scene){
   day=mix(day,vec3(.975,.599,.396),disk(sun,.052)*(1.-.33*clouds.x));
   gl_FragColor=vec4(mix(night,day,daylight),1.);
  }`}));
- sky.renderOrder=-100;scene.add(sky);return sky;
+ sky.frustumCulled=false;sky.renderOrder=-100;
+ sky.userData.sync=view=>{
+  view.updateMatrixWorld();clipToWorld.value.multiplyMatrices(view.matrixWorld,view.projectionMatrixInverse);
+  eye.value.setFromMatrixPosition(view.matrixWorld);
+ };
+ scene.add(sky);return sky;
 }
 // One wave field drives the visible surface, floating objects and the wake.
 const swells=[[.153,.211,.354,.78],[.082,-.526,.171,-1.06],[.027,.782,.594,1.73],[.012,-.923,.737,-2.11]];
