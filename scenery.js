@@ -3,8 +3,8 @@ const mat=new Map();
 const M=c=>{if(!mat.has(c))mat.set(c,new T.MeshLambertMaterial({color:c,flatShading:true}));return mat.get(c)};
 export function mesh(p,g,c,x,y,z){const m=new T.Mesh(g,M(c));m.position.set(x,y,z);p.add(m);return m}
 export const box=(p,x,y,z,a,b,c,col)=>mesh(p,new T.BoxGeometry(a,b,c),col,x,y,z);
-const cyl=(p,x,y,z,a,b,h,c,n=12)=>mesh(p,new T.CylinderGeometry(a,b,h,n),c,x,y,z);
-const sphere=(p,x,y,z,r,c)=>mesh(p,new T.IcosahedronGeometry(r,0),c,x,y,z);
+const cyl=(p,x,y,z,a,b,h,c,n=12)=>useSoft(mesh(p,new T.CylinderGeometry(a,b,h,n),c,x,y,z),c);
+const sphere=(p,x,y,z,r,c)=>useSoft(mesh(p,new T.IcosahedronGeometry(r,1),c,x,y,z),c);
 const group=(p,x=0,y=0,z=0)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);return g};
 export function illum(scene,room=false){
  const ambient=new T.HemisphereLight(room?0xffe6b0:0x9fb8ff,0x222d50,room?1.8:1.12);scene.add(ambient);
@@ -46,26 +46,36 @@ export const random=(i,seed=0)=>{const n=Math.sin(i*29.9817+seed*53.089)*41993.1
 const outline=(i,a,r)=>r*(1+.12*Math.sin(3*a+i*.918)+.07*Math.cos(5*a-i*.4)+.03*Math.sin(9*a+i));
 const terrainMaterials=new Map();
 function terrain(p,i,layers,col){
- const n=48,pos=[],idx=[];
+ const n=80,pos=[],idx=[];
  for(const [r,y] of layers)for(let k=0;k<n;k++){const a=k/n*Math.PI*2, rr=outline(i,a,r);pos.push(Math.cos(a)*rr,y,Math.sin(a)*rr*.8)}
  for(let j=0;j<layers.length-1;j++)for(let k=0;k<n;k++){const a=j*n+k,b=j*n+(k+1)%n,c=b+n,d=a+n;idx.push(a,d,b,b,d,c)}
  const center=pos.length/3;pos.push(0,layers.at(-1)[1],0);for(let k=0;k<n;k++){const a=(layers.length-1)*n+k,b=(layers.length-1)*n+(k+1)%n;idx.push(a,center,b)}
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();const o=mesh(p,g,col,0,0,0);if(!terrainMaterials.has(col))terrainMaterials.set(col,new T.MeshLambertMaterial({color:col,flatShading:true,side:T.DoubleSide}));o.material=terrainMaterials.get(col);return o;
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();const o=mesh(p,g,col,0,0,0);if(!terrainMaterials.has(col))terrainMaterials.set(col,new T.MeshLambertMaterial({color:col,side:T.DoubleSide}));o.material=terrainMaterials.get(col);return o;
 }
 function ring(p,i,r,y,color,opacity){const a=[];for(let k=0;k<65;k++){const t=k/64*2*Math.PI,rr=outline(i,t,r);a.push(new T.Vector3(Math.cos(t)*rr,y,Math.sin(t)*rr*.8))}const o=new T.Line(new T.BufferGeometry().setFromPoints(a),new T.LineBasicMaterial({color,transparent:true,opacity}));p.add(o);return o}
-function pine(p,x,y,z,h,c){const g=group(p,x,y,z);cyl(g,0,h*.22,0,.12,.16,h*.6,0x80684e,7);cyl(g,0,h*.63,0,0,h*.36,h*.9,c,7);cyl(g,0,h*.94,0,0,h*.28,h*.65,c===0x4e7767?0x658d70:0x80a580,7);return g}
+// Soft, tiered silhouettes without high-poly leaf clusters.
+function pine(p,x,y,z,h,c){
+ const g=group(p,x,y,z);
+ cyl(g,0,h*.22,0,.12,.16,h*.6,0x80684e,8);
+ const profile=[[0,0],[.66,0],[.94,.08],[1,.19],[.88,.39],[.65,.63],[.33,.86],[.09,.98],[0,1]];
+ for(const [y0,r,height,color] of [[.20,.36,.86,c],[.58,.274,.72,c===0x4e7767?0x658d70:0x80a580]]){
+  const geo=new T.LatheGeometry(profile.map(([a,b])=>new T.Vector2(a*r*h,b*height*h)),10);
+  useSoft(mesh(g,geo,color,0,y0*h,0),color);
+ }
+ return g;
+}
 function roof(p,x,y,z,w,h,d,c){const g=new T.CylinderGeometry(w/Math.sqrt(2),w/Math.sqrt(2),d,3);const m=mesh(p,g,c,x,y,z);m.rotation.z=Math.PI/2;m.rotation.y=Math.PI/2;m.scale.z=h/w*2;return m}
 function cabin(p,x,z,w,d,h,wall,roofColor){
  const g=group(p,x,0,z);
- box(g,0,h/2,0,w,h,d,wall);
- box(g,0,.09,0,w+.13,.18,d+.12,0x6b6963);
+ rounded(g,0,h/2,0,w,h,d,wall,.085);
+ rounded(g,0,.09,0,w+.13,.18,d+.12,0x6b6963,.038);
  for(let k=0;k<5;k++){const y=.24+k*(h-.27)/5;
  box(g,0,y,d*.5+.033,w+.04,.046,.04,k%2?0x8d8179:0x9b8d7b);
  box(g,w*.5+.022,y,0,.042,.046,d+.045,0x827873)}
  for(const a of [-1,1]){box(g,a*(w*.5-.045),h/2,d*.5+.043,.13,h,.095,0x786c69);
  box(g,a*(w*.5-.05),h-.07,d*.41,.18,.11,d*.23,0x6f6764)}
- const l=box(g,0,h+.52,-d*.25,w+.34,.20,d*.64,roofColor);l.rotation.x=-.54;
- const r=box(g,0,h+.52,d*.25,w+.34,.20,d*.64,roofColor);r.rotation.x=.54;
+ const l=rounded(g,0,h+.52,-d*.25,w+.34,.20,d*.64,roofColor,.047);l.rotation.x=-.54;
+ const r=rounded(g,0,h+.52,d*.25,w+.34,.20,d*.64,roofColor,.047);r.rotation.x=.54;
  for(const side of [-1,1])for(let j=0;j<5;j++){const z=side*(.13+j*d*.067);const strip=box(g,0,h+.8-Math.abs(z)*.57,z,w+.38,.074,.083,j%2?0x30374b:roofColor);strip.rotation.x=side*.54}
  box(g,0,h+.84,0,w+.37,.11,.13,0x37394d);
  box(g,.07,.58,d/2+.040,.57,1.09,.08,0x835947);
@@ -121,7 +131,7 @@ export function lighthouseAngle(time){
 export function bankAngle(current,turn,speed,dt){
  const tilt=Math.max(-2.4,Math.min(2.4,turn)) / 2.4;
  const amount=.052+.255*Math.min(1,Math.abs(speed)/15);
- return current+(-tilt*amount-current)*(-Math.expm1(-5.6*Math.max(0,dt)));
+ return current+(-tilt*amount-current)*(-Math.expm1(-4.8*Math.max(0,dt)));
 }
 export function waterWake(scene,waves="float seaHeight(vec2 p,float t){return 0.;}"){
  const samples=[], count=70, strips=3, positions=new Float32Array(count*strips*6), fades=new Float32Array(count*strips*2), coords=new Float32Array(count*strips*4);
@@ -191,7 +201,7 @@ function landmark(p,i){
  for(let j=0;j<4;j++)cyl(g,.8,1+.075*j,.56,.27,.27,.076,j%2?0xe6c58e:0x713d49);
  }else if(i===1){const g=cabin(p,0,0,4.15,3,2,0xa0a9bd,0x526b89);box(g,0,1.26,1.57,2.7,1.3,.12,0x263e67);box(g,0,1.26,1.65,2.44,1.08,.06,0xf3bc80);
  cyl(g,-1.12,2.7,0,.85,.85,.25,0x294161,14).rotation.x=Math.PI/2;cyl(g,-1.12,2.7,.16,.64,.64,.1,0xcac1bc,14).rotation.x=Math.PI/2;
- }else if(i===2){const g=group(p,.15,0,-.1);const screen=group(g,0,2.17,0);screen.rotation.z=-.13;box(screen,0,0,0,2.32,4.12,.28,0x664154);box(screen,0,0,.17,2.12,3.86,.11,0xf8ddce);box(screen,0,.83,.251,1.7,1.08,.03,0x362844);box(screen,-.38,.69,.276,.6,.08,.025,0xfbe9c2);box(screen,0,-.45,.26,.86,.86,.05,0xd47e82);for(let x=0;x<2;x++)for(let z=0;z<2;z++)box(screen,x*.26-.13,-.29-z*.27,.30,.15,.14,.018,0xffe8d4);cyl(g,0,.21,0,2.2,2.3,.25,0xc08c7e,10);
+ }else if(i===2){const g=group(p,.15,0,-.1);const screen=group(g,0,2.17,0);screen.rotation.z=-.13;rounded(screen,0,0,0,2.32,4.12,.28,0x664154,.11);rounded(screen,0,0,.17,2.12,3.86,.11,0xf8ddce,.042);box(screen,0,.83,.251,1.7,1.08,.03,0x362844);box(screen,-.38,.69,.276,.6,.08,.025,0xfbe9c2);box(screen,0,-.45,.26,.86,.86,.05,0xd47e82);for(let x=0;x<2;x++)for(let z=0;z<2;z++)box(screen,x*.26-.13,-.29-z*.27,.30,.15,.14,.018,0xffe8d4);cyl(g,0,.21,0,2.2,2.3,.25,0xc08c7e,10);
  }else if(i===3){cabin(p,-.05,0,4.12,3.2,2.28,0xf2dbad,0xd28f66);box(p,-1.35,2.87,-.7,.41,1.18,.38,0x73584e);
  }else if(i===4){const g=group(p,0,.31,0);const t=box(g,0,.65,0,4.1,.21,2.9,0x967654);for(const x of [-1.65,1.65])for(const z of [-1,1])box(g,x,.28,z,.18,.6,.18,0x967654);for(const x of [-.77,.77]){box(g,x,.87,0,1.52,.13,1.64,0xf2e3b7);for(let j=0;j<5;j++)box(g,x,.949,-.55+j*.25,1.09,.015,.025,0xa99178)}
  box(g,.85,.975,.14,.09,.09,1.45,0x743b6e).rotation.y=.36;
@@ -201,9 +211,9 @@ function landmark(p,i){
 }
 export function island(scene,i,preset){
  const [x,z]=points[i];const p=group(scene,x,0,z);p.userData.index=i;
- terrain(p,i,[[7.95,-.65],[8.25,.06],[7.85,.31]],0xa1a885);
- terrain(p,i,[[7.89,.301],[7.58,.54]],0xe0c99b);
- terrain(p,i,[[7.03,.545],[6.66,.73]],tones[i]);
+ terrain(p,i,[[7.95,-.65],[8.22,-.16],[8.25,.025],[8.16,.15],[7.85,.31]],0xa1a885);
+ terrain(p,i,[[7.92,.29],[7.81,.393],[7.65,.502],[7.55,.54]],0xe0c99b);
+ terrain(p,i,[[7.14,.537],[6.99,.62],[6.83,.696],[6.66,.73],[6.42,.73]],tones[i]);
  ring(p,i,8.65,.06,0xfff5da,.63);ring(p,i,9.12,.049,0xe2ecdc,.36);
  for(let j=0;j<27;j++){
   const a=random(j+5,i)*Math.PI*2,r=4.05+2.25*random(j+22,i);const x=Math.cos(a)*r,z=Math.sin(a)*r*.74;
@@ -257,24 +267,21 @@ function shorePoint(a,offset){
  return [sc*(bankX+offset+broken),coastMidZ+ss*(bankZ+offset+broken)];
 }
 function bankStrip(p,n,step){
- const phases=[[-1.6,-.72],[.0,.57],[2.9,.59],[2.9,1.86],[6.5,1.89],[6.5,3.11],[11.4,3.13],[11.4,4.56],[42,4.70]];
- const colors=[0x4e6286,0x586983,0x364661,0x485c73,0x394966,0x3c556e,0x354662,0x455978];
- const positions=[],indices=[],shade=[];
- const tint=new T.Color();
- for(let r=0;r<phases.length-1;r++)for(let k=0;k<n;k++){
-  const a=k*step,b=((k+1)%n)*step,[ar,ay]=phases[r],[br,by]=phases[r+1];
-  const j=positions.length/3;
-  // Flat faces alternate gently around the bank so that the tiers read at night.
-  tint.setHex(colors[r]).multiplyScalar(.84+random(k+r*12,44)*.25);
-  for(const [angle,off,y] of [[a,ar,ay],[b,ar,ay],[b,br,by],[a,br,by]]){
-   const [x,z]=shorePoint(angle,off);positions.push(x,y,z);shade.push(tint.r,tint.g,tint.b);
-  }
-  indices.push(j,j+1,j+2,j,j+2,j+3);
+ const phases=[[-1.6,-.72],[-.16,.43],[.22,.57],[2.67,.59],[2.93,.78],[3.03,1.69],[3.24,1.86],[6.27,1.89],[6.52,2.08],[6.57,2.96],[6.79,3.11],[11.15,3.13],[11.44,3.32],[11.51,4.39],[11.74,4.56],[42,4.70]];
+ const colors=[0x4e6286,0x4e6286,0x586983,0x586983,0x475873,0x425471,0x485c73,0x485c73,0x465975,0x3d516b,0x3c556e,0x3c556e,0x405471,0x3f526c,0x455978,0x455978];
+ const positions=[],indices=[],shade=[],tint=new T.Color();
+ for(let r=0;r<phases.length;r++)for(let k=0;k<n;k++){
+  const a=k*step,[offset,y]=phases[r], [x,z]=shorePoint(a,offset);
+  tint.setHex(colors[r]).multiplyScalar(.96+.05*Math.sin(a*9+r*.14)+.035*Math.cos(a*21));
+  positions.push(x,y,z);shade.push(tint.r,tint.g,tint.b);
+  if(r===phases.length-1)continue;
+  const j=r*n+k,kNext=r*n+(k+1)%n;
+  indices.push(j,kNext,kNext+n,j,kNext+n,j+n);
  }
  const g=new T.BufferGeometry();
  g.setAttribute("position",new T.Float32BufferAttribute(positions,3));g.setAttribute("color",new T.Float32BufferAttribute(shade,3));
  g.setIndex(indices);g.computeVertexNormals();
- const o=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide}));
+ const o=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));
  p.add(o);
 }
 function summit(p,x,z){
@@ -329,7 +336,18 @@ export function boat(scene){
   const plan=new T.Shape().moveTo(-.62,-1.14).lineTo(.62,-1.14)
    .quadraticCurveTo(.80,-.70,.72,.24).quadraticCurveTo(.65,1.04,0,1.73)
    .quadraticCurveTo(-.65,1.04,-.72,.24).quadraticCurveTo(-.80,-.70,-.62,-1.14);
-  const geo=new T.ExtrudeGeometry(plan,{depth:h,bevelEnabled:true,bevelSegments:3,bevelSize:.056,bevelThickness:.038,curveSegments:15});
+  const geo=new T.ExtrudeGeometry(plan,{depth:h,bevelEnabled:true,bevelSegments:5,bevelSize:.056,bevelThickness:.038,curveSegments:22});
+  // ExtrudeGeometry repeats the triangle vertices. Share normals at the
+  // bevel seams without welding the material groups or the deck geometry.
+  const p=geo.getAttribute("position"),n=geo.getAttribute("normal"),normals=new Map(),keys=[];
+  for(let i=0;i<p.count;i++){
+   const key=[p.getX(i),p.getY(i),p.getZ(i)].map(v=>Math.round(v*1e5)).join(",");
+   keys.push(key);
+   if(!normals.has(key))normals.set(key,new T.Vector3());
+   const v=normals.get(key);v.x+=n.getX(i);v.y+=n.getY(i);v.z+=n.getZ(i);
+  }
+  for(const v of normals.values())v.normalize();
+  keys.forEach((k,i)=>{const v=normals.get(k);n.setXYZ(i,v.x,v.y,v.z)});
   geo.rotateX(-Math.PI/2);geo.rotateY(Math.PI);
   const m=useSoft(mesh(b,geo,color,0,y,0),color);m.scale.set(sx,1,sz);return m;
  }
@@ -355,7 +373,7 @@ export function boat(scene){
  for(const x of [-.345,.345]){const post=rounded(b,x,.91,.61,.026,.27,.027,0xa4b4b9);post.rotation.x=-.30;}
  rounded(b,0,1.036,.572,.71,.027,.028,0xb4b4a9);
  for (let i=0;i<3;i++)luminous(rounded(b,(i-1)*.1,.76,.251,.037,.027,.018,0xffdbaa),i===1?0xc9e5e4:0xf5cb88);
- const wheel=mesh(b,new T.TorusGeometry(.132,.017,6,12),0x242f43,0,.817,.169);wheel.rotation.x=-.17;
+ const wheel=mesh(b,new T.TorusGeometry(.132,.017,10,24),0x242f43,0,.817,.169);wheel.rotation.x=-.17;
  for(let i=0;i<3;i++){const a=i*Math.PI*2/3;const spoke=rounded(b,Math.cos(a)*.052,.817+Math.sin(a)*.052,.168,.104,.021,.027,0x2c3242);spoke.rotation.z=a}
  // Driver, with a saffron jacket, cap and hands at the wheel.
  const driver=group(b,0,.52,-.26);

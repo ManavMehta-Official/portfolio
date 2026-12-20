@@ -1,6 +1,6 @@
 import * as T from "three";
 import {nightSky,waterShader,seaVertexShader,waveGLSL,waterHeight} from "./night.js";
-import {routeAround,newCameraRig,updateCameraRig,arrivalPose} from "./navigation.js";
+import {routeAround,newCameraRig,updateCameraRig,arrivalPose,stepSteering} from "./navigation.js";
 import {projects} from "./projects.js";
 import {island,illum,boat,interior,mesh,batchStatic,distantShore,lighthouseLamp,lighthouseAngle,bankAngle,waterWake,constrainToLagoon} from "./scenery.js";
 const el=id=>document.getElementById(id);
@@ -64,11 +64,11 @@ function init(){
  const buoySet=new T.Group();scene.add(buoySet);buoySet.visible=false;
  const racePos=[[-8,43],[-16,37],[-18,30],[-14,23],[-11,15],[-12,7],[-13,-1],[-8,-10],[-2,-15],[7,-15]];
  const buoys=racePos.map(([x,z])=>{const orb=mesh(buoySet,new T.TorusGeometry(.66,.105,5,18),0xf5c565,x,.44,z);orb.rotation.x=-Math.PI/2;return orb});
- let mode="sail",previousChart="sail",last=performance.now(),speed=0,heading=-2.73, target=null,race=null,docked=-1,drag=null,waypoints=[],bank=0,lastRender=0,renderKey="",layout=0;
+ let mode="sail",previousChart="sail",last=performance.now(),speed=0,heading=-2.73, target=null,race=null,docked=-1,drag=null,waypoints=[],bank=0,yawRate=0,lastRender=0,renderKey="",layout=0;
  const spawn=new T.Vector3(9.6,0,43), pos=spawn.clone(), pivot=new T.Vector3(0,0,5), camPos=new T.Vector3(12,11.5,60), focus=new T.Vector3(-.8,2.1,24), keys=new Set(), seen=new Set();
  const pins=projects.map((p,i)=>{const b=document.createElement("button");b.innerHTML='<span>'+String(i+1).padStart(2,"0")+'</span>'+p[1];b.addEventListener("click",()=>route(i));markers.append(b);return b});
- let chase=newCameraRig(heading), lastView="sail";
- const camGoal=new T.Vector3(), lookGoal=new T.Vector3(), work=new T.Vector3(), move=new T.Vector3();
+ let chase=newCameraRig(heading), lastView=null, transition=0, approach=null;
+ const camGoal=new T.Vector3(), lookGoal=new T.Vector3(), work=new T.Vector3(), move=new T.Vector3(), arrivalEye=new T.Vector3(), arrivalLook=new T.Vector3();
  const angle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
  const inWorld=()=>world.getBoundingClientRect().bottom>0&&world.getBoundingClientRect().top<innerHeight;
  function resize(){layout++;const w=world.clientWidth,h=world.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();const ratio=w/h;const span=Math.max(53,47/ratio);ortho.left=-span*ratio;ortho.right=span*ratio;ortho.top=span;ortho.bottom=-span;ortho.updateProjectionMatrix()}
@@ -123,13 +123,13 @@ function init(){
  function loop(now){
   requestAnimationFrame(loop);
   if(!inWorld()||document.hidden){last=now;return}
-  if(now-lastRender<30)return;
+  if(now-lastRender<15)return;
   const goalDay=Number(dayMode==="day");
   let key=mode+":"+layout+":"+(mode==="room"?docked:"")+":"+dayMode;
   if(["intro","chart","room"].includes(mode)&&key===renderKey&&blendDay===goalDay){last=now;return}
   renderKey=key;lastRender=now;
   const dt=Math.min(.095,(now-last)/1000);last=now;
-  const time=reduced?0:now/1000,previousHeading=heading;
+  const time=reduced?0:now/1000;
   blendDay=reduced?goalDay:T.MathUtils.damp(blendDay,goalDay,3.7,dt);
   if(Math.abs(blendDay-goalDay)<.003)blendDay=goalDay;
   const color=(dest,i)=>dest.copy(dayColors.night[i]).lerp(dayColors.day[i],blendDay);
@@ -144,11 +144,11 @@ function init(){
     const g=waypoints[0].clone().sub(pos),distance=g.length();
     speed=T.MathUtils.damp(speed,19,4,dt);
     if(distance<=Math.max(.015,speed*dt)){pos.copy(waypoints.shift());if(!waypoints.length)arrive(target)}
-    else{heading+=angle(heading,Math.atan2(g.x,g.z))*Math.min(1,dt*5);pos.addScaledVector(g,dt*speed/distance)}
+    else{const turn=stepSteering(yawRate,T.MathUtils.clamp(angle(heading,Math.atan2(g.x,g.z))*5,-2.23,2.23),dt);yawRate=turn.rate;heading+=turn.delta;pos.addScaledVector(g,dt*speed/distance)}
    }else{
     const turn=(Number(down("ArrowLeft","KeyA"))-Number(down("ArrowRight","KeyD")))-(drag?.steer??0);
     const throttle=Number(down("ArrowUp","KeyW"))-Number(down("ArrowDown","KeyS"))+(drag?.drive??0);
-    heading+=turn*2.23*dt;speed=T.MathUtils.damp(speed,Math.max(-.52,Math.min(1,throttle))*(down("Space")?22:13),throttle?4:3,dt);
+    const steer=stepSteering(yawRate,T.MathUtils.clamp(turn,-1,1)*2.23,dt);yawRate=steer.rate;heading+=steer.delta;speed=T.MathUtils.damp(speed,Math.max(-.52,Math.min(1,throttle))*(down("Space")?22:13),throttle?4:3,dt);
     pos.addScaledVector(nose(heading,move),speed*dt);
    }
    if(constrainToLagoon(pos)&&target===null)speed*=.62;
@@ -160,10 +160,11 @@ function init(){
    if(race&&race.i<racePos.length){race.elapsed+=dt;const [x,z]=racePos[race.i];if(Math.hypot(pos.x-x,pos.z-z)<2){buoys[race.i].visible=false;race.i++}
     el("reg-status").textContent=race.i===racePos.length?"Finished in "+race.elapsed.toFixed(1)+"s":race.i+" / "+racePos.length+" buoys · "+race.elapsed.toFixed(1)+"s"}
   }
+  if(mode!=="sail"||dialog.open)yawRate=stepSteering(yawRate,0,dt).rate;
   if(!race)buoys.forEach(b=>b.visible=true);
   wake.update(time,pos,heading,speed,!reduced&&mode==="sail",blendDay);
   if(race)buoys.forEach((b,i)=>{b.position.y=.31+waterHeight(b.position.x,b.position.z,time)+.05*Math.sin(time*3+i);b.scale.setScalar(i===race.i?1.34:1)});
-  const turnRate=dt>.0001&&mode==="sail"?angle(previousHeading,heading)/dt:0;
+  const turnRate=mode==="sail"?yawRate:0;
   bank=reduced?0:bankAngle(bank,turnRate,mode==="sail"?speed:0,dt);
   const fx=Math.sin(heading),fz=Math.cos(heading);
   const heightAt=(x,z)=>waterHeight(pos.x+x,pos.z+z,time);
@@ -182,21 +183,37 @@ function init(){
     if(camera.fov!==55){camera.fov=55;camera.updateProjectionMatrix()}
     camera.position.set(portrait()?7.5:9.9,7.9,portrait()?14:12.6);camera.lookAt(0,1.5,-1);renderer.render(rooms.get(docked),camera);return;
   }
-  let view=camera,damp=reduced?1:1-Math.exp(-dt*4.4);
+  let view=camera;
   let frameFov=55;
   if(mode==="chart"||mode==="intro"){
    ortho.position.set(portrait()?-.1:3,115,7.7);ortho.lookAt(portrait()?0:2.9,0,7.49);view=ortho;
   }else{
    if(mode==="land"){const a=land[docked];arrivalPose(a.center,a.dock,portrait(),camGoal,lookGoal)}
    else{
-    if(lastView!=="sail")chase=newCameraRig(heading);
+    if(lastView!=="sail"){chase=newCameraRig(heading);approach=null;}
     let dockRange=Infinity;
-    if(target!==null)dockRange=pos.distanceTo(land[target].dock);
-    else for(const a of land)dockRange=Math.min(dockRange,pos.distanceTo(a.dock));
-    frameFov=updateCameraRig(chase,{boat:pos,heading,speed,dockRange,guided:target!==null,portrait:portrait(),reduced,dt},camGoal,lookGoal);
+    if(target!==null){approach=land[target];dockRange=pos.distanceTo(approach.dock);}
+    else {
+     // Keep the same island while fading out the approach, rather than
+     // briefly framing another shore across the lagoon.
+     if(approach&&pos.distanceTo(approach.dock)<8.5)dockRange=pos.distanceTo(approach.dock);
+     else{
+      approach=null;
+      for(const a of land){const d=pos.distanceTo(a.dock);if(d<6&&d<dockRange){approach=a;dockRange=d;}}
+     }
+    }
+    frameFov=updateCameraRig(chase,{boat:pos,heading,turnRate,speed,dockRange,guided:target!==null,portrait:portrait(),reduced,dt,approach,arrivalEye,arrivalLook},camGoal,lookGoal);
    }
-   if(mode==="sail"){camPos.copy(camGoal);focus.copy(lookGoal);}
-   else{focus.lerp(lookGoal,damp);camPos.lerp(camGoal,damp);frameFov=camera.fov+(55-camera.fov)*damp;}
+   if(!lastView||lastView==="chart"||reduced){
+    camPos.copy(camGoal);focus.copy(lookGoal);transition=0;
+   }else{
+    if(lastView!==mode)transition=1;
+    const ease=1-Math.exp(-(mode==="land"?3.0:3.45)*dt);
+    const follow=mode==="land"?ease:1-transition*(1-ease);
+    camPos.lerp(camGoal,follow);focus.lerp(lookGoal,follow);
+    frameFov=camera.fov+(frameFov-camera.fov)*follow;
+    transition*=Math.exp(-3.65*dt);
+   }
    camera.position.copy(camPos);camera.lookAt(focus);
   }
   lastView=mode;

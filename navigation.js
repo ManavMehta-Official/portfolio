@@ -43,39 +43,45 @@ export function chasePose(boat,heading,portrait,position,look){
 const ease=(from,to,rate,dt)=>from+(to-from)*(1-Math.exp(-rate*dt));
 const smooth=(a,b,x)=>{const u=Math.max(0,Math.min(1,(x-a)/(b-a)));return u*u*(3-2*u)};
 const angularDelta=(from,to)=>Math.atan2(Math.sin(to-from),Math.cos(to-from));
+// Rate easing gives the hull a continuous turn on key-down, release and
+// reversal. Integrate the exponential exactly so refresh rate does not matter.
+export function stepSteering(rate, goal, dt) {
+ const response=goal===0?8:7;
+ const settled=-Math.expm1(-response*dt);
+ return {rate:rate+(goal-rate)*settled,delta:goal*dt+(rate-goal)*settled/response};
+}
+
 export function newCameraRig(heading) {
  return {heading,pace:0,dock:0,fov:55};
 }
-// Keep the boat as the anchor; ease the relative angle, framing and field of
-// view independently so a fast turn cannot whip the camera off the boat.
-export function updateCameraRig(rig,{boat,heading,speed,dockRange,guided,portrait,reduced,dt},position,look){
+export function updateCameraRig(rig,{boat,heading,turnRate=0,speed,dockRange,guided,portrait,reduced,dt,approach,arrivalEye,arrivalLook},position,look){
  if(reduced){chasePose(boat,heading,portrait,position,look);rig.heading=heading;rig.pace=0;rig.dock=0;rig.fov=55;return rig.fov;}
  dt=Math.max(0,Math.min(dt,.10));
- const turn=angularDelta(rig.heading,heading);
- rig.heading=ease(rig.heading,rig.heading+turn,7.5+5*smooth(.2,1.1,Math.abs(turn)),dt);
+ // Lead the yaw just enough to compensate for the smooth camera follow.
+ const turn=angularDelta(rig.heading,heading+turnRate*.105);
+ rig.heading=ease(rig.heading,rig.heading+turn,5.2,dt);
  const paceGoal=smooth(1.5,21,Math.abs(speed));
- const dockIn=guided?15:8.4,dockFull=guided?4:2.45;
- // Keep the fast open-water view while racing past any nearby mooring.
- const dockGoal=(1-smooth(dockFull,dockIn,dockRange))*(guided?1:1-.82*smooth(4,16,Math.abs(speed)));
- rig.pace=ease(rig.pace,paceGoal,3.75,dt);
- rig.dock=ease(rig.dock,dockGoal,3.25,dt);
- const pace=rig.pace,dock=rig.dock, x=Math.sin(rig.heading),z=Math.cos(rig.heading);
- const close=portrait?7.85:6.7, side=(portrait?.29:.42)*(1-dock*.8);
- const behind=(close+pace*2.65)*(1-dock)+(portrait?4.5:4.0)*dock;
- const height=((portrait?3.4:3.13)+pace*.75)*(1-dock)+(portrait?10.2:9.2)*dock;
- const ahead=(3.75+pace*1.85)*(1-dock)+2.7*dock;
- position.set(boat.x-x*behind+z*side,boat.y+height,boat.z-z*behind-x*side);
+ const dockGoal=approach?(1-smooth(guided?3:1.35,guided?14:5.8,dockRange))*(guided?.80:.56*(1-smooth(3,12,Math.abs(speed)))):0;
+ rig.pace=ease(rig.pace,paceGoal,3.35,dt);
+ rig.dock=ease(rig.dock,dockGoal,2.65,dt);
+ const pace=rig.pace,x=Math.sin(rig.heading),z=Math.cos(rig.heading);
+ const side=portrait?.29:.42, behind=(portrait?7.85:6.7)+pace*2.65;
+ const up=(portrait?3.4:3.13)+pace*.75, ahead=3.75+pace*1.85;
+ position.set(boat.x-x*behind+z*side,boat.y+up,boat.z-z*behind-x*side);
  look.set(boat.x+x*ahead+z*side,boat.y+.91,boat.z+z*ahead-x*side);
- const goal=(portrait?55:52.5)+7.5*pace-1.1*dock+1.3*smooth(.17,1,Math.abs(turn))*(1-dock);
- rig.fov=ease(rig.fov,goal,4.5,dt);
+ if(approach&&rig.dock>.001){
+  arrivalPose(approach.center,approach.dock,portrait,arrivalEye,arrivalLook);
+  position.lerp(arrivalEye,rig.dock);look.lerp(arrivalLook,rig.dock);
+ }
+ rig.fov=ease(rig.fov,(portrait?55:52.5)+7.5*pace+2*smooth(.18,1,Math.abs(turn))*(1-rig.dock),3.6,dt);
  return rig.fov;
 }
 
-// From the water side of the dock, look down and facing the island, not along
-// the boat's last heading. Keep room below the island for the dock and boat.
+// Dolly back on the dock's seaward axis, with an exact 45° down-angle.
+// The look target stays inside the island no matter which way you arrive.
 export function arrivalPose(center,dock,portrait,position,look){
- const dx=dock.x-center.x,dz=dock.z-center.z,len=Math.hypot(dx,dz)||1;
- const x=dx/len,z=dz/len,side=portrait?3.4:5.8,back=portrait?22.8:20.6;
- position.set(center.x+x*back+z*side,center.y+(portrait?25.8:24.2),center.z+z*back-x*side);
- look.set(center.x+x*2.2,center.y+.78,center.z+z*2.2);
+ const dx=dock.x-center.x,dz=dock.z-center.z,len=Math.hypot(dx,dz);
+ const x=len?dx/len:0,z=len?dz/len:1,side=portrait?2.0:4.0,back=portrait?23.9:21.2;
+ look.set(center.x+x*.8,center.y+1.0,center.z+z*.8);
+ position.set(center.x+x*back+z*side,look.y+Math.hypot(back-.8,side),center.z+z*back-x*side);
 }

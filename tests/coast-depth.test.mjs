@@ -5,9 +5,10 @@ import {arrivalPose,routeAround,waterLeg} from '../navigation.js';
 import {points,constrainToLagoon,island,lighthouseLamp,distantShore,batchStatic} from '../scenery.js';
 import {waterHeight,seaVertexShader} from '../night.js';
 
-test('water has real swell and updates with time',()=>{
+test('sea keeps a gentle moving swell without large vertical peaks',()=>{
  const samples=[];for(let x=0;x<25;x++)for(let z=0;z<25;z++)samples.push(waterHeight(x,z,3));
- assert.ok(Math.max(...samples)-Math.min(...samples)>1.1);
+ const height=Math.max(...samples)-Math.min(...samples);
+ assert.ok(height>.31&&height<.55,height);
  assert.notEqual(waterHeight(1,2,0),waterHeight(1,2,2));
  assert.ok(seaVertexShader.includes('p.y+=seaHeight')&&seaVertexShader.includes('1.-mapMode'));
 });
@@ -17,13 +18,13 @@ test('centered lighthouse tower and lamp use the raised scale',()=>{
  const center=island(scene,6),light=lighthouseLamp(center);assert.ok(light.position.y>5.9);
  assert.equal(light.position.x,0);assert.equal(light.position.z,0);
 });
-test('the land camera faces the island from above with the dock still in view',()=>{
+test('the land camera looks down at 45 degrees into the island and includes its dock',()=>{
  for(const [ratio,mobile] of [[1440/900,false],[390/844,true],[320/740,true]])for(const [x,z] of [[0,3],[-23,15],[25,-9]]){
   const c=new Vector3(x,0,z),dock=new Vector3(x,0,z+8.3),cam=new PerspectiveCamera(55,ratio,.2,340),look=new Vector3();
   arrivalPose(c,dock,mobile,cam.position,look);cam.lookAt(look);cam.updateMatrixWorld();
-  assert.ok(cam.position.y>22&&cam.position.z>dock.z&&Math.abs(look.z-c.z)<3);
+  assert.ok(cam.position.y>20&&cam.position.z>dock.z&&Math.abs(look.z-c.z)<3);
   const dir=look.clone().sub(cam.position);
-  assert.ok(-dir.y>Math.hypot(dir.x,dir.z)*1.08);
+  assert.ok(Math.abs(-dir.y-Math.hypot(dir.x,dir.z))<1e-9);
   for(const p of [c,dock]){
    const q=p.clone().project(cam);assert.ok(Math.abs(q.x)<.8&&Math.abs(q.y)<.92,JSON.stringify(q));
   }

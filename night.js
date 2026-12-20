@@ -55,7 +55,7 @@ export function nightSky(scene){
  sky.renderOrder=-100;scene.add(sky);return sky;
 }
 // One wave field drives the visible surface, floating objects and the wake.
-const swells=[[.37,.211,.354,1.08],[.228,-.526,.171,-1.37],[.102,.782,.594,2.07],[.052,-.923,.737,-2.51]];
+const swells=[[.153,.211,.354,.78],[.082,-.526,.171,-1.06],[.027,.782,.594,1.73],[.012,-.923,.737,-2.11]];
 export function waterHeight(x,z,t){
  return swells.reduce((h,[a,kx,kz,w])=>h+a*Math.sin(kx*x+kz*z+w*t),0);
 }
@@ -84,14 +84,18 @@ export const waterShader=`
  }
  void main(){
   vec2 q=p.xz;
-  // Advect one domain-warped field so the contour loops travel together.
-  vec2 flow=mat2(.93,-.36,.36,.93)*(q+vec2(t*.39,-t*.24))*.070;
+  // Animate both the current and the isolines themselves. Flow in world
+  // space so the surface keeps moving even when the boat and camera stop.
+  float clock=t*(1.-mapMode);
+  vec2 flow=mat2(.93,-.36,.36,.93)*(q*.070+vec2(-.109,.059)*clock);
   float broad=noise2(flow*.59+vec2(3.1,8.3));
-  vec2 bend=vec2(noise2(flow*.68+vec2(5.2,-1.6)),noise2(flow*.71+vec2(-4.7,3.6)))-.5;
-  vec2 w=flow+1.45*bend;
-  float field=.62*noise2(w)+.19*noise2(w*1.88+3.2)+.19*broad;
+  vec2 eddy=vec2(sin(flow.y*.46+clock*.32),cos(flow.x*.38-clock*.28));
+  vec2 bend=vec2(noise2(flow*.68+vec2(5.2,-1.6)+.32*eddy),noise2(flow*.71+vec2(-4.7,3.6)-.31*eddy))-.5;
+  vec2 w=flow+1.30*bend+.31*eddy;
+  float field=.63*noise2(w)+.16*noise2(w*1.69+3.2)+.21*broad;
   float dist=length(q-cameraPosition.xz);
-  float detail=lineAt(field*13.7+.15*p.y*(1.-mapMode),.014)*(1.-smoothstep(46.,114.,dist));
+  float phase=.28*sin(clock*.84+flow.x*.88-flow.y*.42);
+  float detail=lineAt(field*13.7+phase,.021)*(1.-smoothstep(43.,108.,dist));
 
   vec2 slope=seaSlope(q,t);
   vec3 N=normalize(vec3(-slope.x,1.,-slope.y));
@@ -115,7 +119,7 @@ export const waterShader=`
 
   float shore=pow(abs(q.x)/56.3,4.)+pow(abs(q.y-4.)/61.7,4.);
   float shelf=smoothstep(.70,1.01,shore)*(1.-smoothstep(1.055,1.27,shore));
-  float wash=lineAt(shore*12.+.17*noise2(w*1.92)+t*.29,.025);
+  float wash=lineAt(shore*12.+.17*noise2(w*1.92)+clock*.37,.025);
   ocean+=mix(vec3(.080,.112,.195),vec3(.18,.235,.186),daylight)*shelf*(.77+.35*wash);
   vec2 beam=q-beaconOrigin;float along=dot(beam,beaconDir);
   float cross=abs(beam.x*beaconDir.y-beam.y*beaconDir.x);

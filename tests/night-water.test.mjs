@@ -19,7 +19,7 @@ test('boat settles into a small bank toward its turn and then levels off',()=>{
  const left=turn(2.23),right=turn(-2.23);
  assert.ok(left<-.24&&left>-.31&&right>0);assert.ok(Math.abs(left+right)<1e-8);
  let idle=0;for(let i=0;i<70;i++)idle=bankAngle(idle,2.23,0,1/60);assert.ok(Math.abs(idle)<.06);
- let a=left;for(let i=0;i<65;i++)a=bankAngle(a,0,15,1/60);assert.ok(Math.abs(a)<.001);
+ let a=left;for(let i=0;i<100;i++)a=bankAngle(a,0,15,1/60);assert.ok(Math.abs(a)<.001);
  const scene=new Scene(),v=boat(scene);assert.ok(v.children.some(o=>o.material&&!o.material.flatShading));
 });
 test('the wake persists along a traveled curve, then clears on a jump or timeout',()=>{

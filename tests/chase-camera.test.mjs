@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Box3,PerspectiveCamera,Scene,Vector3} from 'three';
-import {chasePose,newCameraRig,updateCameraRig,routeAround,waterLeg} from '../navigation.js';
+import {chasePose,newCameraRig,updateCameraRig,stepSteering,routeAround,waterLeg} from '../navigation.js';
 import {boat,points} from '../scenery.js';
 
 test('the closer camera changes yaw exactly with the boat, even across north',()=>{
@@ -46,17 +46,19 @@ test('adaptive yaw crosses the angle seam smoothly and recenters',()=>{
  const before=rig.heading;
  updateCameraRig(rig,step,eye,target);
  assert.ok(rig.heading>before&&rig.heading-before<.065);
- for(let i=0;i<60;i++)updateCameraRig(rig,step,eye,target);
+ for(let i=0;i<100;i++)updateCameraRig(rig,step,eye,target);
  const d=target.clone().sub(eye).setY(0).normalize(), direction=new Vector3(Math.sin(h),0,Math.cos(h));
  assert.ok(d.distanceTo(direction)<.001);
 });
 test('camera eases wider at speed, lifts at a dock, and returns to chase',()=>{
  const rig=newCameraRig(0),boat=new Vector3(),eye=new Vector3(),target=new Vector3();
- const frames=(cfg,n=90)=>{for(let i=0;i<n;i++)updateCameraRig(rig,{boat,heading:0,portrait:false,reduced:false,dt:1/60,speed:0,dockRange:25,guided:false,...cfg},eye,target)};
+ const approach={center:new Vector3(0,0,9.8),dock:new Vector3(0,0,1.5)},arrivalEye=new Vector3(),arrivalLook=new Vector3();
+ const frames=(cfg,n=150)=>{for(let i=0;i<n;i++)updateCameraRig(rig,{boat,heading:0,portrait:false,reduced:false,dt:1/60,speed:0,dockRange:25,guided:false,approach,arrivalEye,arrivalLook,...cfg},eye,target)};
  frames({});const idle=eye.clone(),fov=rig.fov;
  frames({speed:22},1);assert.ok(eye.y-idle.y<.09&&rig.fov-fov<.2);
  frames({speed:22});assert.ok(eye.z<idle.z-2&&rig.fov>fov+5);
- frames({dockRange:2});assert.ok(eye.y>8.8&&eye.z>idle.z+2);
+ const preDockY=eye.y;frames({dockRange:2},1);assert.ok(eye.y-preDockY<.7);
+ frames({dockRange:2});assert.ok(eye.y>9&&eye.z<idle.z&&target.z>5);
  frames({dockRange:26});assert.ok(eye.distanceTo(idle)<.09);
  frames({dockRange:8,guided:true,speed:16});assert.ok(eye.y>5.85);
  frames({dockRange:5,guided:false,speed:22});assert.ok(eye.y<5.1);
@@ -65,7 +67,9 @@ test('adaptive framing keeps the boat visible from a narrow phone near the dock'
  for(const aspect of [16/10,390/844,320/740])for(const [speed,dockRange,guided] of [[0,30,false],[22,30,false],[1,1,false],[12,5,true]]){
   const rig=newCameraRig(-2.73),p=new Vector3(4.6,0,44);
   const eye=new Vector3(),look=new Vector3(), portrait=aspect<1;
-  for(let i=0;i<120;i++)updateCameraRig(rig,{boat:p,heading:-2.73,speed,dockRange,guided,portrait,reduced:false,dt:1/60},eye,look);
+  const c=p.clone().add(new Vector3(0,0,-dockRange-8.3));
+  const approach={center:c,dock:c.clone().add(new Vector3(0,0,8.3))}, arrivalEye=new Vector3(),arrivalLook=new Vector3();
+  for(let i=0;i<120;i++)updateCameraRig(rig,{boat:p,heading:-2.73,speed,dockRange,guided,approach,arrivalEye,arrivalLook,portrait,reduced:false,dt:1/60},eye,look);
   const cam=new PerspectiveCamera(rig.fov,aspect,.2,340);
   cam.position.copy(eye);cam.lookAt(look);cam.updateMatrixWorld();
   for(const v of [new Vector3(-.72,.4,-1.35),new Vector3(.72,.4,-1.35),new Vector3(0,1.4,.1),new Vector3(0,.4,1.65)]){
@@ -79,4 +83,19 @@ test('reduced motion keeps the fixed chase framing',()=>{
  chasePose(p,2,false,expectedEye,expectedLook);
  const fov=updateCameraRig(rig,{boat:p,heading:2,speed:22,dockRange:1,guided:true,portrait:false,reduced:true,dt:1/60},eye,look);
  assert.equal(fov,55);assert.deepEqual(eye,expectedEye);assert.deepEqual(look,expectedLook);
+});
+
+test('rudder ramps in and out, with consistent turns at 30, 60 and 120 Hz',()=>{
+ const results=[];
+ for(const hz of [30,60,120]){
+  let rate=0,yaw=0;
+  for(const goal of [2.23,-2.23,0])for(let i=0;i<hz;i++){
+   const turn=stepSteering(rate,goal,1/hz);
+   if(i===0){assert.ok(Math.abs(turn.rate-rate)<1);assert.ok(Math.abs(turn.delta)<2.23/hz)}
+   rate=turn.rate;yaw+=turn.delta;
+  }
+  assert.ok(Math.abs(rate)<.001);
+  results.push(yaw);
+ }
+ assert.ok(Math.max(...results)-Math.min(...results)<1e-9);
 });
