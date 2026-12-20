@@ -174,10 +174,25 @@ function init(){
   lastView=mode;
   if(view===camera&&Math.abs(camera.fov-frameFov)>.001){camera.fov=frameFov;camera.updateProjectionMatrix()}
   for(const halo of lanternHalos)halo.quaternion.copy(view.quaternion);sky.visible=mode!=="chart";sky.position.copy(view.position);renderer.render(scene,view);
-  if(!markers.hidden)land.forEach(({center},i)=>{
-    work.copy(center).add(new T.Vector3(0,3.35,0)).project(view);const vis=work.z<1&&Math.abs(work.x)<.92&&Math.abs(work.y)<.79;
-    pins[i].hidden=!vis; if(vis){pins[i].style.left=((work.x+1)*50)+"%";pins[i].style.top=((1-work.y)*50)+"%"}
-  });
+  if(!markers.hidden){
+   const labels=[];
+   land.forEach(({center},i)=>{
+    work.copy(center).add(new T.Vector3(0,i===6?5.5:3.35,0)).project(view);
+    if(work.z>=1||Math.abs(work.x)>=.92||Math.abs(work.y)>=.79){pins[i].hidden=true;return;}
+    const x=(work.x+1)*.5,y=(1-work.y)*.5;
+    labels.push({i,x,y,r:((projects[i][1].length*(portrait()?6.2:7.2)+38)/2)/world.clientWidth,d:center.distanceTo(pos)-(i===6?7:0)});
+   });
+   // Overlapping signs obscure both the islands and their tap targets.
+   // The chart still lists all stops, independent of sailing distance.
+   labels.sort((a,b)=>(document.activeElement===pins[b.i])-(document.activeElement===pins[a.i])||a.d-b.d);
+   const accepted=[];
+   for(const label of labels){
+    const {i,x,y,r}=label;
+    const clash=mode==="sail"&&accepted.some(other=>Math.abs(other.x-x)<r+other.r&&Math.abs(other.y-y)<41/world.clientHeight);
+    pins[i].hidden=clash;
+    if(!clash){pins[i].style.left=(x*100)+"%";pins[i].style.top=(y*100)+"%";accepted.push(label);}
+   }
+  }
  }
  ui();requestAnimationFrame(loop);
 }

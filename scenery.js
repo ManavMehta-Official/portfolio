@@ -398,7 +398,8 @@ export function interior(i){
 // submit hundreds of individual trees and blocks on mobile.
 export function batchStatic(root){
  root.updateWorldMatrix(true,true);const inverse=root.matrixWorld.clone().invert(), groups=new Map(), used=[];
- root.traverse(m=>{if(!m.isMesh||Array.isArray(m.material)||m.material.transparent)return;
+ root.traverse(m=>{// Terrain ribbons and the summit are already batched, with per-vertex tints.
+  if(!m.isMesh||Array.isArray(m.material)||m.material.transparent||m.material.vertexColors)return;
   const geo=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();
   geo.applyMatrix4(inverse.clone().multiply(m.matrixWorld));
   const bucket=groups.get(m.material)||{pos:[],norm:[],size:0};

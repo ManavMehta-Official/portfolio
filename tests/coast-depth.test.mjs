@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {PerspectiveCamera,Scene,Vector3} from 'three';
 import {arrivalPose,routeAround,waterLeg} from '../navigation.js';
-import {points,constrainToLagoon,island,lighthouseLamp,distantShore} from '../scenery.js';
+import {points,constrainToLagoon,island,lighthouseLamp,distantShore,batchStatic} from '../scenery.js';
 import {waterHeight,seaVertexShader} from '../night.js';
 
 test('water has real swell and updates with time',()=>{
@@ -42,4 +42,6 @@ test('all shores stop the boat and routes remain inside the new lagoon',()=>{
  }
  const scene=new Scene();distantShore(scene);let meshes=0;scene.traverse(o=>{if(o.isMesh)meshes++});
  assert.ok(meshes>250);
+ batchStatic(scene);let colored=0;scene.traverse(o=>{if(o.isMesh&&o.material.vertexColors){assert.ok(o.geometry.getAttribute("color"));colored++}});
+ assert.equal(colored,2);
 });
