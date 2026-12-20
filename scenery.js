@@ -87,52 +87,20 @@ function terrain(p,i,layers,col){
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();const o=mesh(p,g,col,0,0,0);if(!terrainMaterials.has(col))terrainMaterials.set(col,celPaint(new T.MeshLambertMaterial({color:col,side:T.DoubleSide})));o.material=terrainMaterials.get(col);return o;
 }
 function ring(p,i,r,y,color,opacity){const a=[];for(let k=0;k<65;k++){const t=k/64*2*Math.PI,rr=outline(i,t,r);a.push(new T.Vector3(Math.cos(t)*rr,y,Math.sin(t)*rr*.8))}const o=new T.Line(new T.BufferGeometry().setFromPoints(a),new T.LineBasicMaterial({color,transparent:true,opacity}));o.userData.shorelineOpacity=opacity;p.add(o);return o}
-// Soft, tiered silhouettes without high-poly leaf clusters.
-function pine(p,x,y,z,h,c){
- const g=group(p,x,y,z);
- cyl(g,0,h*.22,0,.12,.16,h*.6,0x80684e,8);
- const profile=[[0,0],[.66,0],[.94,.08],[1,.19],[.88,.39],[.65,.63],[.33,.86],[.09,.98],[0,1]];
- for(const [y0,r,height,color] of [[.20,.36,.86,c],[.58,.274,.72,c===0x4e7767?0x658d70:0x80a580]]){
-  const geo=new T.LatheGeometry(profile.map(([a,b])=>new T.Vector2(a*r*h,b*height*h)),10);
-  useSoft(mesh(g,geo,color,0,y0*h,0),color);
- }
- return g;
-}
 export const cherryColors=[0xad626e,0xce8290,0xe3a6a6,0xf3c4bb];
 function bough(p,a,b,thickness,color){
  const d=new T.Vector3(...b).sub(new T.Vector3(...a));
  const twig=cyl(p,(a[0]+b[0])*.5,(a[1]+b[1])*.5,(a[2]+b[2])*.5,thickness*.48,thickness,d.length(),color,7);
  twig.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());
 }
+function pine(p,x,y,z,h,c){
+ return paintedTree(p,x,y,z,h,Math.round(x*19+z*13),{form:"pine",color:c});
+}
 function cherry(p,x,y,z,h,seed){
- const g=group(p,x,y,z);g.rotation.y=random(seed,33)*Math.PI*2;g.scale.setScalar(h);
- const bark=0x774956;
- bough(g,[0,0,0],[.05,.63,0],.073,bark);
- for(let j=0;j<4;j++){
-  const a=j*Math.PI/2+random(j,seed)*.7,r=.25+random(j,seed+9)*.08;
-  const bx=Math.cos(a)*r,bz=Math.sin(a)*r,by=.73+random(j,seed+4)*.16;
-  bough(g,[.03,.38+random(j,seed+1)*.16,0],[bx,by,bz],.043,bark);
-  const bloom=sphere(g,bx,by,bz,.23+random(j,seed+15)*.07,cherryColors[j]);
-  bloom.scale.set(1.22,.70,1.05);
-  const top=sphere(g,bx*.82,by+.17,bz*.76,.19,cherryColors[(j+2)%4]);
-  top.scale.set(1.24,.77,1.05);
- }
- for(let j=0;j<5;j++){
-  const a=j*2.4,r=.25+random(j,seed+12)*.39;
-  const petal=sphere(g,Math.cos(a)*r,.027,Math.sin(a)*r,.045,cherryColors[j%4]);petal.scale.set(1,.15,.71);
- }
- return g;
+ return paintedTree(p,x,y,z,h,seed,{form:"blossom"});
 }
 function broadleaf(p,x,y,z,h,c,variant=0){
- const g=group(p,x,y,z);g.scale.setScalar(h);
- cyl(g,0,.31,0,.047,.085,.63,0x78684d,8);
- const widths=variant?[.18,.20,.22]:[.26,.30,.32];
- for(let i=0;i<3;i++){
-  const a=i*2.4,spread=variant?.085:.16, up=variant?.64+i*.16:.68+i*.10;
-  const crown=sphere(g,Math.cos(a)*spread,up,Math.sin(a)*spread,widths[i],i===1?0x81965b:c);
-  crown.scale.set(1,variant?1.45:.80,1);
- }
- return g;
+ return paintedTree(p,x,y,z,h,Math.round(x*13+z*9),{form:variant?"slender":"broadleaf",color:c});
 }
 function roof(p,x,y,z,w,h,d,c){const g=new T.CylinderGeometry(w/Math.sqrt(2),w/Math.sqrt(2),d,3);const m=mesh(p,g,c,x,y,z);m.rotation.z=Math.PI/2;m.rotation.y=Math.PI/2;m.scale.z=h/w*2;return m}
 const cardMat=new Map();
@@ -140,26 +108,34 @@ function printCard(color){
  if(!cardMat.has(color))cardMat.set(color,new T.MeshBasicMaterial({color,side:T.DoubleSide}));
  return cardMat.get(color);
 }
-function paintedTree(p,x,y,z,h,seed){
- const g=group(p,x,y,z);
- g.userData.facet="painted-foliage";
- const bark=0x493c4a;
- bough(g,[0,0,0],[.09*h,.68*h,0],.078*h,bark);
- const palette=[0x343a46,0x47434c,0x585050,0x766255];
+// All species share the same planar painted leaf shapes. Form and color
+// change across species, but there are no solid spherical or cone canopies.
+function paintedTree(p,x,y,z,h,seed,{form="broadleaf",color=0x56766c}={}){
+ const g=group(p,x,y,z);g.userData.facet="painted-foliage";g.userData.treeForm=form;
+ const blossom=form==="blossom",pine=form==="pine",slender=form==="slender";
+ const bark=blossom?0x785664:0x534a52, green=new T.Color(color);
+ const shade=hex=>green.clone().lerp(new T.Color(hex),.33).getHex();
+ const palette=blossom?cherryColors:[shade(0x323744),green.getHex(),shade(0x92a884),shade(0xbbb998)];
  const shades=palette.map(()=>({p:[],i:[]}));
+ bough(g,[0,0,0],[.075*h,.69*h,0],.061*h,bark);
+ // Tiered pine branches remain recognizable at distance. Broadleaf and
+ // flowering crowns are looser clusters using the identical inked cards.
  for(let cl=0;cl<5;cl++){
-  const a=cl*2.4+random(cl,seed),r=h*(.12+.23*random(cl+1,seed));
-  const cx=Math.cos(a)*r,cz=Math.sin(a)*r,cy=h*(.64+.21*random(cl+2,seed));
-  bough(g,[.04*h,.37*h,0],[cx,cy,cz],h*.038,bark);
-  for(let j=0;j<12;j++){
-   const ang=j*2.399+cl*.8, yaw=ang+random(j,seed),lift=random(j+1,cl+seed);
-   const dx=Math.cos(ang)*h*(.11+.15*random(j+13,cl+seed)),dz=Math.sin(ang)*h*.19;
-   const y=cy+h*(lift-.45)*.44;
-   const size=h*(.10+.07*random(j+21,cl+seed));
-   const bx=Math.cos(yaw),bz=Math.sin(yaw), bend=(random(j+33,seed)-.5)*.7;
-   const dest=shades[Math.min(3,Math.floor(lift*4))],k=dest.p.length/3;
+  const a=cl*2.4+random(cl,seed), level=cl/4;
+  const r=h*(pine?.34-.23*level:slender?.13+.05*random(cl+1,seed):.17+.18*random(cl+1,seed));
+  const cx=Math.cos(a)*r,cz=Math.sin(a)*r,cy=h*(pine?.48+level*.50:.65+.23*random(cl+2,seed));
+  bough(g,[.05*h,cy*.62,0],[cx,cy,cz],h*.031,bark);
+  const leaves=h>2.45?9:12;
+  for(let j=0;j<leaves;j++){
+   const ang=j*2.399+cl*.80, yaw=ang+random(j,seed),lift=random(j+1,cl+seed);
+   const dx=Math.cos(ang)*h*(pine?.12+.13*(1-level):slender?.09:.115+.11*random(j+13,cl+seed));
+   const dz=Math.sin(ang)*h*(slender?.105:.16);
+   const y=cy+h*(lift-.45)*(pine?.24:.37);
+   const size=h*((blossom?.128:.109)+.069*random(j+21,cl+seed))*(pine?1.08-.27*level:1);
+   const bx=Math.cos(yaw),bz=Math.sin(yaw), bend=(random(j+33,seed)-.5)*.56;
+   const dest=shades[(j+cl)%4],k=dest.p.length/3;
    for(const [u,v] of [[-.94,0],[-.64,.43],[.01,.62],[.70,.38],[1.06,.025],[.64,-.28],[.05,-.49],[-.54,-.31]]){
-    const yy=y+size*(v+bend*u),xx=size*u;
+    const yy=y+size*(v*(pine?.64:slender?1.17:1)+bend*u),xx=size*u;
     dest.p.push(cx+dx+bx*xx,yy,cz+dz+bz*xx);
    }
    for(let k2=1;k2<7;k2++)dest.i.push(k,k+k2,k+k2+1);
@@ -169,7 +145,7 @@ function paintedTree(p,x,y,z,h,seed){
   const {p,i}=shades[k],geo=new T.BufferGeometry();
   if(!p.length)continue;
   geo.setAttribute("position",new T.Float32BufferAttribute(p,3));geo.setIndex(i);geo.computeVertexNormals();
-  const o=new T.Mesh(geo,printCard(palette[k]));g.add(o);
+  const o=new T.Mesh(geo,printCard(palette[k]));o.userData.paintedCanopy=true;g.add(o);
  }
  return g;
 }
@@ -538,19 +514,6 @@ function torii(p,x,y,z,scale=1){
  inkBox(g,0,1.714,.077,.198,.244,.067,plaster);
  return g;
 }
-function harborTerrace(p,wide,seed){
- const g=group(p,0,0,0);g.userData.facet="harbor-terrace";
- shoreSteps(g,0,0,0,wide,4.69,1.74,seed,11,false,true);
- inkBox(g,0,0,-.91,wide,.22,1.52,0x9f9385);
- for(const x of [-wide*.37,wide*.37]){
-  inkBox(g,x,.101,-.42,.12,.23,1.04,0x726555);
-  cyl(g,x,.28,-.82,.064,.078,.56,sumi,8);
-  paperLantern(g,x,.53,-.82,.145);
- }
- for(let j=0;j<8;j++)box(g,(j-3.5)*wide/8,.135,-.42,wide/8-.025,.029,.53,0xc8b397);
- if(seed%4===0)torii(g,0,.13,-1.0,.85);
- return g;
-}
 function landmark(p,i){
  if(i===0){
   const g=casinoHall(p);
@@ -657,14 +620,23 @@ function shorePoint(a,offset){
  const broken=.54*Math.sin(a*11)+.23*Math.sin(a*17);
  return [sc*(bankX+offset+broken),coastMidZ+ss*(bankZ+offset+broken)];
 }
+// A soft, unbroken shoreline rise instead of repeating stone terraces.
+const shorelineProfile=[[-1.6,-.72],[-.12,.03],[.45,.27],[1.34,.53],[2.70,.94],[4.1,1.48],[6.88,2.40],[10.63,3.50],[14.77,4.24],[22.19,4.48],[42,4.70]];
+function bankRelief(a,offset){return (.57*Math.sin(a*8.1)+.28*Math.cos(a*13.0))*Math.min(1,Math.max(0,offset/10));}
+function bankHeight(a,offset){
+ const n=shorelineProfile.findIndex(([r])=>r>=offset);
+ if(n<1)return(n===0?shorelineProfile[0][1]:shorelineProfile.at(-1)[1])+bankRelief(a,offset);
+ const [x,y]=shorelineProfile[n-1],[u,v]=shorelineProfile[n];
+ return y+(v-y)*(offset-x)/(u-x)+bankRelief(a,offset);
+}
 function bankStrip(p,n,step){
- const phases=[[-1.6,-.72],[-.16,.43],[.22,.57],[2.67,.59],[2.93,.78],[3.03,1.69],[3.24,1.86],[6.27,1.89],[6.52,2.08],[6.57,2.96],[6.79,3.11],[11.15,3.13],[11.44,3.32],[11.51,4.39],[11.74,4.56],[42,4.70]];
- const colors=[0x485c53,0x485c53,0x677768,0x677768,0x536254,0x445746,0x586b53,0x586b53,0x485c46,0x405445,0x53664e,0x53664e,0x475c4e,0x3c5143,0x536854,0x536854];
+ const phases=shorelineProfile;
+ const colors=[0x5c6965,0x777571,0x92877a,0x8d8d75,0x7b896b,0x6a7c66,0x62765d,0x577058,0x50694f,0x546951,0x536854];
  const positions=[],indices=[],shade=[],tint=new T.Color();
  for(let r=0;r<phases.length;r++)for(let k=0;k<n;k++){
   const a=k*step,[offset,y]=phases[r], [x,z]=shorePoint(a,offset);
   tint.setHex(colors[r]).multiplyScalar(.96+.05*Math.sin(a*9+r*.14)+.035*Math.cos(a*21));
-  positions.push(x,y,z);shade.push(tint.r,tint.g,tint.b);
+  positions.push(x,y+bankRelief(a,offset),z);shade.push(tint.r,tint.g,tint.b);
   if(r===phases.length-1)continue;
   const j=r*n+k,kNext=r*n+(k+1)%n;
   indices.push(j,kNext,kNext+n,j,kNext+n,j+n);
@@ -708,8 +680,8 @@ export function distantShore(p){
   const a=i*step+(random(i,3)-.5)*step*.7;
   for(let k=0;k<2;k++){
    const deep=k===1,offset=(deep?12:3.5)+random(i,k+4)*(deep?11:2.4);
-   const [x,z]=shorePoint(a+(deep?.006:0),offset);
-   const y=deep?4.3:1.9;
+   const angle=a+(deep?.006:0),[x,z]=shorePoint(angle,offset);
+   const y=bankHeight(angle,offset)-.035;
    const h=(deep?2.4:1.7)+random(i,k+10)*(deep?3.6:2.75);
    if(!deep&&(i%13===0||i%13===1)&&i%3===1){const o=machiya(p,x,z,1.55,1.28,1.32,0xb49b8b,3);o.position.y=y;continue}
    const col=[0x3e6150,0x50654e,0x3b574e,0x617458,0x526951][i%5];
@@ -717,21 +689,17 @@ export function distantShore(p){
    else if(i%5===1||i%5===3)broadleaf(p,x,y,z,h,col,Number(i%5===3));
    else if(i%3===0)paintedTree(p,x,y,z,h,i);
    else pine(p,x,y,z,h,col);
-   if(!deep&&i%2===0){const [bx,bz]=shorePoint(a,1.25+random(i,6)*.8);const stone=sphere(p,bx,.59,bz,.22+random(i,11)*.6,0x5e6681);stone.scale.set(1.35,.48,.92)}
+   if(!deep&&i%2===0){const r=.9+random(i,6)*1.12, [bx,bz]=shorePoint(a,r);const stone=sphere(p,bx,bankHeight(a,r),bz,.24+random(i,11)*.65,0x696978);stone.scale.set(1.35,.53,.92)}
   }
  }
- // Recurring embankment staircases and the continuous, painted skyline.
- for(const side of [-1,1])for(let j=0;j<9;j++){
-  const z=37-j*10.1,xx=side*(52.65+1.25*Math.cos(j*.64));
-  const segment=group(p,xx,1.74,z);segment.rotation.y=-side*Math.PI*.5;
-  harborTerrace(segment,9.15,j+5);
-  const width=3.20+(j%3)*.67, depth=2.65+j%2*.35;
-  const skyline=group(segment,0,0,-2.37);
-  machiya(skyline,-1.85,-.33,width,depth,1.6+(j%4)*.37,sandstone[(j+2)%5],j%4);
-  if(j%3===0||j%3===1){
-   pagoda(skyline,2.16,0,-.42,1.85,3.49+j%4*.30,beni,j%2===0?3:2);
-  }
-  if(j%3===2)mooredBoat(segment,3.0,-1.69,1.3,.66);
+ // A few roofs behind the tree line retain the Japanese silhouette
+ // without rebuilding a continuous paved waterfront edge.
+ for(const side of [-1,1])for(let j=0;j<5;j++){
+  const a=(j-2)*.34+(side===1?0:Math.PI),[x,z]=shorePoint(a,9.30);
+  const inland=group(p,x,bankHeight(a,9.30),z);inland.rotation.y=-side*Math.PI*.5;
+  const width=3.10+(j%3)*.56,depth=2.56+j%2*.31;
+  machiya(inland,-1.65,0,width,depth,1.59+(j%3)*.32,sandstone[(j+2)%5],3);
+  if(j%2===0)pagoda(inland,1.90,-.05,-.69,1.69,2.94+j%3*.36,beni,2);
  }
  // Boats tucked into the island apron, away from the approach lane.
  mooredBoat(p,-5.38,35.15,-1.28,.68);

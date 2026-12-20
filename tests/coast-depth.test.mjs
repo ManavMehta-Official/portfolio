@@ -43,8 +43,8 @@ test('all shores stop the boat and routes remain inside the new lagoon',()=>{
  }
  const scene=new Scene();distantShore(scene);let meshes=0;scene.traverse(o=>{if(o.isMesh)meshes++});
  assert.ok(meshes>250);
- let walks=0;scene.traverse(o=>{if(o.userData.facet==='harbor-terrace')walks++;});assert.equal(walks,18);
- batchStatic(scene);assert.ok(scene.children.some(o=>o.isLineSegments));let colored=0;scene.traverse(o=>{if(o.isMesh&&o.material.vertexColors){assert.ok(o.geometry.getAttribute("color"));colored++}});
+ scene.traverse(o=>assert.ok(!['harbor-terrace','stone-stair'].includes(o.userData.facet)));
+ batchStatic(scene);let colored=0;scene.traverse(o=>{if(o.isMesh&&o.material.vertexColors){assert.ok(o.geometry.getAttribute("color"));colored++}});
  assert.equal(colored,2);
 });
 
@@ -76,4 +76,24 @@ test('river islands have modeled stairs and distinct landmark silhouettes withou
  assert.ok(facets[3].includes('printed-noren'));
  assert.ok(facets[6].includes('lighthouse'));
  assert.ok(facets.flat().includes('painted-foliage'));
+});
+
+test('island groves and coastal trees share the same planar painted canopy',()=>{
+ const world=new Scene(), forms=new Set();
+ for(let i=0;i<points.length;i++)island(world,i);
+ distantShore(world);
+ let count=0;
+ world.traverse(o=>{
+  if(o.userData.facet!=="painted-foliage")return;
+  count++;
+  forms.add(o.userData.treeForm);
+  const canopy=o.children.filter(c=>c.userData.paintedCanopy);
+  assert.equal(canopy.length,4);
+  canopy.forEach(leaf=>{
+   assert.equal(leaf.geometry.type,"BufferGeometry");
+   assert.ok(leaf.material.isMeshBasicMaterial);
+  });
+ });
+ for(const key of ["pine","blossom","broadleaf","slender"])assert.ok(forms.has(key));
+ assert.ok(count>250);
 });
