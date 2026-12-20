@@ -773,9 +773,9 @@ function riverHull(p,main=false){
  const n=40, shell=[[],[],[],[],[],[]], floor=.09;
  for(let j=0;j<n;j++){
   const a=j/n*Math.PI*2, sn=Math.sin(a),cs=Math.cos(a);
-  const taper=.82-.13*cs+.08*Math.sin(2*a)**2;
+  const taper=main?.825-.18*cs+.067*Math.sin(2*a)**2:.82-.13*cs+.08*Math.sin(2*a)**2;
   const x=sn*taper,z=cs*(cs>0?1.80:1.47);
-  const sheer=.43+.19*Math.max(0,cs)**4+.047*Math.max(0,-cs)**2;
+  const sheer=main?.423+.27*Math.max(0,cs)**6+.078*Math.max(0,-cs)**4:.43+.19*Math.max(0,cs)**4+.047*Math.max(0,-cs)**2;
   shell[0].push(new T.Vector3(x*.62,floor-.13,z*.84));
   shell[1].push(new T.Vector3(x*.90,sheer-.17,z*.98));
   shell[2].push(new T.Vector3(x,sheer,z));
@@ -783,7 +783,7 @@ function riverHull(p,main=false){
   shell[4].push(new T.Vector3(x*.60,floor+.14,z*.79));
   shell[5].push(new T.Vector3(x*.55,floor+.10,z*.75));
  }
- const paint=main?[0x2f435d,0xe8d3a8,0x395270,0x6a514a,0xac7452]:[0x583e47,0x73484a,0xbe8a66,0x634344,0x805a4d];
+ const paint=main?[0x765b4d,0x9b734e,0xd1a06d,0x8a6c58,0xb27f55]:[0x583e47,0x73484a,0xbe8a66,0x634344,0x805a4d];
  for(let ring=0;ring<5;ring++){
   const pos=[],idx=[];
   for(let i=0;i<n;i++){
@@ -818,87 +818,105 @@ function mooredBoat(p,x,z,heading,scale=1){
  bough(b,[0,.41,.75],[.83,.35,-.72],.025,0xe3a56f);
  return b;
 }
-function launchDeck(b){
- // One curved bow cap with an inlaid accent and a wrap-around glass screen.
- const s=new T.Shape().moveTo(-.61,.56).quadraticCurveTo(-.60,1.23,0,1.72)
-  .quadraticCurveTo(.60,1.23,.61,.56).quadraticCurveTo(0,.71,-.61,.56);
- const cap=new T.ExtrudeGeometry(s,{depth:.067,bevelEnabled:true,bevelSegments:3,bevelThickness:.018,bevelSize:.030,curveSegments:20});
- cap.rotateX(-Math.PI*.5);cap.rotateY(Math.PI);
- useSoft(mesh(b,cap,0xe8d9c0,0,.50,0),0xe8d9c0);
- for(const side of [-1,1]){
-  const curve=[[-.003,.641,1.62],[.205,.579,1.40],[.344,.558,1.13],[.423,.563,.89]];
-  for(let i=0;i+1<curve.length;i++){
-   const a=curve[i].map((v,k)=>k===0?v*side:v),c=curve[i+1].map((v,k)=>k===0?v*side:v);
-   bough(b,a,c,.018,0xc37860);
-  }
- }
- const verts=[],ind=[],glassPts=[];
- for(let j=0;j<=18;j++){
-  const x=-.50+j/18,edge=Math.abs(x*2),z=.681-.30*edge**2,h=.29-.106*edge;
-  glassPts.push([x,.61+h,z-.105]);
-  verts.push(x,.594,z, x,.61+h,z-.105);
-  if(j<18){const a=j*2;ind.push(a,a+1,a+2,a+2,a+1,a+3);}
- }
- const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(verts,3));g.setIndex(ind);g.computeVertexNormals();
- const glass=new T.Mesh(g,new T.MeshBasicMaterial({color:0xb4cdcc,transparent:true,opacity:.44,side:T.DoubleSide,depthWrite:false}));b.add(glass);
- for(let j=0;j<glassPts.length-1;j++)bough(b,glassPts[j],glassPts[j+1],.014,0x435c65);
- for(const side of [-1,1])bough(b,[side*.50,.602,.40],[side*.50,.795,.275],.022,0x476069);
- rounded(b,0,.595,.38,.58,.125,.22,0x324754,.038);
- for(let j=-1;j<=1;j++)luminous(rounded(b,j*.11,.650,.356,.081,.009,.048,0xaed7d5,.003),j===1?0xf6b482:0x91cfd0);
- const wheel=mesh(b,new T.TorusGeometry(.112,.016,9,28),0x253a45,0,.654,.253);wheel.rotation.x=-.27;
+function strawKasa(p){
+ const g=group(p,0,.797,-.045);g.userData.facet="woven-kasa";
+ const profile=[[.036,.154],[.108,.118],[.188,.067],[.26,.015],[.288,-.012],[.267,-.021]];
+ const top=new T.LatheGeometry(profile.map(([r,h])=>new T.Vector2(r,h)),44);
+ useSoft(mesh(g,top,0xc5a771,0,0,0),0xc5a771);
+ const wicker=useSoft(mesh(g,new T.TorusGeometry(.278,.013,8,44),0x745640,0,-.011,0),0x745640);
+ wicker.rotation.x=Math.PI/2;
  for(let j=0;j<3;j++){
-  const a=j*2*Math.PI/3;
-  const spoke=box(b,Math.cos(a)*.049,.654+Math.sin(a)*.049,.25,.103,.014,.017,0xacaba3);spoke.rotation.z=a;
+  const r=.102+.063*j, y=.120-.048*j;
+  const stitch=mesh(g,new T.TorusGeometry(r,.0027,5,36),j===1?0xdfc697:0x947354,0,y,0);
+  stitch.rotation.x=Math.PI/2;
  }
- rounded(b,0,.49,-.83,1.10,.15,.31,0xdac8ad,.057);
- const bench=rounded(b,0,.61,-1.025,1.07,.235,.116,0xf3e4c8,.049);bench.rotation.x=-.14;
- for(let j=-1;j<=1;j++)rounded(b,j*.26,.566,-.82,.021,.013,.242,0xb9a68f,.006);
- const seat=rounded(b,0,.431,-.35,.48,.13,.31,0xd9cdb8,.048);
- rounded(b,0,.535,-.55,.49,.28,.100,0xe7d8ba,.055).rotation.x=-.13;
- return seat;
+ for(let j=0;j<19;j++){
+  const a=j*Math.PI*2/19,x=Math.cos(a),z=Math.sin(a);
+  bough(g,[x*.090,.129,z*.090],[x*.265,.014,z*.265],.0025,j%2?0x8c6a4c:0xe2c993);
+ }
+ for(const x of [-.118,.118])bough(g,[x,-.014,-.014],[x*.81,-.202,.038],.006,0x8e7a61);
+ return g;
 }
-function modernPilot(b){
- const person=group(b,0,.44,-.30);person.userData.facet="illustrated-pilot";
- const skin=0xc78e6d,jacket=0xd4c9ac,navy=0x4b5b73;
- const torso=rounded(person,0,.314,-.064,.383,.40,.243,jacket,.105);torso.rotation.x=.12;
- const collar=rounded(person,0,.502,-.042,.235,.071,.209,0xb4735c,.027);
- rounded(person,0,.159,-.168,.306,.04,.022,0x8e9188,.010);
- const seam=rounded(person,0,.307,-.185,.018,.235,.019,0xb4ae9a,.008);seam.rotation.x=.10;
- waveEmblem(person,.091,.267,-.193,.063,0x87928e);
+function boatkeeper(b){
+ const p=group(b,0,.40,-.31);p.userData.facet="boatkeeper";
+ const indigo=0x455d72, seam=0xc6cab7, skin=0xc69472, charcoal=0x393b4e;
+ // Kneeling position, separate folds and wrapping rather than a modern seat.
  for(const side of [-1,1]){
-  const leg=rounded(person,side*.109,.059,.175,.165,.141,.394,navy,.048);leg.rotation.y=side*.10;
-  rounded(person,side*.123,-.008,.385,.138,.111,.227,0x514854,.041);
-  const arm=rounded(person,side*.202,.315,.063,.137,.149,.327,jacket,.053);arm.rotation.y=-side*.37;arm.rotation.x=.22;
-  const cuff=rounded(person,side*.153,.282,.226,.114,.103,.075,0x9c7162,.028);cuff.rotation.y=-side*.33;
-  const hand=sphere(person,side*.125,.281,.264,.065,skin);hand.scale.set(.82,.65,1.21);
+  const leg=rounded(p,side*.103,.064,.16,.158,.151,.375,charcoal,.057);
+  leg.rotation.y=side*.14;
+  rounded(p,side*.115,.019,-.175,.107,.072,.165,0x8f8374,.024);
  }
- cyl(person,0,.533,-.036,.076,.080,.12,skin,14);
- const face=sphere(person,0,.663,-.044,.133,skin);face.scale.set(.90,1.12,.98);
- const hair=sphere(person,0,.717,-.094,.125,0x3a3443);hair.scale.set(1.02,.80,.75);
+ const coat=rounded(p,0,.324,-.060,.365,.416,.256,indigo,.087);coat.rotation.x=.13;coat.rotation.y=-.11;
+ rounded(p,0,.145,-.17,.333,.055,.044,0xd3b38b,.013).rotation.z=-.08;
+ rounded(p,0,.504,-.048,.207,.064,.210,0xe0cc9f,.025);
+ // Running stitches down the back and a small painted wave emblem on the hem.
+ for(let j=0;j<7;j++)box(p,-.072+((j%2)*.035),.236+j*.032,-.198+.002*j,.017,.009,.010,seam).rotation.z=-.24;
+ waveEmblem(p,.078,.190,-.204,.063,seam);
  for(const side of [-1,1]){
-  const ear=sphere(person,side*.117,.651,-.051,.033,skin);ear.scale.set(.49,1.22,.85);
-  const eye=rounded(person,side*.046,.682,.078,.026,.013,.016,0x3d3543,.005);eye.rotation.y=side*.21;
+  const sleeve=rounded(p,side*.191,.324,.083,.144,.156,.29,indigo,.047);
+  sleeve.rotation.y=-side*.46;sleeve.rotation.x=.16;
+  const cuff=rounded(p,side*.144,.283,.212,.101,.099,.061,0xcac0a3,.023);cuff.rotation.y=-side*.33;
+  bough(p,[side*.142,.272,.235],[side*.111,.246,.390],.050,skin);
+  const palm=sphere(p,side*.103,.247,.38,.046,skin);palm.scale.set(.87,.75,1.15);
  }
- const nose=sphere(person,0,.649,.080,.030,skin);nose.scale.set(.80,.93,1.07);
- const cap=sphere(person,0,.757,-.05,.143,navy);cap.scale.set(1.02,.60,1.05);
- const bill=rounded(person,0,.744,.070,.225,.026,.173,0x354859,.012);bill.rotation.x=.18;
- rounded(person,0,.740,-.183,.092,.027,.019,0xe3b292,.008);
- return person;
+ cyl(p,0,.559,-.038,.072,.080,.13,skin,14);
+ const face=sphere(p,0,.661,-.046,.130,skin);face.scale.set(.92,1.17,1.);
+ const hair=sphere(p,0,.712,-.103,.117,0x3b3542);hair.scale.set(1.10,.82,.77);
+ for(const side of [-1,1]){
+  const ear=sphere(p,side*.119,.649,-.048,.033,skin);ear.scale.set(.49,1.16,.87);
+  rounded(p,side*.043,.676,.075,.022,.010,.014,0x3c3441,.005).rotation.y=side*.18;
+ }
+ const nose=sphere(p,0,.643,.082,.025,skin);nose.scale.set(.77,.87,1.12);
+ strawKasa(p);
+ return p;
+}
+function scullingOar(parent){
+ const g=group(parent,-.57,.515,-1.11);g.userData.facet="ro-sculling-oar";
+ bough(g,[.49,.207,.92],[-.139,-.112,-.357],.031,0xb68a5c);
+ bough(g,[-.139,-.112,-.357],[-.37,-.382,-1.0],.033,0x96724f);
+ const blade=rounded(g,-.335,-.321,-.925,.172,.056,.490,0x93694b,.022);
+ blade.rotation.x=-.35;blade.rotation.y=.28;
+ const grip=rounded(g,.466,.201,.851,.072,.066,.136,0x654b42,.017);grip.rotation.y=.41;
+ for(let j=0;j<3;j++)cyl(g,0,-.018+j*.018,0,.041,.041,.011,0xd7b98e,10);
+ batchStatic(g);
+ return g;
+}
+export function moveScullingOar(vessel,time,speed,dt,reduced){
+ const rig=vessel.userData.scull;if(!rig||reduced)return;
+ const drive=Math.min(1,Math.abs(speed)/8);
+ const targetYaw=.09*drive*Math.sin(time*(2.0+drive*1.25));
+ const targetRoll=.077*drive*Math.cos(time*(2.0+drive*1.25));
+ rig.rotation.y=T.MathUtils.damp(rig.rotation.y,targetYaw,10,dt);
+ rig.rotation.x=T.MathUtils.damp(rig.rotation.x,targetRoll,10,dt);
 }
 export function boat(scene){
- const b=group(scene);b.userData.facet="river-launch";
- riverHull(b,true);launchDeck(b);modernPilot(b);
- // Low-profile outboard cowling, navigation lights, and flush chrome trim.
- rounded(b,0,.455,-1.437,.405,.272,.294,0x34495a,.067);
- rounded(b,0,.571,-1.451,.378,.046,.254,0x52677a,.021);
- rounded(b,0,.49,-1.578,.22,.018,.018,0xc47f64,.006);
- rounded(b,0,.215,-1.493,.121,.33,.15,0x3c4657,.027);
- for(const side of [-1,1]){
-  rounded(b,side*.638,.467,-.322,.079,.054,.119,0xa5a7a0,.023);
-  const c=side>0?0x75c7ba:0xec7e75;
-  luminous(rounded(b,side*.51,.495,.736,.075,.041,.084,c,.019),c);
+ const b=group(scene);b.userData.facet="wasen-skiff";
+ riverHull(b,true);
+ // Narrow bare wood benches and warm cedar rail with no glass or motor.
+ for(const z of [-.79,-.34,.50]){
+  rounded(b,0,z>0?.41:.395,z,z>.4?.93:1.10,.055,.154,0xb78c5e,.020);
+  box(b,0,.426,z+.038,z>.4?.83:1.01,.015,.018,0xd6ab75);
  }
- batchStatic(b);return b;
+ rounded(b,0,.553,1.22,.344,.074,.39,0xb78d60,.024).rotation.x=-.22;
+ rounded(b,0,.662,1.618,.148,.094,.22,0x886447,.030).rotation.x=-.22;
+ const lash=mesh(b,new T.TorusGeometry(.082,.013,8,24),0xd9ba8a,0,.737,1.495);
+ lash.rotation.x=-Math.PI/2;
+ for(const side of [-1,1]){
+  for(let j=0;j<6;j++){
+   const z=-.91+j*.352;const x=(.735-.22*(z/1.45)**2)*side;
+   const nail=box(b,x,.384,z,.045,.023,.032,0x554547);nail.rotation.y=side*.10;
+  }
+  rounded(b,side*.52,.469,-1.12,.118,.062,.34,0x8c6547,.019);
+ }
+ const support=rounded(b,-.56,.489,-1.107,.163,.145,.181,0x795840,.036);
+ cyl(b,-.57,.541,-1.11,.045,.049,.10,0x614d41,8);
+ // Paper lantern on the opposite gunwale, not at the bow like a motor light.
+ const staff=cyl(b,.59,.65,-.92,.020,.029,.42,0x775b48,8);
+ paperLantern(b,.59,.857,-.923,.072);
+ boatkeeper(b);
+ batchStatic(b);
+ b.userData.scull=scullingOar(b);
+ return b;
 }
 export function interior(i){
  const s=new T.Scene();s.background=new T.Color(0x483642);illum(s,true);

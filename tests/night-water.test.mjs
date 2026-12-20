@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Scene,SpotLight} from 'three';
-import {bankAngle,island,lighthouseAngle,lighthouseLamp,waterWake,boat} from '../scenery.js';
+import {bankAngle,moveScullingOar,island,lighthouseAngle,lighthouseLamp,waterWake,boat} from '../scenery.js';
 
 test('the lighthouse light starts at the island center and revolves',()=>{
  const scene=new Scene(),home=island(scene,6),beacon=lighthouseLamp(home);
@@ -34,4 +34,19 @@ test('the wake persists along a traveled curve, then clears on a jump or timeout
  trail.update(2,{x:950,z:951},0,9,true);assert.ok(g.drawRange.count>0);
  trail.update(6,{x:950,z:951},0,0,true);assert.equal(g.drawRange.count,0);
  trail.update(6.2,{x:950,z:951},0,0,false);assert.equal(trail.mesh.visible,false);
+});
+
+test('cedar skiff keeps a separate animated oar and a woven-hat boatkeeper',()=>{
+ const scene=new Scene(),v=boat(scene),facets=new Set();
+ v.traverse(o=>facets.add(o.userData.facet));
+ assert.ok(facets.has('wasen-skiff')&&facets.has('ro-sculling-oar')&&facets.has('woven-kasa'));
+ const oar=v.userData.scull,steady=oar.rotation.clone();
+ moveScullingOar(v,2,12,1/20,true);
+ assert.deepEqual(oar.rotation.toArray(),steady.toArray());
+ moveScullingOar(v,2,12,1/20,false);
+ assert.notEqual(oar.rotation.y,steady.y);
+ const pos=v.position.clone();
+ for(let j=0;j<30;j++)moveScullingOar(v,2+j/60,0,1/60,false);
+ assert.ok(Math.abs(oar.rotation.y)<.003);
+ assert.deepEqual(v.position.toArray(),pos.toArray());
 });
