@@ -1,1 +1,21 @@
-# portfolio
+# The Coast — Manav Mehta’s portfolio
+
+A real-time WebGL portfolio inspired by the interaction pattern of Ming Shen Du’s island portfolio. The original scene geometry, scenery, water shader, boat, illustrations, and content here belong to this adaptation; it does not embed or reuse the reference site’s code, graphics, sound, or copy.
+
+## Run and deploy
+
+```sh
+npm ci
+npm run build
+npm run preview
+```
+
+This is a dependency-light static site: Three.js, native ES modules and a Node build script. No backend, API keys, accounts, or tracking. Deploy the generated `dist/` directory. For Vercel use the Other framework preset, `npm run build`, and output directory `dist`. The `dist` folder bundled in the source ZIP can also be hosted as-is. The separate single-file HTML preview inlines the same site for offline viewing.
+
+- **Sail immediately:** WASD or arrows to steer, Space to boost, drag the water or use touch controls.
+- **Chart:** tap a named island, then the boat navigates to its dock. Steer at any point to take over.
+- **Go ashore:** approach a dock manually and use Go ashore. Open the project card or step into its 3D room. Use the exhibit buttons for an accessible route to the same work.
+- **Guided tour:** visit the first island, then use Next or Previous from a landing. The project index is usable without JavaScript or WebGL.
+- **Buoy run:** optional play mode. Sound starts off and uses local synthesized ambience when enabled. Reduced motion skips autopilot travel and disables animated water ripples and wake.
+
+Project descriptions are based on Manav’s public GitHub, LinkedIn, and Dribbble materials. The built-in design previews are Manav’s public Dribbble work. Chess links use the handle he supplied; there are no live rating claims. GitHub/LinkedIn/Dribbble links are real external destinations, not required to explore the map.
