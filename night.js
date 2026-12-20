@@ -1,7 +1,7 @@
 import * as T from "three";
 // Azimuth and direction Y in the sky shader's angular chart. Both shaders
 // use the same positions so the light path remains under the visible disk.
-const moonAz=.25,moonY=.194,sunAz=.25,sunY=.205;
+const moonAz=.03,moonY=.252,sunAz=.25,sunY=.205;
 const moonUV=`vec2(${moonAz},${moonY})`,sunUV=`vec2(${sunAz},${sunY})`;
 // Original night-sky illustration in view direction: stays distant while sailing.
 export function nightSky(scene){
@@ -62,23 +62,16 @@ export function nightSky(scene){
   vec2 uv=vec2(atan(d.x,-d.z),d.y);
   float h=clamp(d.y*2.5,0.,1.);
   float wash=h+.019*sin(uv.x*6.1+h*6.5)+.009*cos(uv.x*17.2-h*12.);
-  vec3 base=mix(vec3(.36,.309,.47),vec3(.060,.09,.21),clamp(wash,0.,1.));
+  vec3 base=mix(vec3(.31,.365,.345),vec3(.105,.139,.151),clamp(wash,0.,1.));
   float band=floor(h*7.)/7.;
-  base=mix(base,vec3(.11,.154,.32),band*.45);
-  base+=vec3(.97,.87,.60)*star(uv*27.)*smoothstep(-.02,.22,d.y);
-  vec2 q=uv-vec2(.42,.47);
-  vec2 r=mat2(.95,.31,-.31,.95)*q;
-  float ball=disk(q,.296);
-  float ring=1.-smoothstep(.010,.014,abs(length(vec2(r.x,r.y*4.75))-.382));
-  float outer=1.-smoothstep(.006,.011,abs(length(vec2(r.x,r.y*4.75))-.442));
-  base=mix(base,vec3(.60,.50,.48),max(ring*.7,outer*.43)*(1.-ball));
-  float v=q.y+.091*q.x+.013*sin(q.x*26.)+.005*sin(q.x*69.+q.y*20.);
-  float b=floor((v+.3)*26.)/26.;
-  vec3 gas=mix(vec3(.33,.245,.49),vec3(.69,.36,.38),.53+.4*sin(b*42.)+.11*cos(b*95.));
-  gas+=vec3(.25,.145,.081)*smoothstep(.26,.29,length(q))*.6;
-  gas*=.65+.35*sqrt(max(0.,1.-length(q)/.296));
-  base=mix(base,gas,ball);
-  base=mix(base,vec3(.78,.66,.57),ring*.50*step(r.y,0.)*smoothstep(.13,.33,length(q)));
+  base=mix(base,vec3(.10,.132,.15),band*.39);
+  base+=vec3(.87,.79,.58)*star(uv*23.)*smoothstep(.07,.34,d.y)*.39;
+  // Two thin overprint strokes in the distant sky, like carved wind marks.
+  float sweep=sin(uv.x*3.5)*.037+sin(uv.x*6.1)*.017;
+  float thread1=1.-smoothstep(.0011,.0042,abs(uv.y-.29-sweep));
+  float thread2=1.-smoothstep(.0011,.0037,abs(uv.y-.305-sweep));
+  float lozenge=smoothstep(.17,.72,sin(uv.x*5.1+.4));
+  base=mix(base,vec3(.43,.275,.22),max(thread1,thread2*.52)*lozenge*.74);
   // Flat cel-painted silhouettes: clean puffs and a single shadow band.
   float drift=driftTime*.0038;
   vec4 clouds=vec4(0.);
@@ -88,19 +81,20 @@ export function nightSky(scene){
   clouds=max(clouds,cloud(uv,vec2(1.45+drift,.22),vec2(.28,.064),-1.));
   clouds=max(clouds,cloud(uv,vec2(2.28+drift,.147),vec2(.22,.048),1.));
   clouds=max(clouds,cloud(uv,vec2(-2.27+drift,.208),vec2(.26,.065),-1.));
-  base=brushCloud(base,clouds,vec3(.53,.49,.62),vec3(.36,.345,.51),vec3(.173,.148,.302),.94);
+  base=brushCloud(base,clouds,vec3(.81,.759,.63),vec3(.56,.533,.452),vec3(.17,.19,.172),.99);
   vec2 m=uv-${moonUV};
-  float moon=disk(m,.044);
-  vec3 luna=vec3(.99,.91,.69)-vec3(.13,.15,.17)*(disk(m+vec2(.012,-.008),.012)+.68*disk(m-vec2(.014,-.014),.008));
-  base+=vec3(.22,.20,.12)*exp(-length(m)*19.)*(1.-moon);
+  float moon=disk(m,.055)*(1.-disk(m-vec2(.023,.023),.052));
+  vec3 luna=vec3(.99,.932,.766);
+  base+=vec3(.14,.119,.064)*exp(-length(m)*12.);
   base=mix(base,luna,moon);
   // An original daylight sky with soft, broad cloud banks and a warm sun.
-  vec3 blue=mix(vec3(.69,.82,.89),vec3(.223,.532,.742),smoothstep(0.,.78,d.y));
-  blue=brushCloud(blue,clouds,vec3(.99,.965,.88),vec3(.75,.81,.83),vec3(.37,.44,.53),.98);
+  vec3 blue=mix(vec3(.87,.81,.667),vec3(.36,.61,.635),smoothstep(0.,.78,d.y));
+  blue=brushCloud(blue,clouds,vec3(.994,.933,.78),vec3(.76,.727,.62),vec3(.32,.36,.316),.98);
   vec2 sun=uv-${sunUV};
   blue=mix(blue,vec3(1.,.91,.66),.42*exp(-length(sun)*10.));
   blue=mix(blue,vec3(1.,.978,.815),disk(sun,.038));
-  gl_FragColor=vec4(mix(base,blue,daylight),1.);
+  float fiber=hash(floor(gl_FragCoord.xy))+hash(floor(gl_FragCoord.xy*.41))-.97;
+  gl_FragColor=vec4(mix(base,blue,daylight)+fiber*.040,1.);
  }`}));
  sky.renderOrder=-100;scene.add(sky);return sky;
 }
@@ -154,6 +148,27 @@ export const waterShader=`
   float strength=.54+.32*sin(.11*uv.x+.24*uv.y+t*.70)+.21*cos(.21*uv.x-.11*uv.y-t*.78);
   return vec2(stroke*(.08+.92*smoothstep(.21,.59,strength)),.5+.5*sin(a+.22*cos(b)));
  }
+ // Short, ivory breaker marks cut by hand into the color block. A
+ // second curl inside the lip leaves a pocket of Prussian blue.
+ float breakerPrint(vec2 q,float time){
+  vec2 p=vec2(q.x*.96+q.y*.26,q.y-q.x*.27);
+  vec2 id=floor(p/vec2(7.1,5.5));
+  float rand=hash(id+13.7);
+  vec2 local=fract(p/vec2(7.1,5.5))-.5;
+  local-=vec2((hash(id+2.8)-.5)*.28,(hash(id+6.1)-.5)*.20);
+  local.x*=rand>.56?-1.:1.;
+  float x=local.x+.024*sin(time*.67+rand*16.);
+  float y=local.y+.018*cos(time*.80+rand*21.);
+  float crest=(x-.060)*7.2;
+  float bend=.23*exp(-crest*crest)-.14*x;
+  float spine=y-bend;
+  float arc=smoothstep(-.29,-.18,x)*(1.-smoothstep(.14,.27,x));
+  float taper=.018+.021*smoothstep(-.18,.13,x);
+  float lip=arc*(1.-smoothstep(taper*.50,taper,abs(spine)));
+  float curl=1.-smoothstep(.010,.026,abs(length(vec2((x-.075)*1.13,(y-.184)*.93))-.072));
+  curl*=smoothstep(-.09,.025,x)*(1.-smoothstep(.198,.24,y));
+  return max(lip,curl*.67)*smoothstep(.57,.73,rand)*(.66+.34*sin(time*.52+rand*27.));
+ }
  vec3 skyRay(vec2 disk){
   float xz=sqrt(1.-disk.y*disk.y);
   return vec3(sin(disk.x)*xz,disk.y,-cos(disk.x)*xz);
@@ -193,10 +208,10 @@ export const waterShader=`
   float tone=clamp(.38+.31*broad+.21*crease+.10*p.y,0.,1.);
   vec2 current=nightCurrent(q,clock);
   float seaDepth=clamp(.48+.31*broad+.17*crease+.06*current.y,0.,1.);
-  vec3 night=mix(vec3(.035,.099,.170),vec3(.108,.281,.343),seaDepth);
-  night=mix(night,vec3(.164,.264,.369),fresnel*.43);
-  vec3 day=mix(vec3(.106,.395,.459),vec3(.331,.665,.644),tone);
-  day=mix(day,vec3(.55,.76,.81),fresnel*.48);
+  vec3 night=mix(vec3(.036,.078,.102),vec3(.133,.282,.291),seaDepth);
+  night=mix(night,vec3(.196,.285,.299),fresnel*.38);
+  vec3 day=mix(vec3(.147,.336,.373),vec3(.414,.611,.542),tone);
+  day=mix(day,vec3(.65,.756,.693),fresnel*.48);
   vec3 ocean=mix(night,day,daylight);
   float moonshine=diskReflection(eye,reflectiveNormal,skyRay(${moonUV}),rough);
   float sunshine=diskReflection(eye,reflectiveNormal,skyRay(${sunUV}),rough);
@@ -209,8 +224,13 @@ export const waterShader=`
   ocean+=mix(vec3(.067,.125,.146),vec3(.18,.235,.186),daylight)*shelf*.77;
   float nightLines=max(current.x*(1.-smoothstep(29.,84.,dist)),wash*shelf*.30);
   float dayLines=max(detail,wash*shelf*.72);
-  vec3 ink=mix(vec3(.89,.95,.99),vec3(1.),daylight);
-  ocean=mix(ocean,ink,mix(nightLines*.38,dayLines*.88,daylight));
+  vec3 ink=mix(vec3(.89,.862,.688),vec3(.988,.938,.777),daylight);
+  ocean=mix(ocean,ink,mix(nightLines*.30,dayLines*.56,daylight));
+  float marks=breakerPrint(q,clock*.67)*(1.-smoothstep(36.,78.,dist));
+  ocean=mix(ocean,vec3(.044,.095,.109),marks*.28);
+  ocean=mix(ocean,ink,marks*(.45+.17*daylight));
+  float fiber=hash(floor(gl_FragCoord.xy))+hash(floor(gl_FragCoord.xy*.37))-.97;
+  ocean+=fiber*.035;
   vec2 beam=q-beaconOrigin;float along=dot(beam,beaconDir);
   float cross=abs(beam.x*beaconDir.y-beam.y*beaconDir.x);
   float beamWash=smoothstep(3.,7.,along)*(1.-smoothstep(14.,26.,along))*(1.-smoothstep(.22,max(.8,along*.22),cross));
@@ -219,6 +239,6 @@ export const waterShader=`
   float grid=1.-smoothstep(0.,.043,min(abs(fract(q.x*.1+.5)-.5),abs(fract(q.y*.1+.5)-.5)));
   vec3 chart=mix(vec3(.105,.164,.297),vec3(.650,.790,.740),daylight)-grid*.035+detail*.10;
   vec3 col=mix(ocean,chart,mapMode);
-  col=mix(col,mix(vec3(.145,.230,.333),vec3(.68,.82,.87),daylight),smoothstep(94.,190.,dist)*(1.-mapMode)*.59);
+  col=mix(col,mix(vec3(.166,.235,.235),vec3(.70,.754,.65),daylight),smoothstep(94.,190.,dist)*(1.-mapMode)*.59);
   gl_FragColor=vec4(col,1.);
  }`;

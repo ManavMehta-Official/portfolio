@@ -4,17 +4,31 @@ const mat=new Map();
 // This runs in the existing Lambert pass, including the batched coast.
 function celPaint(material){
  material.onBeforeCompile=shader=>{
+  shader.vertexShader='varying vec3 printPosition;\n'+shader.vertexShader;
+  shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',`
+   printPosition=(modelMatrix*vec4(transformed,1.)).xyz;
+   #include <project_vertex>
+  `);
+  shader.fragmentShader='varying vec3 printPosition;\n'+shader.fragmentShader;
   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
    vec3 brushKey=normalize(mat3(viewMatrix)*vec3(.55,.76,-.40));
    float brushLight=dot(normal,brushKey);
-   float brushStep=.71+.19*smoothstep(-.24,-.12,brushLight)+.13*smoothstep(.24,.33,brushLight);
-   float brushEdge=1.-smoothstep(.04,.24,abs(dot(normal,normalize(vViewPosition))));
-   vec3 brushTint=mix(vec3(.73,.77,1.10),vec3(1.07,1.01,.88),smoothstep(-.15,.45,brushLight));
-   outgoingLight*=brushTint*brushStep*(1.-.24*brushEdge);
+   float brushStep=.63+.22*smoothstep(-.23,-.08,brushLight)+.24*smoothstep(.23,.34,brushLight);
+   float brushEdge=1.-smoothstep(.045,.28,abs(dot(normal,normalize(vViewPosition))));
+   vec3 texel=floor(printPosition*55.);
+   float paper=fract(sin(dot(texel,vec3(14.13,31.17,92.81)))*15361.57);
+   float tooth=.88+.18*paper;
+   float grainPos=dot(printPosition,vec3(4.6,14.8,3.4))+.27*sin(printPosition.y*7.+printPosition.z*2.);
+   float hatch=1.-smoothstep(.08,.31,abs(fract(grainPos+.5)-.5));
+   hatch*=1.-smoothstep(.27,.68,fwidth(grainPos));
+   float carved=1.-.20*hatch*(1.-smoothstep(-.40,.16,brushLight));
+   vec3 ink=vec3(.040,.045,.033);
+   vec3 brushTint=mix(vec3(.79,.86,.69),vec3(1.16,1.08,.85),smoothstep(-.22,.48,brushLight));
+   outgoingLight=mix(outgoingLight*brushTint*brushStep*tooth*carved,ink,.43*brushEdge) ;
    #include <opaque_fragment>
   `);
  };
- material.customProgramCacheKey=()=> 'coast-cel-paint-v1';
+ material.customProgramCacheKey=()=> 'coast-woodblock-v2';
  return material;
 }
 const M=c=>{if(!mat.has(c))mat.set(c,celPaint(new T.MeshLambertMaterial({color:c,flatShading:true})));return mat.get(c)};
@@ -57,8 +71,8 @@ function lantern(p,x,y,z,seed=0){
  glow(p,x,y+.02,z,3.5,true);glow(p,x,y+1.05,z,.73);
 }
 export const points=[[-24,-12],[1,-23],[25,-9],[-23,15],[-2,31],[25,18],[0,3]];
-const tones=[0x91a767,0xa8a7ca,0xd1a18e,0xa4ad80,0xadad72,0x84b29c,0x91a77d];
-const grass=[0x739265,0x888cae,0xb48576,0x819a69,0x938a5d,0x5b987f,0x658861];
+const tones=[0x6d8060,0x8d8272,0x9b7861,0x78886a,0x8a8b51,0x6e8b77,0x75875f];
+const grass=[0x74865a,0x838264,0xa36d52,0x758456,0x9e874c,0x548176,0x697d4f];
 export const random=(i,seed=0)=>{const n=Math.sin(i*29.9817+seed*53.089)*41993.138;return n-Math.floor(n)};
 const outline=(i,a,r)=>r*(1+.12*Math.sin(3*a+i*.918)+.07*Math.cos(5*a-i*.4)+.03*Math.sin(9*a+i));
 const terrainMaterials=new Map();
@@ -81,7 +95,7 @@ function pine(p,x,y,z,h,c){
  }
  return g;
 }
-const cherryColors=[0xc77091,0xe18fa9,0xf2b3c6,0xf7c8ce];
+export const cherryColors=[0x9c453f,0xbc6958,0xdd9782,0xefb9a0];
 function bough(p,a,b,thickness,color){
  const d=new T.Vector3(...b).sub(new T.Vector3(...a));
  const twig=cyl(p,(a[0]+b[0])*.5,(a[1]+b[1])*.5,(a[2]+b[2])*.5,thickness*.48,thickness,d.length(),color,7);
@@ -118,6 +132,33 @@ function broadleaf(p,x,y,z,h,c,variant=0){
  return g;
 }
 function roof(p,x,y,z,w,h,d,c){const g=new T.CylinderGeometry(w/Math.sqrt(2),w/Math.sqrt(2),d,3);const m=mesh(p,g,c,x,y,z);m.rotation.z=Math.PI/2;m.rotation.y=Math.PI/2;m.scale.z=h/w*2;return m}
+function carvedRoof(g,w,d,h,color){
+ const nx=10,nz=6,half=w*.5+.25;
+ const sample=(x,t,side)=>new T.Vector3(x,h+.81-.47*Math.sin(t*1.23)+.212*t**3*Math.pow(Math.abs(x/half),3),side*t*(d*.52+.31));
+ for(const side of [-1,1]){
+  const p=[],ix=[];
+  for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){
+   const a=sample(half*(2*i/nx-1),j/nz,side);p.push(a.x,a.y,a.z);
+   if(i===nx||j===nz)continue;
+   const k=j*(nx+1)+i,down=k+nx+1;
+   if(side>0)ix.push(k,down,k+1,k+1,down,down+1);else ix.push(k,k+1,down,k+1,down+1,down);
+  }
+  const roof=new T.BufferGeometry();roof.setAttribute("position",new T.Float32BufferAttribute(p,3));roof.setIndex(ix);roof.computeVertexNormals();
+  useSoft(mesh(g,roof,color,0,0,0),color);
+  // Black carved eave edges and thin repeating reed/tile ribs.
+  for(let i=0;i<nx;i++){
+   const u=sample(half*(2*i/nx-1),1,side),v=sample(half*(2*(i+1)/nx-1),1,side);
+   bough(g,u.toArray(),v.toArray(),.052,0x392d26);
+  }
+  for(let i=1;i<=7;i++){
+   const x=w*(i/8-.5), from=sample(x,.10,side), mid=sample(x,.51,side), to=sample(x,.945,side);
+   from.y+=.012;mid.y+=.014;to.y+=.013;
+   bough(g,from.toArray(),mid.toArray(),.019,0x554333);
+   bough(g,mid.toArray(),to.toArray(),.020,0x5f4b35);
+  }
+ }
+ rounded(g,0,h+.824,0,w+.43,.10,.14,0x443126,.03);
+}
 function cabin(p,x,z,w,d,h,wall,roofColor){
  const g=group(p,x,0,z);
  rounded(g,0,h/2,0,w,h,d,wall,.085);
@@ -127,10 +168,7 @@ function cabin(p,x,z,w,d,h,wall,roofColor){
  box(g,w*.5+.022,y,0,.042,.046,d+.045,0x827873)}
  for(const a of [-1,1]){box(g,a*(w*.5-.045),h/2,d*.5+.043,.13,h,.095,0x786c69);
  box(g,a*(w*.5-.05),h-.07,d*.41,.18,.11,d*.23,0x6f6764)}
- const l=rounded(g,0,h+.52,-d*.25,w+.34,.20,d*.64,roofColor,.047);l.rotation.x=-.54;
- const r=rounded(g,0,h+.52,d*.25,w+.34,.20,d*.64,roofColor,.047);r.rotation.x=.54;
- for(const side of [-1,1])for(let j=0;j<5;j++){const z=side*(.13+j*d*.067);const strip=box(g,0,h+.8-Math.abs(z)*.57,z,w+.38,.074,.083,j%2?0x30374b:roofColor);strip.rotation.x=side*.54}
- box(g,0,h+.84,0,w+.37,.11,.13,0x37394d);
+ carvedRoof(g,w,d,h,roofColor);
  box(g,.07,.58,d/2+.040,.57,1.09,.08,0x835947);
  box(g,.235,.53,d/2+.091,.045,.055,.033,0xd5a674);
  for(const a of [-w*.31,w*.31]){
@@ -209,9 +247,12 @@ export function waterWake(scene,waves="float seaHeight(vec2 p,float t){return 0.
     float stripes=smoothstep(.22,.72,grain(vec2(v.x*12.,v.y*44.-time*2.1)));
     float churn=smoothstep(.20,.74,patches);
     float density=mix(.43+.54*stripes,.28+.62*churn,wash);
-    vec3 blue=mix(vec3(.288,.517,.689),vec3(.63,.83,.82),daylight);
-    vec3 foam=mix(vec3(.76,.88,.93),vec3(.979,1.0,.956),daylight);
-    gl_FragColor=vec4(mix(blue,foam,.35+.55*density),op*edge*density);
+    vec3 blue=mix(vec3(.188,.354,.359),vec3(.37,.61,.54),daylight);
+    vec3 foam=mix(vec3(.89,.851,.690),vec3(.979,.935,.776),daylight);
+    float etched=1.-smoothstep(.020,.083,abs(fract(2.6*v.x+v.y*7.3+.10*sin(v.y*31.)+.5)-.5));
+    float rim=(1.-smoothstep(.08,.21,abs(abs(u)-.74)))*(.43+.57*stripes);
+    vec3 printFoam=mix(blue,foam,max(.26+.56*density,max(etched*.79,rim)));
+    gl_FragColor=vec4(printFoam,op*edge*max(density,rim*.88));
    }`
  }));
  m.frustumCulled=false;m.renderOrder=1;scene.add(m);
@@ -276,12 +317,23 @@ function lacquerGate(p,x,y,z,yaw,s=1){
  mesh(g,geo,0x29283a,0,0,-.13);
  rounded(g,0,1.79,.086,.23,.35,.082,0x714249,.027);
 }
+function shorePennant(p,x,y,z,angle,red){
+ const g=group(p,x,y,z);g.rotation.y=angle;
+ const ink=0x472e28, parchment=0xe7c791, block=red?0x9c4839:0x506653;
+ cyl(g,0,1.04,0,.033,.055,2.13,ink,8);
+ rounded(g,.27,1.88,0,.57,.056,.068,ink,.015);
+ box(g,.265,1.40,0,.43,.91,.031,block);
+ for(let i=0;i<3;i++){
+  const t=box(g,.265,1.63-i*.217,.022,.104,.104,.021,parchment);t.rotation.z=Math.PI*.25;
+ }
+ box(g,.265,.984,.005,.35,.032,.038,parchment);
+}
 export function island(scene,i,preset){
  const [x,z]=points[i];const p=group(scene,x,0,z);p.userData.index=i;
- terrain(p,i,[[7.95,-.65],[8.22,-.16],[8.25,.025],[8.16,.15],[7.85,.31]],0xa1a885);
- terrain(p,i,[[7.92,.29],[7.81,.393],[7.65,.502],[7.55,.54]],0xe0c99b);
+ terrain(p,i,[[7.95,-.65],[8.22,-.16],[8.25,.025],[8.16,.15],[7.85,.31]],0x857e62);
+ terrain(p,i,[[7.92,.29],[7.81,.393],[7.65,.502],[7.55,.54]],0xcab78b);
  terrain(p,i,[[7.14,.537],[6.99,.62],[6.83,.696],[6.66,.73],[6.42,.73]],tones[i]);
- ring(p,i,8.65,.06,0xffffff,.57);ring(p,i,9.12,.049,0xffffff,.28);
+ ring(p,i,8.65,.06,0xf4e5b6,.61);ring(p,i,9.12,.049,0xeadcb2,.30);
  for(let j=0;j<27;j++){
   const a=random(j+5,i)*Math.PI*2,r=4.05+2.25*random(j+22,i);const x=Math.cos(a)*r,z=Math.sin(a)*r*.74;
   if(z>2.5&&Math.abs(x)<1.8)continue;
@@ -294,6 +346,7 @@ export function island(scene,i,preset){
   else{const q=sphere(p,x,.73,z,.19+.37*random(j+43,i),j%2?grass[i]:0xa99e83);q.scale.set(1.12,.52,.83)}
  }
  const town=group(p,0,.73,0);
+ shorePennant(p,1.9,.73,3.13,.14,Boolean(i%2));
  if([3,4,6].includes(i))lacquerGate(p,i===4?-.35:0,.73,3.43,i===6?.15:-.12,i===6?.79:.66);
  if(i===0){cabin(town,-1.18,-1.25,3.26,2.96,2.04,0xd0b993,0x455b57);landmark(group(town,1.3,0,1.63),i)}
  else if(i===2){cabin(town,-1.38,-1.2,3.03,2.37,2.4,0xa2888e,0x604970);landmark(group(town,1.8,0,1.03),i)}
@@ -341,7 +394,7 @@ function shorePoint(a,offset){
 }
 function bankStrip(p,n,step){
  const phases=[[-1.6,-.72],[-.16,.43],[.22,.57],[2.67,.59],[2.93,.78],[3.03,1.69],[3.24,1.86],[6.27,1.89],[6.52,2.08],[6.57,2.96],[6.79,3.11],[11.15,3.13],[11.44,3.32],[11.51,4.39],[11.74,4.56],[42,4.70]];
- const colors=[0x4e6286,0x4e6286,0x586983,0x586983,0x475873,0x425471,0x485c73,0x485c73,0x465975,0x3d516b,0x3c556e,0x3c556e,0x405471,0x3f526c,0x455978,0x455978];
+ const colors=[0x485c53,0x485c53,0x677768,0x677768,0x536254,0x445746,0x586b53,0x586b53,0x485c46,0x405445,0x53664e,0x53664e,0x475c4e,0x3c5143,0x536854,0x536854];
  const positions=[],indices=[],shade=[],tint=new T.Color();
  for(let r=0;r<phases.length;r++)for(let k=0;k<n;k++){
   const a=k*step,[offset,y]=phases[r], [x,z]=shorePoint(a,offset);
@@ -360,7 +413,7 @@ function bankStrip(p,n,step){
 function summit(p,x,z){
  const n=38;
  const rings=[[37,3.5],[28,10.4],[18.5,19.2],[11.6,26.3],[7.4,31.7],[4.65,35.6],[1.75,36.8]];
- const colors=[0x3c4b6a,0x4b5c7e,0x596d90,0x6a7fa2,0x91a8c2,0xb1c6d5,0xc7d4de];
+ const colors=[0x313f3e,0x455452,0x64736a,0x7e8a79,0xb6b69b,0xd6c8a7,0xf0dfb4];
  const pos=[],shade=[],ids=[],rgb=new T.Color();
  function point(level,j){
   const a=j*Math.PI*2/n,[r,y]=rings[level];
@@ -394,7 +447,7 @@ export function distantShore(p){
    const y=deep?4.3:1.9;
    const h=(deep?2.4:1.7)+random(i,k+10)*(deep?3.6:2.75);
    if(!deep&&(i%13===0||i%13===1)&&i%3===1){const o=cabin(p,x,z,1.55,1.28,1.52,0x888292,0x43546a);o.position.y=y;continue}
-   const col=[0x425c74,0x51647b,0x41556f,0x627589,0x526780][i%5];
+   const col=[0x3e6150,0x50654e,0x3b574e,0x617458,0x526951][i%5];
    if(!deep&&((i>=23&&i<=29)||(i>=47&&i<=50)||(i>=100&&i<=104)))cherry(p,x,y,z,h*.93,i);
    else if(i%5===1||i%5===3)broadleaf(p,x,y,z,h,col,Number(i%5===3));
    else pine(p,x,y,z,h,col);
@@ -404,7 +457,7 @@ export function distantShore(p){
  summit(p,-33,-91);
 }
 export function boat(scene){
- const b=group(scene), navy=0x182943, enamel=0xdccbb0, stripe=0x936157, wood=0x906d55;
+ const b=group(scene), navy=0x2c433d, enamel=0xe0c89b, stripe=0x9e4239, wood=0x78583b;
  // The bow is +Z, matching the steering and the chase camera.
  function shell(y,h,sx,sz,color){
   const plan=new T.Shape().moveTo(-.62,-1.14).lineTo(.62,-1.14)
@@ -426,10 +479,16 @@ export function boat(scene){
   const m=useSoft(mesh(b,geo,color,0,y,0),color);m.scale.set(sx,1,sz);return m;
  }
  shell(-.06,.25,.88,.99,navy);shell(.16,.10,.99,1,stripe);shell(.27,.15,1,1,enamel);
- shell(.42,.025,.89,.94,0x465267);
+ shell(.42,.025,.89,.94,0x4b4a34);
+ shell(.206,.019,1.0,.998,0xd9ac65);
  // Stern bench, planked cockpit and padded rails.
  rounded(b,0,.46,-.88,1.17,.095,.21,wood);
  rounded(b,0,.46,-1.15,1.16,.075,.085,navy);
+ for(const x of [-.4,.40]){
+  const crest=useSoft(mesh(b,new T.TorusGeometry(.072,.013,7,20),0xe9c687,x,.345,-1.183),0xe9c687);
+  crest.scale.y=.70;
+  const dot=box(b,x,.344,-1.186,.043,.043,.022,0x753d32);dot.rotation.z=Math.PI*.25;
+ }
  for(let i=0;i<6;i++)rounded(b,(i-2.5)*.18,.46,-.02,.17,.035,1.16,i%2?0xa68062:0xb18a66);
  for(const x of [-1,1]){
   rounded(b,x*.66,.49,-.37,.102,.12,1.17,enamel);
@@ -456,17 +515,23 @@ export function boat(scene){
   rounded(driver,k*.121,.18,.16,.17,.158,.35,0x30425b);
   rounded(driver,k*.12,.113,.29,.15,.11,.25,0x25384f);
  }
- const torso=rounded(driver,0,.353,-.035,.384,.44,.23,0xa85c43);torso.rotation.x=.10;
- rounded(driver,0,.408,-.16,.372,.075,.024,0xc58d5d);
+ const torso=rounded(driver,0,.353,-.035,.384,.44,.23,0x9e6840);torso.rotation.x=.10;
+ // Original diamond-and-line textile, printed on the helmsman's coat.
+ for(let row=0;row<3;row++)for(let col=0;col<3;col++){
+  const diamond=box(driver,(col-1)*.086,.271+row*.093,-.163+.007*row,.034,.034,.008,0xe4c78c);
+  diamond.rotation.z=Math.PI/4;
+ }
+ rounded(driver,0,.245,-.16,.33,.033,.016,0x643e33);
+ rounded(driver,0,.455,-.158,.36,.025,.014,0xd3aa65);
  rounded(driver,0,.517,-.04,.24,.078,.23,0xc49469);
  cyl(driver,0,.584,-.025,.078,.088,.12,0xc89976,7);
  const head=useSoft(mesh(driver,new T.SphereGeometry(.153,20,14),0xc89674,0,.712,-.008),0xc89674);head.scale.z=.89;
  const hair=useSoft(mesh(driver,new T.SphereGeometry(.159,20,12),0x3b3541,0,.738,-.04),0x3b3541);hair.scale.set(1,.81,.77);
- const brim=cyl(driver,0,.802,-.032,.223,.213,.037,0xcead74,20);brim.scale.z=1.10;
- cyl(driver,0,.855,-.028,.126,.159,.10,0xc8a16b,18);
+ const brim=cyl(driver,0,.802,-.032,.243,.23,.047,0xd9b874,20);brim.scale.z=1.10;
+ cyl(driver,0,.855,-.028,.104,.175,.119,0xc39b58,20);
  cyl(driver,0,.827,-.028,.16,.168,.034,0x72544c,18);
  for(const k of [-1,1]){
-  const arm=rounded(driver,k*.205,.344,.11,.117,.115,.325,0xa85c43);arm.rotation.x=.21;arm.rotation.y=-k*.20;
+  const arm=rounded(driver,k*.205,.344,.11,.117,.115,.325,0x9e6840);arm.rotation.x=.21;arm.rotation.y=-k*.20;
   rounded(driver,k*.108,.31,.409,.102,.091,.114,0xc89976);
  }
  // Outboard housing, trim, prop shaft and navigation lamp above the stern.

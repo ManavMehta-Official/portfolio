@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {PerspectiveCamera,Scene,Vector3} from 'three';
 import {arrivalPose,routeAround,waterLeg} from '../navigation.js';
-import {points,constrainToLagoon,island,lighthouseLamp,distantShore,batchStatic} from '../scenery.js';
+import {points,cherryColors,constrainToLagoon,island,lighthouseLamp,distantShore,batchStatic} from '../scenery.js';
 import {waterHeight,seaVertexShader} from '../night.js';
 
 test('sea keeps a gentle moving swell without large vertical peaks',()=>{
@@ -51,7 +51,7 @@ test('cherry palettes appear in the island grove and distant shoreline batches',
  const hasBloom=(scene)=>{
   batchStatic(scene);
   const colors=new Set();scene.traverse(o=>{if(o.isMesh&&o.material.color)colors.add(o.material.color.getHex())});
-  return [0xc77091,0xe18fa9,0xf2b3c6,0xf7c8ce].every(c=>colors.has(c));
+  return cherryColors.every(c=>colors.has(c));
  };
  const garden=new Scene();island(garden,3);assert.ok(hasBloom(garden));
  const coast=new Scene();distantShore(coast);assert.ok(hasBloom(coast));

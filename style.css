@@ -51,3 +51,30 @@
 #arrival h2,#exhibit-title,.index-head h2{font-family:Georgia,serif;font-weight:700;letter-spacing:-.065em}
 .index{background:#f3ecde}
 .entry{border-color:#b3a095;background:#fff9ec}
+
+/* Coastal print edition: sumi borders, oiled paper and vermilion seals. */
+:root{--ink:#302c23;--accent:#8e392d;--border:#73584a;--paper:#f3e4bc}
+#world{background:#27322e}
+#world .brand b{font-family:Georgia,serif;letter-spacing:-.05em;text-shadow:0 2px 12px #211a12;color:#f4e4bd}
+#world .brand small{color:#e0cead}
+#world .brand b span{color:#ed9471}
+#world[data-lighting="day"] .brand b{color:#342c22;text-shadow:0 1px 3px #ffebc8}
+#world[data-lighting="day"] .brand small{color:#4e4839}
+#world:not([data-lighting="day"]) button:not(.primary),#world:not([data-lighting="day"]) .actions a{background:#292923ef;color:#f4e6c8;border-color:#a1906b;box-shadow:0 2px 0 #1e1e19}
+#world:not([data-lighting="day"]) button:not(.primary):hover,#world:not([data-lighting="day"]) .actions a:hover{background:#543e31}
+#world[data-lighting="day"] button:not(.primary),#world[data-lighting="day"] .actions a,#world[data-lighting="day"] #progress,#world[data-lighting="day"] #tips,#world[data-lighting="day"] #reg-status{background:#f7e9caef;color:#342c22;border-color:#8b7958;box-shadow:0 2px 0 #695740}
+#world #beacons button{border-radius:2px;font-family:Georgia,serif;font-size:13px;letter-spacing:.015em}
+#world #beacons button span{background:#984334;border:1px solid #5b2a21;border-radius:1px;padding:2px 3px;font-size:9px;color:#ffebbf}
+#world[data-lighting="day"] #beacons button span{color:#ffebbf}
+#world #beacons button:before{background:#e4cc9e}
+#world:not([data-lighting="day"]) #progress,#world:not([data-lighting="day"]) #tips,#world:not([data-lighting="day"]) #reg-status{background:#252821f2;border-color:#827352;color:#eeddb7}
+#world #arrival,#world #exhibit-controls{border-radius:2px}
+#world:not([data-lighting="day"]) #arrival,#world:not([data-lighting="day"]) #exhibit-controls{background:#26291ff4;border-color:#a59470;color:#f3e5c2}
+#world[data-lighting="day"] #arrival,#world[data-lighting="day"] #exhibit-controls{background:#f6e7c5f6;border-color:#827255;color:#332e23}
+#world button.primary{background:#923e2e;color:#fff0ca;border-color:#d1a06c;box-shadow:0 2px 0 #402d22}
+#world button.primary:hover{background:#ae5742}
+#world[data-lighting="day"] :focus-visible{outline-color:#7c3227}
+.index{background-color:#e7d6af;background-image:repeating-linear-gradient(0deg,transparent 0 3px,#7557380b 4px,transparent 5px)}
+.entry,dialog{border-radius:2px;border-color:#9f8565;background:#faf0d5}
+.index-head .eyebrow,.entry .eyebrow{color:#8b3c2e}
+@media(max-width:660px){#world #beacons button{font-size:11px}#world #beacons button span{font-size:8px}}
