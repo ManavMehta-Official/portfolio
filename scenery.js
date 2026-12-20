@@ -100,9 +100,9 @@ function islandInk(col,kind){
    const grass=kind==="ground";
    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
     vec2 q=inkIsland.xz;
-    float patch=sin(q.x*1.13+sin(q.y*.72)*.87)*cos(q.y*1.38+q.x*.33)+.37*sin(q.x*2.70-q.y*1.57);
-    float lightPatch=smoothstep(.40,.445,patch);
-    float darkPatch=smoothstep(.46,.51,-patch);
+    float paintField=sin(q.x*1.13+sin(q.y*.72)*.87)*cos(q.y*1.38+q.x*.33)+.37*sin(q.x*2.70-q.y*1.57);
+    float lightPatch=smoothstep(.40,.445,paintField);
+    float darkPatch=smoothstep(.46,.51,-paintField);
     vec3 inkShade=mix(vec3(.55,.59,.76),vec3(1.),paperExposure);
     outgoingLight*=inkShade*(1.+lightPatch*${grass?".105":".07"}-darkPatch*${grass?".114":".088"});
     #include <opaque_fragment>
