@@ -357,6 +357,8 @@ export function waterWake(scene,waves="float seaHeight(vec2 p,float t){return 0.
   g.setDrawRange(0,Math.max(0,samples.length-1)*strips*6);
   for(let j=0;j<samples.length;j++){
    const a=samples[j],elapsed=Math.max(0,time-a.time),age=Math.min(1,elapsed/life);
+   const fromTail=Math.min(1,(a.distance-samples[0].distance)/1.25);
+   const tailInk=.05+.95*fromTail*fromTail*(3-2*fromTail);
    for(let k=0;k<strips;k++){
     const side=k-1,phase=a.distance*1.42+side*2.31;
     const bloom=1+Math.sin(phase+elapsed*1.94)*(.13+.26*age);
@@ -367,7 +369,7 @@ export function waterWake(scene,waves="float seaHeight(vec2 p,float t){return 0.
     for(let e=0;e<2;e++){
      const i=j*strips*2+k*2+e,lateral=spread+shear+(e*2-1)*half;
      pos.setXYZ(i,a.x+a.rx*lateral-a.rz*curl,.018+.006*k,a.z+a.rz*lateral+a.rx*curl);
-     fade.setX(i,(1-age)**1.55*(.27+.65*a.p)*(side===0?.95:.91));
+     fade.setX(i,(1-age)**1.55*(.27+.65*a.p)*(side===0?.95:.91)*tailInk);
      uv.setXY(i,e,a.distance);ageAttr.setX(i,age);
     }
    }
