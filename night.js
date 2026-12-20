@@ -21,29 +21,48 @@ export function nightSky(scene){
  }
  float disk(vec2 q,float r){return 1.-smoothstep(r-.002,r+.002,length(q));}
  float lobe(vec2 p,vec2 center,vec2 scale){
-  return length((p-center)/scale)-1.;
+  return (length((p-center)/scale)-1.)*min(scale.x,scale.y);
  }
- float puff(vec2 p){
-  float body=lobe(p,vec2(0.,-.12),vec2(1.,.40));
-  body=min(body,lobe(p,vec2(-.48,.02),vec2(.42,.43)));
-  body=min(body,lobe(p,vec2(-.11,.28),vec2(.42,.60)));
-  body=min(body,lobe(p,vec2(.27,.16),vec2(.41,.48)));
-  body=min(body,lobe(p,vec2(.63,-.01),vec2(.32,.35)));
-  return (1.-smoothstep(-.028,.042,body))*smoothstep(-.41,-.37,p.y);
+ float inkPuff(vec2 p){
+  float body=lobe(p,vec2(.0,-.15),vec2(1.04,.38));
+  body=min(body,lobe(p,vec2(-.65,-.025),vec2(.37,.31)));
+  body=min(body,lobe(p,vec2(-.36,.15),vec2(.43,.43)));
+  body=min(body,lobe(p,vec2(-.04,.34),vec2(.46,.54)));
+  body=min(body,lobe(p,vec2(.38,.11),vec2(.44,.40)));
+  body=min(body,lobe(p,vec2(.70,-.08),vec2(.37,.28)));
+  return max(body,-.42+.044*sin(5.4*p.x)+.024*cos(13.2*p.x)-p.y);
  }
- vec2 cloud(vec2 uv,vec2 at,vec2 span,float style){
+ vec4 cloud(vec2 uv,vec2 at,vec2 span,float style){
   vec2 off=uv-at;
   off.x=mod(off.x+3.141593,6.283185)-3.141593;
   vec2 p=off/span;p.x*=style;
-  float mask=puff(p);
-  float rim=1.-smoothstep(-.045,.13,p.y+.09*sin(2.8*p.x));
-  return vec2(mask,mask*rim);
+  p.x+=.024*sin(8.0*p.y)+.012*cos(16.2*p.y+4.*p.x);
+  p.y+=.023*cos(7.2*p.x)+.011*sin(17.7*p.x);
+  float shape=inkPuff(p);
+  float aa=max(.007,min(.038,fwidth(shape)*.68));
+  float weight=.026+.010*sin(p.x*8.1+p.y*3.);
+  float mask=1.-smoothstep(-aa,aa,shape);
+  float edge=smoothstep(-weight-aa,-weight+aa,shape);
+  float fold=p.y+.058*cos(5.*p.x)-.08*sin(2.1*p.x);
+  float shade=1.-smoothstep(-.18,-.148,fold);
+  float hatch=1.-smoothstep(.055,.22,abs(fract(8.*p.y+5.7*p.x+.21*sin(p.x*3.8)+.5)-.5));
+  hatch*=shade*smoothstep(-.40,-.26,p.y)*smoothstep(.20,.66,abs(p.x));
+  float curl=abs(lobe(p,vec2(-.05,.24),vec2(.37,.40)));
+  float scallop=(1.-smoothstep(.011,.032,curl))*smoothstep(-.04,.10,p.x)*smoothstep(-.02,.18,p.y)*(1.-smoothstep(.21,.46,p.y));
+  return vec4(mask,mask*shade,mask*edge,mask*max(hatch,scallop));
+ }
+ vec3 brushCloud(vec3 sky,vec4 lines,vec3 lit,vec3 shade,vec3 ink,float opacity){
+  float coverage=max(.001,lines.x);
+  vec3 pigment=mix(lit,shade,lines.y/coverage);
+  pigment=mix(pigment,ink,max(lines.z,.54*lines.w)/coverage);
+  return mix(sky,pigment,lines.x*opacity);
  }
  void main(){
   vec3 d=normalize(vP);
   vec2 uv=vec2(atan(d.x,-d.z),d.y);
   float h=clamp(d.y*2.5,0.,1.);
-  vec3 base=mix(vec3(.28,.346,.53),vec3(.075,.12,.265),h);
+  float wash=h+.019*sin(uv.x*6.1+h*6.5)+.009*cos(uv.x*17.2-h*12.);
+  vec3 base=mix(vec3(.36,.309,.47),vec3(.060,.09,.21),clamp(wash,0.,1.));
   float band=floor(h*7.)/7.;
   base=mix(base,vec3(.11,.154,.32),band*.45);
   base+=vec3(.97,.87,.60)*star(uv*27.)*smoothstep(-.02,.22,d.y);
@@ -61,16 +80,15 @@ export function nightSky(scene){
   base=mix(base,gas,ball);
   base=mix(base,vec3(.78,.66,.57),ring*.50*step(r.y,0.)*smoothstep(.13,.33,length(q)));
   // Flat cel-painted silhouettes: clean puffs and a single shadow band.
-  float drift=driftTime*.005;
-  vec2 clouds=vec2(0.);
+  float drift=driftTime*.0038;
+  vec4 clouds=vec4(0.);
   clouds=max(clouds,cloud(uv,vec2(-.90+drift,.196),vec2(.23,.058),1.));
-  clouds=max(clouds,cloud(uv,vec2(-.29+drift,.136),vec2(.16,.046),-1.));
+  clouds=max(clouds,cloud(uv,vec2(-.37+drift,.169),vec2(.19,.062),-1.));
   clouds=max(clouds,cloud(uv,vec2(.74+drift,.128),vec2(.21,.05),1.));
   clouds=max(clouds,cloud(uv,vec2(1.45+drift,.22),vec2(.28,.064),-1.));
   clouds=max(clouds,cloud(uv,vec2(2.28+drift,.147),vec2(.22,.048),1.));
   clouds=max(clouds,cloud(uv,vec2(-2.27+drift,.208),vec2(.26,.065),-1.));
-  float shade=clouds.y/max(.001,clouds.x);
-  base=mix(base,mix(vec3(.344,.398,.555),vec3(.255,.314,.471),shade),clouds.x*.88);
+  base=brushCloud(base,clouds,vec3(.53,.49,.62),vec3(.36,.345,.51),vec3(.173,.148,.302),.94);
   vec2 m=uv-${moonUV};
   float moon=disk(m,.044);
   vec3 luna=vec3(.99,.91,.69)-vec3(.13,.15,.17)*(disk(m+vec2(.012,-.008),.012)+.68*disk(m-vec2(.014,-.014),.008));
@@ -78,7 +96,7 @@ export function nightSky(scene){
   base=mix(base,luna,moon);
   // An original daylight sky with soft, broad cloud banks and a warm sun.
   vec3 blue=mix(vec3(.69,.82,.89),vec3(.223,.532,.742),smoothstep(0.,.78,d.y));
-  blue=mix(blue,mix(vec3(.96,.972,.938),vec3(.742,.838,.858),shade),clouds.x*.97);
+  blue=brushCloud(blue,clouds,vec3(.99,.965,.88),vec3(.75,.81,.83),vec3(.37,.44,.53),.98);
   vec2 sun=uv-${sunUV};
   blue=mix(blue,vec3(1.,.91,.66),.42*exp(-length(sun)*10.));
   blue=mix(blue,vec3(1.,.978,.815),disk(sun,.038));
@@ -120,14 +138,15 @@ export const waterShader=`
  // Night currents are a scalar wave field, not rigid line meshes. Phase
  // interference changes the topology: crests join, split and dissolve.
  vec2 nightCurrent(vec2 q,float t){
+  t*=.46;
   vec2 uv=mat2(.95,-.31,.31,.95)*q;
   float bend=sin(.104*uv.x+.082*uv.y+t*.51)+.55*cos(.147*uv.x-.047*uv.y-t*.82);
-  float x=uv.x+2.05*sin(.21*uv.y-t*.70);
-  float y=uv.y+2.6*bend;
+  float x=uv.x+1.37*sin(.21*uv.y-t*.70);
+  float y=uv.y+1.95*bend;
   float a=.49*y-t*1.24+.40*sin(.22*x+t*.60);
   float b=.29*x+.20*y+t*1.03;
   float c=.38*x-.36*y-t*.89;
-  float phase=1.97*(1.02*sin(a)+.79*sin(b)+.51*sin(c)+.29*cos(.51*b-.82*a+t*.74));
+  float phase=1.66*(1.02*sin(a)+.79*sin(b)+.51*sin(c)+.29*cos(.51*b-.82*a+t*.74));
   float px=abs(fract(phase+.5)-.5)/max(fwidth(phase),.00004);
   float stroke=(1.-smoothstep(.11,.89,px))*(1.-smoothstep(.13,.31,fwidth(phase)));
   // Let some crests melt away first. Fade across a short arc so the
@@ -191,7 +210,7 @@ export const waterShader=`
   float nightLines=max(current.x*(1.-smoothstep(29.,84.,dist)),wash*shelf*.30);
   float dayLines=max(detail,wash*shelf*.72);
   vec3 ink=mix(vec3(.89,.95,.99),vec3(1.),daylight);
-  ocean=mix(ocean,ink,mix(nightLines*.42,dayLines*.88,daylight));
+  ocean=mix(ocean,ink,mix(nightLines*.38,dayLines*.88,daylight));
   vec2 beam=q-beaconOrigin;float along=dot(beam,beaconDir);
   float cross=abs(beam.x*beaconDir.y-beam.y*beaconDir.x);
   float beamWash=smoothstep(3.,7.,along)*(1.-smoothstep(14.,26.,along))*(1.-smoothstep(.22,max(.8,along*.22),cross));

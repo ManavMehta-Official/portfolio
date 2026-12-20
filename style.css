@@ -38,3 +38,16 @@
 #world[data-lighting="day"] #arrival,#world[data-lighting="day"] #exhibit-controls{background:#f6fbf4f5;border-color:#809fa1;color:#20394d;box-shadow:0 3px 0 #315662}
 #world[data-lighting="day"] #arrival .eyebrow,#world[data-lighting="day"] #exhibit-controls .eyebrow{color:#425b64}
 @media(max-width:660px){#day-night{min-width:36px}#day-text{display:none}}
+
+/* Paper-and-ink trim: readable on top of the illustrated harbor. */
+#world .brand b{font-family:Georgia,serif;letter-spacing:-.064em;font-weight:700}
+#world .brand small{letter-spacing:.19em}
+#world .brand b span{color:#f6b98c}
+#world:not([data-lighting="day"]) button:not(.primary),#world:not([data-lighting="day"]) .actions a{background:#211f39ed;border-color:#817292;box-shadow:0 2px 0 #151528}
+#world:not([data-lighting="day"]) button:not(.primary):hover,#world:not([data-lighting="day"]) .actions a:hover{background:#412d49}
+#world:not([data-lighting="day"]) #beacons button:before{background:#b6a1b8}
+#world:not([data-lighting="day"]) #progress,#world:not([data-lighting="day"]) #tips,#world:not([data-lighting="day"]) #reg-status{background:#221f36ef;border-color:#74627d;color:#f2e9e4}
+#world:not([data-lighting="day"]) #arrival,#world:not([data-lighting="day"]) #exhibit-controls{background:#211d36f3;border-color:#917b96}
+#arrival h2,#exhibit-title,.index-head h2{font-family:Georgia,serif;font-weight:700;letter-spacing:-.065em}
+.index{background:#f3ecde}
+.entry{border-color:#b3a095;background:#fff9ec}

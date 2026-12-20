@@ -1,6 +1,23 @@
 import * as T from "three";
 const mat=new Map();
-const M=c=>{if(!mat.has(c))mat.set(c,new T.MeshLambertMaterial({color:c,flatShading:true}));return mat.get(c)};
+// Two broad paint values and a narrow ink-like edge on turned surfaces.
+// This runs in the existing Lambert pass, including the batched coast.
+function celPaint(material){
+ material.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+   vec3 brushKey=normalize(mat3(viewMatrix)*vec3(.55,.76,-.40));
+   float brushLight=dot(normal,brushKey);
+   float brushStep=.71+.19*smoothstep(-.24,-.12,brushLight)+.13*smoothstep(.24,.33,brushLight);
+   float brushEdge=1.-smoothstep(.04,.24,abs(dot(normal,normalize(vViewPosition))));
+   vec3 brushTint=mix(vec3(.73,.77,1.10),vec3(1.07,1.01,.88),smoothstep(-.15,.45,brushLight));
+   outgoingLight*=brushTint*brushStep*(1.-.24*brushEdge);
+   #include <opaque_fragment>
+  `);
+ };
+ material.customProgramCacheKey=()=> 'coast-cel-paint-v1';
+ return material;
+}
+const M=c=>{if(!mat.has(c))mat.set(c,celPaint(new T.MeshLambertMaterial({color:c,flatShading:true})));return mat.get(c)};
 export function mesh(p,g,c,x,y,z){const m=new T.Mesh(g,M(c));m.position.set(x,y,z);p.add(m);return m}
 export const box=(p,x,y,z,a,b,c,col)=>mesh(p,new T.BoxGeometry(a,b,c),col,x,y,z);
 const cyl=(p,x,y,z,a,b,h,c,n=12)=>useSoft(mesh(p,new T.CylinderGeometry(a,b,h,n),c,x,y,z),c);
@@ -50,7 +67,7 @@ function terrain(p,i,layers,col){
  for(const [r,y] of layers)for(let k=0;k<n;k++){const a=k/n*Math.PI*2, rr=outline(i,a,r);pos.push(Math.cos(a)*rr,y,Math.sin(a)*rr*.8)}
  for(let j=0;j<layers.length-1;j++)for(let k=0;k<n;k++){const a=j*n+k,b=j*n+(k+1)%n,c=b+n,d=a+n;idx.push(a,d,b,b,d,c)}
  const center=pos.length/3;pos.push(0,layers.at(-1)[1],0);for(let k=0;k<n;k++){const a=(layers.length-1)*n+k,b=(layers.length-1)*n+(k+1)%n;idx.push(a,center,b)}
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();const o=mesh(p,g,col,0,0,0);if(!terrainMaterials.has(col))terrainMaterials.set(col,new T.MeshLambertMaterial({color:col,side:T.DoubleSide}));o.material=terrainMaterials.get(col);return o;
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();const o=mesh(p,g,col,0,0,0);if(!terrainMaterials.has(col))terrainMaterials.set(col,celPaint(new T.MeshLambertMaterial({color:col,side:T.DoubleSide})));o.material=terrainMaterials.get(col);return o;
 }
 function ring(p,i,r,y,color,opacity){const a=[];for(let k=0;k<65;k++){const t=k/64*2*Math.PI,rr=outline(i,t,r);a.push(new T.Vector3(Math.cos(t)*rr,y,Math.sin(t)*rr*.8))}const o=new T.Line(new T.BufferGeometry().setFromPoints(a),new T.LineBasicMaterial({color,transparent:true,opacity}));o.userData.shorelineOpacity=opacity;p.add(o);return o}
 // Soft, tiered silhouettes without high-poly leaf clusters.
@@ -142,7 +159,7 @@ function rounded(p,x,y,z,w,h,d,col,r=Math.min(w,h,d)*.28){
  const o=mesh(p,g,col,x,y,z);return useSoft(o,col);
 }
 function useSoft(o,col){
- if(!soft.has(col))soft.set(col,new T.MeshLambertMaterial({color:col}));
+ if(!soft.has(col))soft.set(col,celPaint(new T.MeshLambertMaterial({color:col})));
  o.material=soft.get(col);return o;
 }
 export function lighthouseLamp(island){
@@ -245,6 +262,20 @@ function landmark(p,i){
  for(const [x,z,c] of [[-.94,.94,0x263f4c],[.94,-.94,0xf4e8c8]]){cyl(grid,x,.19,z,.4,.47,.25,c);cyl(grid,x,.58,z,.22,.34,.65,c);sphere(grid,x,.99,z,.43,c)}
  }else{cabin(p,-2.5,-1.15,2.48,2.22,1.85,0xf4e0b5,0xc16c55);const tower=group(p);tower.scale.setScalar(1.22);cyl(tower,0,2,0,.72,1.06,3.8,0xf0dbb2,20);cyl(tower,0,1.18,0,.93,1,.48,0xb96355,20);cyl(tower,0,2.58,0,.82,.88,.42,0xb96355,20);cyl(tower,0,3.97,0,.93,.9,.25,0x70524a,20);luminous(cyl(tower,0,4.37,0,.61,.61,.62,0xf1ba69,16),0xffd488);for(let k=0;k<8;k++){const a=k*Math.PI/4;cyl(tower,Math.sin(a)*.63,4.36,Math.cos(a)*.63,.029,.029,.64,0x614547,6)}glow(tower,0,4.37,0,1.85);cyl(tower,0,4.88,0,0,.84,.49,0xaf6255,18);}
 }
+function lacquerGate(p,x,y,z,yaw,s=1){
+ const g=group(p,x,y,z);g.rotation.y=yaw;g.scale.setScalar(s);
+ for(const side of [-1,1]){
+  const pillar=cyl(g,side*.78,1.03,0,.088,.12,2.04,0x9b403d,12);pillar.rotation.z=side*.043;
+  cyl(g,side*.82,.15,0,.14,.17,.30,0x383143,12);
+ }
+ rounded(g,0,1.56,0,2.03,.115,.15,0x9f4940,.035);
+ rounded(g,0,2.01,0,2.26,.17,.24,0xc45e4e,.038);
+ const arch=new T.Shape().moveTo(-1.31,2.08).quadraticCurveTo(0,1.93,1.31,2.08)
+  .lineTo(1.25,2.22).quadraticCurveTo(0,2.06,-1.25,2.22).closePath();
+ const geo=new T.ExtrudeGeometry(arch,{depth:.26,bevelEnabled:false,curveSegments:14});
+ mesh(g,geo,0x29283a,0,0,-.13);
+ rounded(g,0,1.79,.086,.23,.35,.082,0x714249,.027);
+}
 export function island(scene,i,preset){
  const [x,z]=points[i];const p=group(scene,x,0,z);p.userData.index=i;
  terrain(p,i,[[7.95,-.65],[8.22,-.16],[8.25,.025],[8.16,.15],[7.85,.31]],0xa1a885);
@@ -263,6 +294,7 @@ export function island(scene,i,preset){
   else{const q=sphere(p,x,.73,z,.19+.37*random(j+43,i),j%2?grass[i]:0xa99e83);q.scale.set(1.12,.52,.83)}
  }
  const town=group(p,0,.73,0);
+ if([3,4,6].includes(i))lacquerGate(p,i===4?-.35:0,.73,3.43,i===6?.15:-.12,i===6?.79:.66);
  if(i===0){cabin(town,-1.18,-1.25,3.26,2.96,2.04,0xd0b993,0x455b57);landmark(group(town,1.3,0,1.63),i)}
  else if(i===2){cabin(town,-1.38,-1.2,3.03,2.37,2.4,0xa2888e,0x604970);landmark(group(town,1.8,0,1.03),i)}
  else if(i===4){cabin(town,-.42,-1.4,3.22,2.48,1.90,0xc4b19d,0x504350);landmark(group(town,.9,0,1.4),i)}
@@ -322,7 +354,7 @@ function bankStrip(p,n,step){
  const g=new T.BufferGeometry();
  g.setAttribute("position",new T.Float32BufferAttribute(positions,3));g.setAttribute("color",new T.Float32BufferAttribute(shade,3));
  g.setIndex(indices);g.computeVertexNormals();
- const o=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));
+ const o=new T.Mesh(g,celPaint(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})));
  p.add(o);
 }
 function summit(p,x,z){
@@ -350,7 +382,7 @@ function summit(p,x,z){
   shade.push(rgb.r,rgb.g,rgb.b,rgb.r,rgb.g,rgb.b);ids.push(c,start,start+1);
  }
  const geom=new T.BufferGeometry();geom.setAttribute("position",new T.Float32BufferAttribute(pos,3));geom.setAttribute("color",new T.Float32BufferAttribute(shade,3));geom.setIndex(ids);geom.computeVertexNormals();
- p.add(new T.Mesh(geom,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,flatShading:true,fog:false})));
+ p.add(new T.Mesh(geom,celPaint(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,flatShading:true,fog:false}))));
 }
 export function distantShore(p){
  const n=144,step=Math.PI*2/n;bankStrip(p,n,step);

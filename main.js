@@ -38,7 +38,7 @@ function init(){
  let dayMode="night";
  try{if(localStorage.getItem(themeKey)==="day")dayMode="day"}catch{}
  let blendDay=Number(dayMode==="day");
- const dayColors={night:[0x242e51,0x9fb8ff,0x222d50,0xc1d3ff,0xffbe87,0x141f43].map(c=>new T.Color(c)),
+ const dayColors={night:[0x322d4c,0xa9acfa,0x272245,0xc2ccff,0xffb476,0x141b3b].map(c=>new T.Color(c)),
   day:[0xb6cad4,0xdbf1ff,0x9ba589,0xffebcc,0xbbdffc,0x9dcbe0].map(c=>new T.Color(c))};
  function applyDayLabel(){
   const day=dayMode==="day";world.dataset.lighting=dayMode;dayButton.ariaPressed=String(day);
