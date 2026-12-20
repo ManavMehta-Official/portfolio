@@ -818,104 +818,72 @@ function mooredBoat(p,x,z,heading,scale=1){
  bough(b,[0,.41,.75],[.83,.35,-.72],.025,0xe3a56f);
  return b;
 }
-function strawKasa(p){
- const g=group(p,0,.797,-.045);g.userData.facet="woven-kasa";
- const profile=[[.036,.154],[.108,.118],[.188,.067],[.26,.015],[.288,-.012],[.267,-.021]];
- const top=new T.LatheGeometry(profile.map(([r,h])=>new T.Vector2(r,h)),44);
- useSoft(mesh(g,top,0xc5a771,0,0,0),0xc5a771);
- const wicker=useSoft(mesh(g,new T.TorusGeometry(.278,.013,8,44),0x745640,0,-.011,0),0x745640);
- wicker.rotation.x=Math.PI/2;
- for(let j=0;j<3;j++){
-  const r=.102+.063*j, y=.120-.048*j;
-  const stitch=mesh(g,new T.TorusGeometry(r,.0027,5,36),j===1?0xdfc697:0x947354,0,y,0);
-  stitch.rotation.x=Math.PI/2;
- }
- for(let j=0;j<19;j++){
-  const a=j*Math.PI*2/19,x=Math.cos(a),z=Math.sin(a);
-  bough(g,[x*.090,.129,z*.090],[x*.265,.014,z*.265],.0025,j%2?0x8c6a4c:0xe2c993);
- }
- for(const x of [-.118,.118])bough(g,[x,-.014,-.014],[x*.81,-.202,.038],.006,0x8e7a61);
- return g;
-}
-function boatkeeper(b){
- const p=group(b,0,.40,-.31);p.userData.facet="boatkeeper";
- const indigo=0x455d72, seam=0xc6cab7, skin=0xc69472, charcoal=0x393b4e;
- // Kneeling position, separate folds and wrapping rather than a modern seat.
- for(const side of [-1,1]){
-  const leg=rounded(p,side*.103,.064,.16,.158,.151,.375,charcoal,.057);
-  leg.rotation.y=side*.14;
-  rounded(p,side*.115,.019,-.175,.107,.072,.165,0x8f8374,.024);
- }
- const coat=rounded(p,0,.324,-.060,.365,.416,.256,indigo,.087);coat.rotation.x=.13;coat.rotation.y=-.11;
- rounded(p,0,.145,-.17,.333,.055,.044,0xd3b38b,.013).rotation.z=-.08;
- rounded(p,0,.504,-.048,.207,.064,.210,0xe0cc9f,.025);
- // Running stitches down the back and a small painted wave emblem on the hem.
- for(let j=0;j<7;j++)box(p,-.072+((j%2)*.035),.236+j*.032,-.198+.002*j,.017,.009,.010,seam).rotation.z=-.24;
- waveEmblem(p,.078,.190,-.204,.063,seam);
- for(const side of [-1,1]){
-  const sleeve=rounded(p,side*.191,.324,.083,.144,.156,.29,indigo,.047);
-  sleeve.rotation.y=-side*.46;sleeve.rotation.x=.16;
-  const cuff=rounded(p,side*.144,.283,.212,.101,.099,.061,0xcac0a3,.023);cuff.rotation.y=-side*.33;
-  bough(p,[side*.142,.272,.235],[side*.111,.246,.390],.050,skin);
-  const palm=sphere(p,side*.103,.247,.38,.046,skin);palm.scale.set(.87,.75,1.15);
- }
- cyl(p,0,.559,-.038,.072,.080,.13,skin,14);
- const face=sphere(p,0,.661,-.046,.130,skin);face.scale.set(.92,1.17,1.);
- const hair=sphere(p,0,.712,-.103,.117,0x3b3542);hair.scale.set(1.10,.82,.77);
- for(const side of [-1,1]){
-  const ear=sphere(p,side*.119,.649,-.048,.033,skin);ear.scale.set(.49,1.16,.87);
-  rounded(p,side*.043,.676,.075,.022,.010,.014,0x3c3441,.005).rotation.y=side*.18;
- }
- const nose=sphere(p,0,.643,.082,.025,skin);nose.scale.set(.77,.87,1.12);
- strawKasa(p);
- return p;
-}
-function scullingOar(parent){
- const g=group(parent,-.57,.515,-1.11);g.userData.facet="ro-sculling-oar";
- bough(g,[.49,.207,.92],[-.139,-.112,-.357],.031,0xb68a5c);
- bough(g,[-.139,-.112,-.357],[-.37,-.382,-1.0],.033,0x96724f);
- const blade=rounded(g,-.335,-.321,-.925,.172,.056,.490,0x93694b,.022);
- blade.rotation.x=-.35;blade.rotation.y=.28;
- const grip=rounded(g,.466,.201,.851,.072,.066,.136,0x654b42,.017);grip.rotation.y=.41;
- for(let j=0;j<3;j++)cyl(g,0,-.018+j*.018,0,.041,.041,.011,0xd7b98e,10);
- batchStatic(g);
- return g;
-}
-export function moveScullingOar(vessel,time,speed,dt,reduced){
- const rig=vessel.userData.scull;if(!rig||reduced)return;
- const drive=Math.min(1,Math.abs(speed)/8);
- const targetYaw=.09*drive*Math.sin(time*(2.0+drive*1.25));
- const targetRoll=.077*drive*Math.cos(time*(2.0+drive*1.25));
- rig.rotation.y=T.MathUtils.damp(rig.rotation.y,targetYaw,10,dt);
- rig.rotation.x=T.MathUtils.damp(rig.rotation.x,targetRoll,10,dt);
-}
 export function boat(scene){
- const b=group(scene);b.userData.facet="wasen-skiff";
- riverHull(b,true);
- // Narrow bare wood benches and warm cedar rail with no glass or motor.
- for(const z of [-.79,-.34,.50]){
-  rounded(b,0,z>0?.41:.395,z,z>.4?.93:1.10,.055,.154,0xb78c5e,.020);
-  box(b,0,.426,z+.038,z>.4?.83:1.01,.015,.018,0xd6ab75);
+ const b=group(scene), navy=0x182943, enamel=0xdccbb0, stripe=0x936157, wood=0x906d55;
+ b.userData.facet="original-motorboat";
+ // The bow is +Z, matching the steering and the chase camera.
+ function shell(y,h,sx,sz,color){
+  const plan=new T.Shape().moveTo(-.62,-1.14).lineTo(.62,-1.14)
+   .quadraticCurveTo(.80,-.70,.72,.24).quadraticCurveTo(.65,1.04,0,1.73)
+   .quadraticCurveTo(-.65,1.04,-.72,.24).quadraticCurveTo(-.80,-.70,-.62,-1.14);
+  const geo=new T.ExtrudeGeometry(plan,{depth:h,bevelEnabled:true,bevelSegments:1,bevelSize:.045,bevelThickness:.027,curveSegments:5});
+  geo.rotateX(-Math.PI/2);geo.rotateY(Math.PI);
+  const m=mesh(b,geo,color,0,y,0);m.scale.set(sx,1,sz);return m;
  }
- rounded(b,0,.553,1.22,.344,.074,.39,0xb78d60,.024).rotation.x=-.22;
- rounded(b,0,.662,1.618,.148,.094,.22,0x886447,.030).rotation.x=-.22;
- const lash=mesh(b,new T.TorusGeometry(.082,.013,8,24),0xd9ba8a,0,.737,1.495);
- lash.rotation.x=-Math.PI/2;
- for(const side of [-1,1]){
-  for(let j=0;j<6;j++){
-   const z=-.91+j*.352;const x=(.735-.22*(z/1.45)**2)*side;
-   const nail=box(b,x,.384,z,.045,.023,.032,0x554547);nail.rotation.y=side*.10;
-  }
-  rounded(b,side*.52,.469,-1.12,.118,.062,.34,0x8c6547,.019);
+ shell(-.06,.25,.88,.99,navy);shell(.16,.10,.99,1,stripe);shell(.27,.15,1,1,enamel);
+ shell(.42,.025,.89,.94,0x465267);
+ // Stern bench, planked cockpit and padded rails.
+ box(b,0,.46,-.88,1.17,.095,.21,wood);
+ box(b,0,.46,-1.15,1.16,.075,.085,navy);
+ for(let i=0;i<6;i++)box(b,(i-2.5)*.18,.46,-.02,.17,.035,1.16,i%2?0xa68062:0xb18a66);
+ for(const x of [-1,1]){
+  box(b,x*.66,.49,-.37,.102,.12,1.17,enamel);
+  const rail=box(b,x*.51,.49,.66,.102,.11,.84,enamel);rail.rotation.y=-x*.35;
+  box(b,x*.65,.56,-.69,.065,.032,.19,0x63717b);
+  box(b,x*.56,.51,-1.03,.19,.038,.075,0x6b7482)
  }
- const support=rounded(b,-.56,.489,-1.107,.163,.145,.181,0x795840,.036);
- cyl(b,-.57,.541,-1.11,.045,.049,.10,0x614d41,8);
- // Paper lantern on the opposite gunwale, not at the bow like a motor light.
- const staff=cyl(b,.59,.65,-.92,.020,.029,.42,0x775b48,8);
- paperLantern(b,.59,.857,-.923,.072);
- boatkeeper(b);
+ for(let i=0;i<4;i++)box(b,0,.473,1.11+i*.095,.59-i*.106,.039,.09,i%2?0xc09670:0xba8a65);
+ box(b,0,.54,1.41,.28,.048,.078,0x7a7786);
+ luminous(box(b,-.57,.55,.79,.086,.071,.12,0xffa1a3),0xdd6e67);luminous(box(b,.57,.55,.79,.086,.071,.12,0x74c9ad),0x88cfb2);
+ // Helm console, upright windscreen with frame and little lit instruments.
+ box(b,0,.62,.43,.57,.32,.34,0xc7a787);box(b,0,.77,.46,.62,.057,.35,navy);
+ const glass=new T.Mesh(new T.BoxGeometry(.66,.27,.022),new T.MeshLambertMaterial({color:0x6b9db2,transparent:true,opacity:.39,depthWrite:false}));
+ glass.position.set(0,.91,.61);glass.rotation.x=-.30;glass.name="original-windscreen";b.add(glass);
+ for(const x of [-.345,.345]){const post=box(b,x,.91,.61,.026,.27,.027,0xa4b4b9);post.rotation.x=-.30;}
+ box(b,0,1.036,.572,.71,.027,.028,0xb4b4a9);
+ for (let i=0;i<3;i++)luminous(box(b,(i-1)*.1,.76,.251,.037,.027,.018,0xffdbaa),i===1?0xc9e5e4:0xf5cb88);
+ const wheel=mesh(b,new T.TorusGeometry(.132,.017,6,12),0x242f43,0,.817,.169);wheel.rotation.x=-.17;
+ for(let i=0;i<3;i++){const a=i*Math.PI*2/3;const spoke=box(b,Math.cos(a)*.052,.817+Math.sin(a)*.052,.168,.104,.021,.027,0x2c3242);spoke.rotation.z=a}
+ // Driver, with a saffron jacket, cap and hands at the wheel.
+ const driver=group(b,0,.52,-.26);driver.userData.facet="original-saffron-driver";
+ box(driver,0,.035,-.03,.47,.10,.46,0x463f52);box(driver,0,.171,-.24,.49,.33,.075,0x4e495b);
+ for(const k of [-1,1]){
+  box(driver,k*.121,.18,.16,.17,.158,.35,0x30425b);
+  box(driver,k*.12,.113,.29,.15,.11,.25,0x25384f);
+ }
+ const torso=box(driver,0,.353,-.035,.384,.44,.23,0xa85c43);torso.rotation.x=.10;
+ box(driver,0,.408,-.16,.372,.075,.024,0xc58d5d);
+ box(driver,0,.517,-.04,.24,.078,.23,0xc49469);
+ cyl(driver,0,.584,-.025,.078,.088,.12,0xc89976,7);
+ const head=mesh(driver,new T.SphereGeometry(.153,8,6),0xc89674,0,.712,-.008);head.scale.z=.89;
+ const hair=mesh(driver,new T.SphereGeometry(.159,8,5),0x3b3541,0,.738,-.04);hair.scale.set(1,.81,.77);
+ const brim=cyl(driver,0,.802,-.032,.223,.213,.037,0xcead74,10);brim.scale.z=1.10;
+ cyl(driver,0,.855,-.028,.126,.159,.10,0xc8a16b,9);
+ cyl(driver,0,.827,-.028,.16,.168,.034,0x72544c,9);
+ for(const k of [-1,1]){
+  const arm=box(driver,k*.205,.344,.11,.117,.115,.325,0xa85c43);arm.rotation.x=.21;arm.rotation.y=-k*.20;
+  box(driver,k*.108,.31,.409,.102,.091,.114,0xc89976);
+ }
+ // Outboard housing, trim, prop shaft and navigation lamp above the stern.
+ box(b,0,.39,-1.25,.44,.19,.24,0x465b70);
+ box(b,0,.53,-1.36,.41,.33,.30,navy);box(b,0,.71,-1.35,.39,.071,.28,0x687780);
+ box(b,0,.60,-1.525,.29,.033,.021,0xad7a67);
+ for(let i=0;i<3;i++)box(b,0,.51-.034*i,-1.52,.19,.013,.019,0x84919d);
+ box(b,0,.16,-1.36,.17,.35,.18,0x29354b);
+ box(b,0,.043,-1.51,.31,.06,.15,0x5b6475);
+ cyl(b,-.42,.68,-1.031,.019,.026,.36,0x5e697a,7);
+ luminous(sphere(b,-.42,.88,-1.031,.056,0xffdfa2),0xffd79b);
  batchStatic(b);
- b.userData.scull=scullingOar(b);
  return b;
 }
 export function interior(i){

@@ -2,7 +2,7 @@ import * as T from "three";
 import {nightSky,waterShader,seaVertexShader,waveGLSL,waterHeight} from "./night.js";
 import {routeAround,newCameraRig,updateCameraRig,arrivalPose,stepSteering,startDeparture,departureFrame} from "./navigation.js";
 import {projects} from "./projects.js";
-import {island,illum,boat,interior,mesh,batchStatic,distantShore,lighthouseLamp,lighthouseAngle,bankAngle,waterWake,constrainToLagoon,setIslandDaylight,moveScullingOar} from "./scenery.js";
+import {island,illum,boat,interior,mesh,batchStatic,distantShore,lighthouseLamp,lighthouseAngle,bankAngle,waterWake,constrainToLagoon,setIslandDaylight} from "./scenery.js";
 const el=id=>document.getElementById(id);
 const themeKey="portfolio-daylight";
 const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -176,7 +176,6 @@ function init(){
   const waveRoll=reduced?0:Math.max(-.10,Math.min(.10,(heightAt(fz*.6,-fx*.6)-heightAt(-fz*.6,fx*.6))*.55));
   vessel.position.set(pos.x,.036+(head+tail)*.5,pos.z);
   vessel.rotation.set(pitch,heading,bank+waveRoll,"YXZ");
-  moveScullingOar(vessel,time,mode==="sail"?speed:0,dt,reduced);
   const sweep=lighthouseAngle(time);
   beacon.rotation.y=sweep;beacon.visible=mode!=="chart"&&dusk>.006;
   beacon.userData.shaft.material.uniforms.brightness.value=dusk;beacon.userData.spot.intensity=168*dusk;
