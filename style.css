@@ -174,10 +174,11 @@
  .opening-deck{top:calc(clamp(78px,15vh,125px) + clamp(39px,11.65vw,77px)*1.75 + 42px)}
 }
 
-/* Single nameplate; keep the map controls at the right without a wordmark. */
+/* Stacked nameplate; the right-side map controls keep their alignment. */
 #world header{justify-content:flex-end}
-#opening h1{font-size:clamp(48px,10.18vw,185px)}
+#opening h1{font-size:clamp(58px,11.65vw,205px);line-height:.88;letter-spacing:.022em;text-shadow:0 3px 18px #13152e65}
+#opening h1 span{padding-left:0}
 @media(max-width:660px){
- #opening h1{font-size:clamp(34px,13.5vw,84px)}
- .opening-deck{top:calc(clamp(78px,15vh,125px) + clamp(34px,13.5vw,84px)*.87 + 21px)}
+ #opening h1{font-size:clamp(49px,15.6vw,96px)}
+ .opening-deck{top:calc(clamp(78px,15vh,125px) + clamp(49px,15.6vw,96px)*1.76 + 24px)}
 }
