@@ -85,3 +85,29 @@ export function arrivalPose(center,dock,portrait,position,look){
  look.set(center.x+x*.8,center.y+1.0,center.z+z*.8);
  position.set(center.x+x*back+z*side,look.y+Math.hypot(back-.8,side),center.z+z*back-x*side);
 }
+
+// Interpolate the actual camera view, not a guess from the boat's last yaw.
+// An orbit around the moving aim point avoids cutting through it on reversals.
+export function startDeparture(eye,look,fov,toEye,toLook) {
+ const yaw=Math.atan2(eye.x-look.x,eye.z-look.z);
+ const goalYaw=Math.atan2(toEye.x-toLook.x,toEye.z-toLook.z);
+ return {
+  look:look.clone(),yaw,toYaw:yaw+angularDelta(yaw,goalYaw),radius:Math.hypot(eye.x-look.x,eye.z-look.z),
+  lift:eye.y-look.y,fov,elapsed:0,
+  duration:1.62+.52*Math.abs(angularDelta(yaw,goalYaw))/Math.PI
+ };
+}
+export function departureFrame(from,toEye,toLook,toFov,dt,eye,look){
+ const u=Math.min(1,from.elapsed/from.duration);
+ from.elapsed+=Math.max(0,dt);
+ if(u===1){eye.copy(toEye);look.copy(toLook);return toFov;}
+ const w=u*u*u*(u*(u*6-15)+10);
+ const dx=toEye.x-toLook.x, dz=toEye.z-toLook.z;
+ from.toYaw+=angularDelta(from.toYaw,Math.atan2(dx,dz));
+ const yaw=from.yaw+w*(from.toYaw-from.yaw);
+ const radius=from.radius+w*(Math.hypot(dx,dz)-from.radius);
+ const lift=from.lift+w*(toEye.y-toLook.y-from.lift);
+ look.copy(from.look).lerp(toLook,w);
+ eye.set(look.x+Math.sin(yaw)*radius,look.y+lift,look.z+Math.cos(yaw)*radius);
+ return from.fov+w*(toFov-from.fov);
+}

@@ -1,6 +1,6 @@
 import * as T from "three";
 import {nightSky,waterShader,seaVertexShader,waveGLSL,waterHeight} from "./night.js";
-import {routeAround,newCameraRig,updateCameraRig,arrivalPose,stepSteering} from "./navigation.js";
+import {routeAround,newCameraRig,updateCameraRig,arrivalPose,stepSteering,startDeparture,departureFrame} from "./navigation.js";
 import {projects} from "./projects.js";
 import {island,illum,boat,interior,mesh,batchStatic,distantShore,lighthouseLamp,lighthouseAngle,bankAngle,waterWake,constrainToLagoon} from "./scenery.js";
 const el=id=>document.getElementById(id);
@@ -67,7 +67,7 @@ function init(){
  let mode="sail",previousChart="sail",last=performance.now(),speed=0,heading=-2.73, target=null,race=null,docked=-1,drag=null,waypoints=[],bank=0,yawRate=0,lastRender=0,renderKey="",layout=0;
  const spawn=new T.Vector3(9.6,0,43), pos=spawn.clone(), pivot=new T.Vector3(0,0,5), camPos=new T.Vector3(12,11.5,60), focus=new T.Vector3(-.8,2.1,24), keys=new Set(), seen=new Set();
  const pins=projects.map((p,i)=>{const b=document.createElement("button");b.innerHTML='<span>'+String(i+1).padStart(2,"0")+'</span>'+p[1];b.addEventListener("click",()=>route(i));markers.append(b);return b});
- let chase=newCameraRig(heading), lastView=null, transition=0, approach=null;
+ let chase=newCameraRig(heading), lastView=null, departure=null, approach=null, releaseDock=null;
  const camGoal=new T.Vector3(), lookGoal=new T.Vector3(), work=new T.Vector3(), move=new T.Vector3(), arrivalEye=new T.Vector3(), arrivalLook=new T.Vector3();
  const angle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
  const inWorld=()=>world.getBoundingClientRect().bottom>0&&world.getBoundingClientRect().top<innerHeight;
@@ -136,7 +136,7 @@ function init(){
   color(scene.fog.color,0);color(lights.ambient.color,1);color(lights.ambient.groundColor,2);
   color(lights.key.color,3);color(lights.rim.color,4);color(scene.background,5);
   lights.ambient.intensity=1.12+.36*blendDay;lights.key.intensity=2.08+1.15*blendDay;lights.rim.intensity=.56-.12*blendDay;
-  sky.material.uniforms.daylight.value=blendDay;seaUniforms.daylight.value=blendDay;
+  sky.material.uniforms.daylight.value=blendDay;sky.material.uniforms.driftTime.value=time;seaUniforms.daylight.value=blendDay;
   const dusk=(1-blendDay)**1.6;
   for(const lamp of lamps)lamp.material.opacity=lamp.userData.duskOpacity*(.13+.87*dusk);
   if(mode==="sail"&&!dialog.open){
@@ -190,29 +190,39 @@ function init(){
   }else{
    if(mode==="land"){const a=land[docked];arrivalPose(a.center,a.dock,portrait(),camGoal,lookGoal)}
    else{
-    if(lastView!=="sail"){chase=newCameraRig(heading);approach=null;}
+    if(lastView!=="sail"){
+     chase=newCameraRig(heading);approach=null;
+     releaseDock=lastView==="land"||lastView==="room"?land[docked]:null;
+    }
+    if(releaseDock&&pos.distanceTo(releaseDock.dock)>9)releaseDock=null;
     let dockRange=Infinity;
-    if(target!==null){approach=land[target];dockRange=pos.distanceTo(approach.dock);}
+    const guided=target!==null&&land[target]!==releaseDock;
+    if(guided){approach=land[target];dockRange=pos.distanceTo(approach.dock);}
     else {
-     // Keep the same island while fading out the approach, rather than
-     // briefly framing another shore across the lagoon.
-     if(approach&&pos.distanceTo(approach.dock)<8.5)dockRange=pos.distanceTo(approach.dock);
+     // Keep the active pose through its entire fade instead of dropping
+     // a nearby dock as soon as the boat crosses the range boundary.
+     if(approach&&chase.dock>.002)dockRange=pos.distanceTo(approach.dock);
      else{
       approach=null;
-      for(const a of land){const d=pos.distanceTo(a.dock);if(d<6&&d<dockRange){approach=a;dockRange=d;}}
+      for(const a of land){if(a===releaseDock)continue;const d=pos.distanceTo(a.dock);if(d<6&&d<dockRange){approach=a;dockRange=d;}}
      }
     }
-    frameFov=updateCameraRig(chase,{boat:pos,heading,turnRate,speed,dockRange,guided:target!==null,portrait:portrait(),reduced,dt,approach,arrivalEye,arrivalLook},camGoal,lookGoal);
+    frameFov=updateCameraRig(chase,{boat:pos,heading,turnRate,speed,dockRange,guided,portrait:portrait(),reduced,dt,approach,arrivalEye,arrivalLook},camGoal,lookGoal);
    }
    if(!lastView||lastView==="chart"||reduced){
-    camPos.copy(camGoal);focus.copy(lookGoal);transition=0;
+    camPos.copy(camGoal);focus.copy(lookGoal);departure=null;
+   }else if(mode==="sail"){
+    if(lastView==="land"||lastView==="room")departure=startDeparture(camPos,focus,camera.fov,camGoal,lookGoal);
+    if(departure){
+     const done=departure.elapsed>=departure.duration;
+     frameFov=departureFrame(departure,camGoal,lookGoal,frameFov,dt,camPos,focus);
+     if(done)departure=null;
+    }else{camPos.copy(camGoal);focus.copy(lookGoal);}
    }else{
-    if(lastView!==mode)transition=1;
-    const ease=1-Math.exp(-(mode==="land"?3.0:3.45)*dt);
-    const follow=mode==="land"?ease:1-transition*(1-ease);
+    departure=null;
+    const follow=1-Math.exp(-3.0*dt);
     camPos.lerp(camGoal,follow);focus.lerp(lookGoal,follow);
     frameFov=camera.fov+(frameFov-camera.fov)*follow;
-    transition*=Math.exp(-3.65*dt);
    }
    camera.position.copy(camPos);camera.lookAt(focus);
   }

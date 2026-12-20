@@ -64,6 +64,42 @@ function pine(p,x,y,z,h,c){
  }
  return g;
 }
+const cherryColors=[0xc77091,0xe18fa9,0xf2b3c6,0xf7c8ce];
+function bough(p,a,b,thickness,color){
+ const d=new T.Vector3(...b).sub(new T.Vector3(...a));
+ const twig=cyl(p,(a[0]+b[0])*.5,(a[1]+b[1])*.5,(a[2]+b[2])*.5,thickness*.48,thickness,d.length(),color,7);
+ twig.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());
+}
+function cherry(p,x,y,z,h,seed){
+ const g=group(p,x,y,z);g.rotation.y=random(seed,33)*Math.PI*2;g.scale.setScalar(h);
+ const bark=0x774956;
+ bough(g,[0,0,0],[.05,.63,0],.073,bark);
+ for(let j=0;j<4;j++){
+  const a=j*Math.PI/2+random(j,seed)*.7,r=.25+random(j,seed+9)*.08;
+  const bx=Math.cos(a)*r,bz=Math.sin(a)*r,by=.73+random(j,seed+4)*.16;
+  bough(g,[.03,.38+random(j,seed+1)*.16,0],[bx,by,bz],.043,bark);
+  const bloom=sphere(g,bx,by,bz,.23+random(j,seed+15)*.07,cherryColors[j]);
+  bloom.scale.set(1.22,.70,1.05);
+  const top=sphere(g,bx*.82,by+.17,bz*.76,.19,cherryColors[(j+2)%4]);
+  top.scale.set(1.24,.77,1.05);
+ }
+ for(let j=0;j<5;j++){
+  const a=j*2.4,r=.25+random(j,seed+12)*.39;
+  const petal=sphere(g,Math.cos(a)*r,.027,Math.sin(a)*r,.045,cherryColors[j%4]);petal.scale.set(1,.15,.71);
+ }
+ return g;
+}
+function broadleaf(p,x,y,z,h,c,variant=0){
+ const g=group(p,x,y,z);g.scale.setScalar(h);
+ cyl(g,0,.31,0,.047,.085,.63,0x78684d,8);
+ const widths=variant?[.18,.20,.22]:[.26,.30,.32];
+ for(let i=0;i<3;i++){
+  const a=i*2.4,spread=variant?.085:.16, up=variant?.64+i*.16:.68+i*.10;
+  const crown=sphere(g,Math.cos(a)*spread,up,Math.sin(a)*spread,widths[i],i===1?0x81965b:c);
+  crown.scale.set(1,variant?1.45:.80,1);
+ }
+ return g;
+}
 function roof(p,x,y,z,w,h,d,c){const g=new T.CylinderGeometry(w/Math.sqrt(2),w/Math.sqrt(2),d,3);const m=mesh(p,g,c,x,y,z);m.rotation.z=Math.PI/2;m.rotation.y=Math.PI/2;m.scale.z=h/w*2;return m}
 function cabin(p,x,z,w,d,h,wall,roofColor){
  const g=group(p,x,0,z);
@@ -214,11 +250,16 @@ export function island(scene,i,preset){
  terrain(p,i,[[7.95,-.65],[8.22,-.16],[8.25,.025],[8.16,.15],[7.85,.31]],0xa1a885);
  terrain(p,i,[[7.92,.29],[7.81,.393],[7.65,.502],[7.55,.54]],0xe0c99b);
  terrain(p,i,[[7.14,.537],[6.99,.62],[6.83,.696],[6.66,.73],[6.42,.73]],tones[i]);
- ring(p,i,8.65,.06,0xfff5da,.63);ring(p,i,9.12,.049,0xe2ecdc,.36);
+ ring(p,i,8.65,.06,0xffffff,.57);ring(p,i,9.12,.049,0xffffff,.28);
  for(let j=0;j<27;j++){
   const a=random(j+5,i)*Math.PI*2,r=4.05+2.25*random(j+22,i);const x=Math.cos(a)*r,z=Math.sin(a)*r*.74;
   if(z>2.5&&Math.abs(x)<1.8)continue;
-  if(j<13)pine(p,x,.72,z,.9+1.12*random(j+11,i),j%3?0x4e7767:0x648c68);
+  if(j<13){
+   const h=.9+1.12*random(j+11,i);
+   if([2,3,4,5].includes(i)&&j%4===1)cherry(p,x,.72,z,h*1.17,j+i*29);
+   else if(j%4===0||j%4===2)broadleaf(p,x,.72,z,h,j%4===0?0x648f65:0x6a8e6e,Number(j%4===2));
+   else pine(p,x,.72,z,h,j%3?0x4e7767:0x648c68);
+  }
   else{const q=sphere(p,x,.73,z,.19+.37*random(j+43,i),j%2?grass[i]:0xa99e83);q.scale.set(1.12,.52,.83)}
  }
  const town=group(p,0,.73,0);
@@ -322,7 +363,8 @@ export function distantShore(p){
    const h=(deep?2.4:1.7)+random(i,k+10)*(deep?3.6:2.75);
    if(!deep&&(i%13===0||i%13===1)&&i%3===1){const o=cabin(p,x,z,1.55,1.28,1.52,0x888292,0x43546a);o.position.y=y;continue}
    const col=[0x425c74,0x51647b,0x41556f,0x627589,0x526780][i%5];
-   if(i%5===1){cyl(p,x,y+h*.3,z,.13,.28,h*.63,0x3f4659,7);const crown=sphere(p,x,y+h*.77,z,h*.44,col);crown.scale.set(1.04,.89,.88);}
+   if(!deep&&((i>=23&&i<=29)||(i>=47&&i<=50)||(i>=100&&i<=104)))cherry(p,x,y,z,h*.93,i);
+   else if(i%5===1||i%5===3)broadleaf(p,x,y,z,h,col,Number(i%5===3));
    else pine(p,x,y,z,h,col);
    if(!deep&&i%2===0){const [bx,bz]=shorePoint(a,1.25+random(i,6)*.8);const stone=sphere(p,bx,.59,bz,.22+random(i,11)*.6,0x5e6681);stone.scale.set(1.35,.48,.92)}
   }

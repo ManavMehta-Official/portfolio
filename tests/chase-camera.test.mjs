@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Box3,PerspectiveCamera,Scene,Vector3} from 'three';
-import {chasePose,newCameraRig,updateCameraRig,stepSteering,routeAround,waterLeg} from '../navigation.js';
+import {chasePose,newCameraRig,updateCameraRig,stepSteering,startDeparture,departureFrame,routeAround,waterLeg} from '../navigation.js';
 import {boat,points} from '../scenery.js';
 
 test('the closer camera changes yaw exactly with the boat, even across north',()=>{
@@ -98,4 +98,36 @@ test('rudder ramps in and out, with consistent turns at 30, 60 and 120 Hz',()=>{
   results.push(yaw);
  }
  assert.ok(Math.max(...results)-Math.min(...results)<1e-9);
+});
+
+test('departure starts at the rendered view and reaches chase without a jump',()=>{
+ for(const aspect of [16/10,390/844]) {
+  const fromEye=new Vector3(4,21,22),fromLook=new Vector3(0,1,1),goalLook=new Vector3(0,1,9);
+  const goalEye=new Vector3(-.12,3.1,1),eye=new Vector3(),look=new Vector3();
+  const phase=startDeparture(fromEye,fromLook,55,goalEye,goalLook);
+  assert.ok(Math.abs(departureFrame(phase,goalEye,goalLook,53,1/60,eye,look)-55)<1e-9);
+  assert.ok(eye.distanceTo(fromEye)<1e-9&&look.distanceTo(fromLook)<1e-9);
+  const cam=new PerspectiveCamera(55,aspect,.2,340);
+  const direction=new Vector3();
+  for(let i=0;i<140;i++){
+   const before=eye.clone(),prev=look.clone().sub(eye).normalize();
+   cam.fov=departureFrame(phase,goalEye,goalLook,53,1/60,eye,look);
+   assert.ok(eye.distanceTo(before)<1.35);
+   direction.copy(look).sub(eye).normalize();
+   assert.ok(prev.angleTo(direction)<.08);
+   assert.ok(Math.hypot(eye.x-look.x,eye.z-look.z)>7);
+  }
+  assert.deepEqual(eye,goalEye);assert.deepEqual(look,goalLook);assert.equal(cam.fov,53);
+ }
+});
+test('the departure remains continuous if steering changes the target across north',()=>{
+ const fromEye=new Vector3(0,21,20),fromLook=new Vector3(),goalLook=new Vector3(0,.91,2);
+ const goalEye=new Vector3(.02,3,-8),eye=new Vector3(),look=new Vector3();
+ const phase=startDeparture(fromEye,fromLook,55,goalEye,goalLook);
+ for(let i=0;i<140;i++){
+  const before=eye.clone();
+  goalEye.x=.02*Math.cos(i*.13);
+  departureFrame(phase,goalEye,goalLook,53,1/60,eye,look);
+  if(i>0)assert.ok(eye.distanceTo(before)<1.3);
+ }
 });

@@ -46,3 +46,13 @@ test('all shores stop the boat and routes remain inside the new lagoon',()=>{
  batchStatic(scene);let colored=0;scene.traverse(o=>{if(o.isMesh&&o.material.vertexColors){assert.ok(o.geometry.getAttribute("color"));colored++}});
  assert.equal(colored,2);
 });
+
+test('cherry palettes appear in the island grove and distant shoreline batches',()=>{
+ const hasBloom=(scene)=>{
+  batchStatic(scene);
+  const colors=new Set();scene.traverse(o=>{if(o.isMesh&&o.material.color)colors.add(o.material.color.getHex())});
+  return [0xc77091,0xe18fa9,0xf2b3c6,0xf7c8ce].every(c=>colors.has(c));
+ };
+ const garden=new Scene();island(garden,3);assert.ok(hasBloom(garden));
+ const coast=new Scene();distantShore(coast);assert.ok(hasBloom(coast));
+});
