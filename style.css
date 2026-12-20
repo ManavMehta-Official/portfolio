@@ -23,3 +23,18 @@
 #world #arrival .eyebrow,#world #exhibit-controls .eyebrow{color:#ebca91}
 #world :focus-visible{outline-color:#fff1ae}
 @media(max-width:660px){#world header{padding:13px 10px}#world .tourActions button{font-size:11px;padding-inline:8px}#world #progress{font-size:9px;padding:8px 6px}#world #beacons button{font-size:10px;padding-inline:6px}}
+
+#day-night{display:inline-flex;align-items:center;gap:6px;min-width:64px;justify-content:center}
+#day-symbol{font-size:16px;line-height:1}
+#world[data-lighting="day"]{background:#bfe1e5}
+#world[data-lighting="day"] .brand{color:#213d56;text-shadow:0 1px 3px #eef9fbe0}
+#world[data-lighting="day"] .brand small{color:#395b6d}
+#world[data-lighting="day"] .brand b span{color:#883b2a}
+#world[data-lighting="day"] button:not(.primary),#world[data-lighting="day"] .actions a,#world[data-lighting="day"] #progress,#world[data-lighting="day"] #tips,#world[data-lighting="day"] #reg-status{background:#f7fbf5ec;border-color:#809fa1;color:#20394d;box-shadow:0 2px 0 #315662}
+#world[data-lighting="day"] button:not(.primary):hover,#world[data-lighting="day"] .actions a:hover{background:#fff}
+#world[data-lighting="day"] :focus-visible{outline-color:#873d21}
+#world[data-lighting="day"] #beacons button span{color:#87432e}
+#world[data-lighting="day"] #beacons button:before{background:#eaf8f7}
+#world[data-lighting="day"] #arrival,#world[data-lighting="day"] #exhibit-controls{background:#f6fbf4f5;border-color:#809fa1;color:#20394d;box-shadow:0 3px 0 #315662}
+#world[data-lighting="day"] #arrival .eyebrow,#world[data-lighting="day"] #exhibit-controls .eyebrow{color:#425b64}
+@media(max-width:660px){#day-night{min-width:36px}#day-text{display:none}}

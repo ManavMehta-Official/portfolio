@@ -7,9 +7,10 @@ const cyl=(p,x,y,z,a,b,h,c,n=12)=>mesh(p,new T.CylinderGeometry(a,b,h,n),c,x,y,z
 const sphere=(p,x,y,z,r,c)=>mesh(p,new T.IcosahedronGeometry(r,0),c,x,y,z);
 const group=(p,x=0,y=0,z=0)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);return g};
 export function illum(scene,room=false){
- scene.add(new T.HemisphereLight(room?0xffe6b0:0x9fb8ff,0x222d50,room?1.8:1.12));
+ const ambient=new T.HemisphereLight(room?0xffe6b0:0x9fb8ff,0x222d50,room?1.8:1.12);scene.add(ambient);
  const moon=new T.DirectionalLight(0xc1d3ff,room?1.15:2.08);moon.position.set(38,32,-33);scene.add(moon);
  const rim=new T.DirectionalLight(0xffbe87,room?1.3:.56);rim.position.set(-18,12,25);scene.add(rim);
+ return {ambient,key:moon,rim};
 }
 const luminance=new Map();
 function luminous(o,c){if(!luminance.has(c))luminance.set(c,new T.MeshBasicMaterial({color:c,toneMapped:false}));o.material=luminance.get(c);return o}
@@ -29,7 +30,7 @@ function glow(p,x,y,z,r,pool=false){
  const material=glowSurface.clone();material.map=glowTexture();material.opacity=pool?.64:.88;material.depthTest=pool;
  const m=new T.Mesh(glowPlane,material);m.position.set(x,y,z);m.scale.set(pool?r*1.8:r,r,1);
  if(pool)m.rotation.x=-Math.PI/2;else m.userData.billboard=true;
- m.renderOrder=pool?2:3;p.add(m);return m;
+ m.userData.duskOpacity=material.opacity;m.renderOrder=pool?2:3;p.add(m);return m;
 }
 function lantern(p,x,y,z,seed=0){
  cyl(p,x,y+.49,z,.048,.052,1.01,0x332f43,6);
@@ -103,13 +104,14 @@ export function lighthouseLamp(island){
  bulb.rotation.x=.135;
  const length=27, wide=4.25;
  const shaft=new T.Mesh(new T.CylinderGeometry(wide,.115,length,24,1,true),new T.ShaderMaterial({
-  transparent:true,depthWrite:false,side:T.BackSide,blending:T.AdditiveBlending,
+  transparent:true,depthWrite:false,side:T.BackSide,blending:T.AdditiveBlending,uniforms:{brightness:{value:1}},
   vertexShader:"varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-  fragmentShader:"varying vec2 v;void main(){float a=pow(max(0.,1.-v.y),1.5)*smoothstep(0.,.04,v.y);gl_FragColor=vec4(1.,.77,.39,.165*a);}"
+  fragmentShader:"uniform float brightness;varying vec2 v;void main(){float a=pow(max(0.,1.-v.y),1.5)*smoothstep(0.,.04,v.y);gl_FragColor=vec4(1.,.77,.39,.165*a*brightness);}"
  }));
  shaft.rotation.x=Math.PI/2;shaft.position.z=length*.5;shaft.renderOrder=4;bulb.add(shaft);
  const spot=new T.SpotLight(0xffd891,168,34,.193,.74,1.5);spot.position.z=.19;spot.target.position.z=18;bulb.add(spot,spot.target);
  luminous(box(rotor,0,0,.48,.29,.28,.15,0xffe3a5),0xffe3a5);
+ rotor.userData.shaft=shaft;rotor.userData.spot=spot;
  return rotor;
 }
 export function lighthouseAngle(time){
@@ -118,34 +120,43 @@ export function lighthouseAngle(time){
 }
 export function bankAngle(current,turn,speed,dt){
  const tilt=Math.max(-2.4,Math.min(2.4,turn)) / 2.4;
- const amount=.045+.119*Math.min(1,Math.abs(speed)/15);
- return current+(-tilt*amount-current)*(-Math.expm1(-6.5*Math.max(0,dt)));
+ const amount=.052+.255*Math.min(1,Math.abs(speed)/15);
+ return current+(-tilt*amount-current)*(-Math.expm1(-5.6*Math.max(0,dt)));
 }
 export function waterWake(scene,waves="float seaHeight(vec2 p,float t){return 0.;}"){
  const samples=[], count=70, strips=3, positions=new Float32Array(count*strips*6), fades=new Float32Array(count*strips*2), coords=new Float32Array(count*strips*4);
- const g=new T.BufferGeometry(), pos=new T.BufferAttribute(positions,3), fade=new T.BufferAttribute(fades,1), uv=new T.BufferAttribute(coords,2);
+ const g=new T.BufferGeometry(), pos=new T.BufferAttribute(positions,3), fade=new T.BufferAttribute(fades,1), uv=new T.BufferAttribute(coords,2),lane=new Float32Array(count*strips*2);
+ for(let i=0;i<lane.length;i++)lane[i]=Math.floor((i%(strips*2))/2)===1?1:0;
  pos.setUsage(T.DynamicDrawUsage);fade.setUsage(T.DynamicDrawUsage);uv.setUsage(T.DynamicDrawUsage);
  const idx=[];
  for(let j=0;j<count-1;j++)for(let k=0;k<strips;k++){const n=j*strips*2+k*2,b=n+strips*2;idx.push(n,n+1,b,b,n+1,b+1)}
- g.setIndex(idx);g.setAttribute("position",pos);g.setAttribute("aFade",fade);g.setAttribute("uv",uv);g.setDrawRange(0,0);
- const clock={value:0};
+ g.setIndex(idx);g.setAttribute("position",pos);g.setAttribute("aFade",fade);g.setAttribute("uv",uv);g.setAttribute("lane",new T.BufferAttribute(lane,1));g.setDrawRange(0,0);
+ const clock={value:0},daylight={value:0};
  const m=new T.Mesh(g,new T.ShaderMaterial({
-  transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{time:clock},
-  vertexShader:"uniform float time; attribute float aFade; varying float op; varying vec2 v; "+waves+" void main(){op=aFade;v=uv;vec3 p=position;p.y+=seaHeight(p.xz,time);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}",
-  fragmentShader:`uniform float time;varying vec2 v;varying float op;
+  transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{time:clock,daylight},
+  vertexShader:"uniform float time; attribute float aFade;attribute float lane; varying float op;varying float wash; varying vec2 v; "+waves+" void main(){op=aFade;v=uv;wash=lane;vec3 p=position;p.y+=seaHeight(p.xz,time);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}",
+  fragmentShader:`uniform float time;uniform float daylight;varying vec2 v;varying float op;varying float wash;
+   float rnd(vec2 p){return fract(sin(dot(p,vec2(129.27,289.6)))*41376.55);}
+   float grain(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(rnd(i),rnd(i+vec2(1,0)),f.x),mix(rnd(i+vec2(0,1)),rnd(i+vec2(1)),f.x),f.y);}
    void main(){
-    float edge=1.-smoothstep(.14,1.,abs(2.*v.x-1.));
-    float patch=.59+.22*sin(v.y*23.-time*6.)+.19*sin(v.y*39.+v.x*8.+time*4.);
-    vec3 blue=vec3(.37,.63,.78), foam=vec3(.83,.91,.92);
-    gl_FragColor=vec4(mix(blue,foam,edge*.86),op*edge*patch);
+    float u=v.x*2.-1.;
+    vec2 drift=vec2(v.x*7.+sin(v.y*19.)*.15,v.y*28.-time*1.1);
+    float patches=grain(drift);
+    float edge=1.-smoothstep(.23,1.,abs(u+(patches-.5)*.24));
+    float stripes=smoothstep(.22,.72,grain(vec2(v.x*12.,v.y*44.-time*2.1)));
+    float churn=smoothstep(.20,.74,patches);
+    float density=mix(.43+.54*stripes,.28+.62*churn,wash);
+    vec3 blue=mix(vec3(.288,.517,.689),vec3(.63,.83,.82),daylight);
+    vec3 foam=mix(vec3(.76,.88,.93),vec3(.979,1.0,.956),daylight);
+    gl_FragColor=vec4(mix(blue,foam,.35+.55*density),op*edge*density);
    }`
  }));
  m.frustumCulled=false;m.renderOrder=1;scene.add(m);
- const life=2.8;
+ const life=3.15;
  function clear(){samples.length=0;g.setDrawRange(0,0)}
- function update(time,boat,h,speed,show){
+ function update(time,boat,h,speed,show,day=0){
   m.visible=show;if(!show){clear();return}
-  clock.value=time;
+  clock.value=time;daylight.value=day;
   while(samples.length&&time-samples[0].time>life)samples.shift();
   const x=Math.sin(h),z=Math.cos(h), direction=Math.sign(speed)||1;
   const originX=boat.x-x*(direction>0?1.55:-1.57), originZ=boat.z-z*(direction>0?1.55:-1.57);
@@ -158,12 +169,12 @@ export function waterWake(scene,waves="float seaHeight(vec2 p,float t){return 0.
   for(let j=0;j<samples.length;j++){
    const a=samples[j], elapsed=Math.max(0,time-a.time), age=Math.min(1,elapsed/life);
    for(let k=0;k<strips;k++){
-    const side=k-1,spread=side*(.19+elapsed*(.48+a.p*.14)), half=side===0?.29+elapsed*.19:.115+elapsed*.105;
+    const side=k-1,spread=side*(.19+elapsed*(.48+a.p*.34)), half=side===0?.32+elapsed*.16:.120+elapsed*.090;
     const wiggle=.038*Math.sin(elapsed*11+a.time*7+k);
     for(let e=0;e<2;e++){
      const i=j*strips*2+k*2+e, lateral=spread+wiggle+(e*2-1)*half;
      positions[i*3]=a.x+a.rx*lateral;positions[i*3+1]=-.028+k*.001;positions[i*3+2]=a.z+a.rz*lateral;
-     fades[i]=(1-age)**1.8*(.22+.52*a.p)*(side===0?.58:1);
+     fades[i]=(1-age)**1.65*(.22+.61*a.p)*(side===0?.84*(1-age*.44):.83);
      coords[i*2]=e;coords[i*2+1]=a.time;
     }
    }

@@ -4,6 +4,7 @@ import {routeAround,newCameraRig,updateCameraRig,arrivalPose} from "./navigation
 import {projects} from "./projects.js";
 import {island,illum,boat,interior,mesh,batchStatic,distantShore,lighthouseLamp,lighthouseAngle,bankAngle,waterWake,constrainToLagoon} from "./scenery.js";
 const el=id=>document.getElementById(id);
+const themeKey="portfolio-daylight";
 const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const portrait=()=>innerWidth<661;
 const world=el("world"), frame=el("scene"), markers=el("beacons"), dialog=el("details");
@@ -31,16 +32,32 @@ el("sound").addEventListener("click",()=>{
 });
 function init(){
  const scene=new T.Scene();scene.background=new T.Color(0x141f43);scene.fog=new T.FogExp2(0x242e51,.0082);const sky=nightSky(scene);
- illum(scene);const renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:"low-power"});
+
+ const lights=illum(scene);
+ const dayButton=el("day-night");
+ let dayMode="night";
+ try{if(localStorage.getItem(themeKey)==="day")dayMode="day"}catch{}
+ let blendDay=Number(dayMode==="day");
+ const dayColors={night:[0x242e51,0x9fb8ff,0x222d50,0xc1d3ff,0xffbe87,0x141f43].map(c=>new T.Color(c)),
+  day:[0xb6cad4,0xdbf1ff,0x9ba589,0xffebcc,0xbbdffc,0x9dcbe0].map(c=>new T.Color(c))};
+ function applyDayLabel(){
+  const day=dayMode==="day";world.dataset.lighting=dayMode;dayButton.ariaPressed=String(day);
+  // Keep the toggle's accessible name stable; aria-pressed conveys the mode.
+  dayButton.title=day?"Switch to night":"Switch to day";
+  el("day-symbol").textContent=day?"☀":"☾";el("day-text").textContent=day?"Day":"Night";
+ }
+ applyDayLabel();
+ dayButton.onclick=()=>{dayMode=dayMode==="day"?"night":"day";applyDayLabel();try{localStorage.setItem(themeKey,dayMode)}catch{}};
+ const renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:"low-power"});
  renderer.setPixelRatio(Math.min(devicePixelRatio,1.45));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.93;
  frame.append(renderer.domElement);renderer.domElement.setAttribute("aria-hidden","true");
  const camera=new T.PerspectiveCamera(55,1,.2,340), ortho=new T.OrthographicCamera(-1,1,1,-1,.1,340);
- const seaUniforms={t:{value:0},mapMode:{value:0},beaconOrigin:{value:new T.Vector2()},beaconDir:{value:new T.Vector2()}};
+ const seaUniforms={t:{value:0},mapMode:{value:0},daylight:{value:blendDay},beaconOrigin:{value:new T.Vector2()},beaconDir:{value:new T.Vector2()}};
  const sea=new T.Mesh(new T.PlaneGeometry(262,262,innerWidth<661?152:192,innerWidth<661?152:192),new T.ShaderMaterial({uniforms:seaUniforms,
  vertexShader:seaVertexShader,
  fragmentShader:waterShader}));
  sea.rotation.x=-Math.PI/2;sea.position.y=-.045;scene.add(sea);
- const islands=new T.Group();scene.add(islands);const land=projects.map((_,i)=>island(islands,i)), rooms=new Map();distantShore(islands);batchStatic(islands);const lanternHalos=[];islands.traverse(o=>{if(o.userData.billboard)lanternHalos.push(o)});
+ const islands=new T.Group();scene.add(islands);const land=projects.map((_,i)=>island(islands,i)), rooms=new Map();distantShore(islands);batchStatic(islands);const lanternHalos=[],lamps=[];islands.traverse(o=>{if(o.userData.billboard)lanternHalos.push(o);if(o.userData.duskOpacity!==undefined)lamps.push(o)});
  const beacon=lighthouseLamp(land[6]);
  seaUniforms.beaconOrigin.value.set(land[6].center.x,land[6].center.z);
  const vessel=boat(scene),wake=waterWake(scene,waveGLSL);
@@ -107,11 +124,21 @@ function init(){
   requestAnimationFrame(loop);
   if(!inWorld()||document.hidden){last=now;return}
   if(now-lastRender<30)return;
-  let key=mode+":"+layout+":"+(mode==="room"?docked:"");
-  if(["intro","chart","room"].includes(mode)&&key===renderKey){last=now;return}
+  const goalDay=Number(dayMode==="day");
+  let key=mode+":"+layout+":"+(mode==="room"?docked:"")+":"+dayMode;
+  if(["intro","chart","room"].includes(mode)&&key===renderKey&&blendDay===goalDay){last=now;return}
   renderKey=key;lastRender=now;
   const dt=Math.min(.095,(now-last)/1000);last=now;
   const time=reduced?0:now/1000,previousHeading=heading;
+  blendDay=reduced?goalDay:T.MathUtils.damp(blendDay,goalDay,3.7,dt);
+  if(Math.abs(blendDay-goalDay)<.003)blendDay=goalDay;
+  const color=(dest,i)=>dest.copy(dayColors.night[i]).lerp(dayColors.day[i],blendDay);
+  color(scene.fog.color,0);color(lights.ambient.color,1);color(lights.ambient.groundColor,2);
+  color(lights.key.color,3);color(lights.rim.color,4);color(scene.background,5);
+  lights.ambient.intensity=1.12+.36*blendDay;lights.key.intensity=2.08+1.15*blendDay;lights.rim.intensity=.56-.12*blendDay;
+  sky.material.uniforms.daylight.value=blendDay;seaUniforms.daylight.value=blendDay;
+  const dusk=(1-blendDay)**1.6;
+  for(const lamp of lamps)lamp.material.opacity=lamp.userData.duskOpacity*(.13+.87*dusk);
   if(mode==="sail"&&!dialog.open){
    if(target!==null){
     const g=waypoints[0].clone().sub(pos),distance=g.length();
@@ -134,7 +161,7 @@ function init(){
     el("reg-status").textContent=race.i===racePos.length?"Finished in "+race.elapsed.toFixed(1)+"s":race.i+" / "+racePos.length+" buoys · "+race.elapsed.toFixed(1)+"s"}
   }
   if(!race)buoys.forEach(b=>b.visible=true);
-  wake.update(time,pos,heading,speed,!reduced&&mode==="sail");
+  wake.update(time,pos,heading,speed,!reduced&&mode==="sail",blendDay);
   if(race)buoys.forEach((b,i)=>{b.position.y=.31+waterHeight(b.position.x,b.position.z,time)+.05*Math.sin(time*3+i);b.scale.setScalar(i===race.i?1.34:1)});
   const turnRate=dt>.0001&&mode==="sail"?angle(previousHeading,heading)/dt:0;
   bank=reduced?0:bankAngle(bank,turnRate,mode==="sail"?speed:0,dt);
@@ -146,7 +173,8 @@ function init(){
   vessel.position.set(pos.x,.036+(head+tail)*.5,pos.z);
   vessel.rotation.set(pitch,heading,bank+waveRoll,"YXZ");
   const sweep=lighthouseAngle(time);
-  beacon.rotation.y=sweep;beacon.visible=mode!=="chart";
+  beacon.rotation.y=sweep;beacon.visible=mode!=="chart"&&dusk>.006;
+  beacon.userData.shaft.material.uniforms.brightness.value=dusk;beacon.userData.spot.intensity=168*dusk;
   seaUniforms.beaconDir.value.set(Math.sin(sweep),Math.cos(sweep));
   seaUniforms.t.value=time;seaUniforms.mapMode.value=mode==="chart"||mode==="intro"?1:0;
   if(mode==="room"){
@@ -197,4 +225,4 @@ function init(){
  ui();requestAnimationFrame(loop);
 }
 document.querySelectorAll('#index [data-walk]').forEach(b=>b.onclick=()=>showCard(Number(b.dataset.walk)));
-try{init()}catch(err){el("fallback").hidden=false;el("startTour").hidden=true;el("chart").hidden=true;console.warn("3D world unavailable",err)}
+try{init()}catch(err){el("fallback").hidden=false;el("startTour").hidden=true;el("chart").hidden=true;el("day-night").hidden=true;console.warn("3D world unavailable",err)}
