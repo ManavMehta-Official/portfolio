@@ -117,6 +117,24 @@ export const waterShader=`
    float px=abs(fract(v+.5)-.5)/max(slope,.00003);
    return (1.-smoothstep(.24,.73,px))*(1.-smoothstep(.16,.32,slope));
  }
+ // Night currents are a scalar wave field, not rigid line meshes. Phase
+ // interference changes the topology: crests join, split and dissolve.
+ vec2 nightCurrent(vec2 q,float t){
+  vec2 uv=mat2(.95,-.31,.31,.95)*q;
+  float bend=sin(.104*uv.x+.082*uv.y+t*.51)+.55*cos(.147*uv.x-.047*uv.y-t*.82);
+  float x=uv.x+2.05*sin(.21*uv.y-t*.70);
+  float y=uv.y+2.6*bend;
+  float a=.49*y-t*1.24+.40*sin(.22*x+t*.60);
+  float b=.29*x+.20*y+t*1.03;
+  float c=.38*x-.36*y-t*.89;
+  float phase=1.97*(1.02*sin(a)+.79*sin(b)+.51*sin(c)+.29*cos(.51*b-.82*a+t*.74));
+  float px=abs(fract(phase+.5)-.5)/max(fwidth(phase),.00004);
+  float stroke=(1.-smoothstep(.11,.89,px))*(1.-smoothstep(.13,.31,fwidth(phase)));
+  // Let some crests melt away first. Fade across a short arc so the
+  // ends look drawn rather than clipped or dotted.
+  float strength=.54+.32*sin(.11*uv.x+.24*uv.y+t*.70)+.21*cos(.21*uv.x-.11*uv.y-t*.78);
+  return vec2(stroke*(.08+.92*smoothstep(.21,.59,strength)),.5+.5*sin(a+.22*cos(b)));
+ }
  vec3 skyRay(vec2 disk){
   float xz=sqrt(1.-disk.y*disk.y);
   return vec3(sin(disk.x)*xz,disk.y,-cos(disk.x)*xz);
@@ -154,8 +172,10 @@ export const waterShader=`
   float fresnel=pow(1.-max(0.,dot(N,eye)),3.0);
   float crease=dot(N,normalize(vec3(.61,.25,-.71)));
   float tone=clamp(.38+.31*broad+.21*crease+.10*p.y,0.,1.);
-  vec3 night=mix(vec3(.081,.139,.281),vec3(.187,.269,.412),tone);
-  night=mix(night,vec3(.186,.233,.382),fresnel*.39);
+  vec2 current=nightCurrent(q,clock);
+  float seaDepth=clamp(.48+.31*broad+.17*crease+.06*current.y,0.,1.);
+  vec3 night=mix(vec3(.035,.099,.170),vec3(.108,.281,.343),seaDepth);
+  night=mix(night,vec3(.164,.264,.369),fresnel*.43);
   vec3 day=mix(vec3(.106,.395,.459),vec3(.331,.665,.644),tone);
   day=mix(day,vec3(.55,.76,.81),fresnel*.48);
   vec3 ocean=mix(night,day,daylight);
@@ -167,8 +187,11 @@ export const waterShader=`
   float shore=pow(abs(q.x)/56.3,4.)+pow(abs(q.y-4.)/61.7,4.);
   float shelf=smoothstep(.70,1.01,shore)*(1.-smoothstep(1.055,1.27,shore));
   float wash=contourStroke(shore*12.+.17*noise2(w*1.92)+clock*.37);
-  ocean+=mix(vec3(.080,.112,.195),vec3(.18,.235,.186),daylight)*shelf*.77;
-  ocean=mix(ocean,vec3(1.),max(detail,wash*shelf*.72)*.88);
+  ocean+=mix(vec3(.067,.125,.146),vec3(.18,.235,.186),daylight)*shelf*.77;
+  float nightLines=max(current.x*(1.-smoothstep(29.,84.,dist)),wash*shelf*.30);
+  float dayLines=max(detail,wash*shelf*.72);
+  vec3 ink=mix(vec3(.89,.95,.99),vec3(1.),daylight);
+  ocean=mix(ocean,ink,mix(nightLines*.42,dayLines*.88,daylight));
   vec2 beam=q-beaconOrigin;float along=dot(beam,beaconDir);
   float cross=abs(beam.x*beaconDir.y-beam.y*beaconDir.x);
   float beamWash=smoothstep(3.,7.,along)*(1.-smoothstep(14.,26.,along))*(1.-smoothstep(.22,max(.8,along*.22),cross));
@@ -177,6 +200,6 @@ export const waterShader=`
   float grid=1.-smoothstep(0.,.043,min(abs(fract(q.x*.1+.5)-.5),abs(fract(q.y*.1+.5)-.5)));
   vec3 chart=mix(vec3(.105,.164,.297),vec3(.650,.790,.740),daylight)-grid*.035+detail*.10;
   vec3 col=mix(ocean,chart,mapMode);
-  col=mix(col,mix(vec3(.19,.235,.354),vec3(.68,.82,.87),daylight),smoothstep(94.,190.,dist)*(1.-mapMode)*.59);
+  col=mix(col,mix(vec3(.145,.230,.333),vec3(.68,.82,.87),daylight),smoothstep(94.,190.,dist)*(1.-mapMode)*.59);
   gl_FragColor=vec4(col,1.);
  }`;

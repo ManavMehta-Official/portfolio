@@ -57,7 +57,7 @@ function init(){
  vertexShader:seaVertexShader,
  fragmentShader:waterShader}));
  sea.rotation.x=-Math.PI/2;sea.position.y=-.045;scene.add(sea);
- const islands=new T.Group();scene.add(islands);const land=projects.map((_,i)=>island(islands,i)), rooms=new Map();distantShore(islands);batchStatic(islands);const lanternHalos=[],lamps=[];islands.traverse(o=>{if(o.userData.billboard)lanternHalos.push(o);if(o.userData.duskOpacity!==undefined)lamps.push(o)});
+ const islands=new T.Group();scene.add(islands);const land=projects.map((_,i)=>island(islands,i)), rooms=new Map();distantShore(islands);batchStatic(islands);const lanternHalos=[],lamps=[],shorelines=[];islands.traverse(o=>{if(o.userData.billboard)lanternHalos.push(o);if(o.userData.duskOpacity!==undefined)lamps.push(o);if(o.userData.shorelineOpacity!==undefined)shorelines.push(o)});
  const beacon=lighthouseLamp(land[6]);
  seaUniforms.beaconOrigin.value.set(land[6].center.x,land[6].center.z);
  const vessel=boat(scene),wake=waterWake(scene,waveGLSL);
@@ -138,6 +138,7 @@ function init(){
   lights.ambient.intensity=1.12+.36*blendDay;lights.key.intensity=2.08+1.15*blendDay;lights.rim.intensity=.56-.12*blendDay;
   sky.material.uniforms.daylight.value=blendDay;sky.material.uniforms.driftTime.value=time;seaUniforms.daylight.value=blendDay;
   const dusk=(1-blendDay)**1.6;
+  for(const line of shorelines)line.material.opacity=line.userData.shorelineOpacity*(.49+.51*blendDay);
   for(const lamp of lamps)lamp.material.opacity=lamp.userData.duskOpacity*(.13+.87*dusk);
   if(mode==="sail"&&!dialog.open){
    if(target!==null){
