@@ -175,10 +175,18 @@
 }
 
 /* Stacked nameplate; the right-side map controls keep their alignment. */
-#world header{justify-content:flex-end}
+#world header{justify-content:space-between}
 #opening h1{font-size:clamp(58px,11.65vw,205px);line-height:.88;letter-spacing:.022em;text-shadow:0 3px 18px #13152e65}
 #opening h1 span{padding-left:0}
 @media(max-width:660px){
  #opening h1{font-size:clamp(49px,15.6vw,96px)}
  .opening-deck{top:calc(clamp(78px,15vh,125px) + clamp(49px,15.6vw,96px)*1.76 + 24px)}
 }
+
+/* The name belongs to the map chrome, not the opening title card. */
+#world .harbor-name{pointer-events:none;white-space:nowrap;font:700 clamp(18px,2.6vw,29px)/1 Georgia,serif;letter-spacing:-.045em;color:#f4e4bd;text-shadow:0 2px 12px #211a12}
+#world[data-lighting="day"] .harbor-name{color:#342c22;text-shadow:0 1px 3px #ffebc8}
+#world[data-opening="open"] .harbor-name{visibility:hidden}
+#world[data-opening="leaving"] .harbor-name{animation:harbor-ui 1.2s ease both}
+@media(max-width:380px){#world .harbor-name{font-size:16px}}
+@media(prefers-reduced-motion:reduce){#world[data-opening="leaving"] .harbor-name{animation:none}}
