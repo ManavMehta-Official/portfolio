@@ -836,6 +836,57 @@ function anchorWaterfront(g,bank,w,d){
  const lip=inkBox(g,0,.040,0,w+.33,.056,d+.28,0xa1927b);lip.material=printCard(0xa1927b);
  return stone;
 }
+// Fill the rear slope before the horizon, with small villages breaking up
+// the overlapping canopy. All additions stay outside the navigable lagoon.
+function fillShore(p,bank){
+ const cover=group(p,0,0,0),occupied=[];
+ cover.name="wooded-shore-cover";
+ for(const o of p.children){
+  if(o===cover)continue;
+  o.traverse(g=>{
+   if(!g.userData.waterfrontGrounded&&g.userData.facet!=="painted-foliage")return;
+   const {x,z}=g.getWorldPosition(new T.Vector3());
+   occupied.push({x,z,r:g.userData.waterfrontGrounded?2.35:.92});
+  });
+ }
+ const room=(x,z,r)=>occupied.every(o=>(x-o.x)**2+(z-o.z)**2>(r+o.r)**2);
+ const palette=[0xd2b294,0xc1ad90,0xb4b099,0x9caa98,0xc2a08f];
+ for(let i=0;i<12;i++){
+  const center=(i+.46)*Math.PI/6;
+  for(let j=0;j<4;j++){
+   const a=center+(j-1.5)*.052+(random(i,j+90)-.5)*.020;
+   const r=7.25+random(i,j+95)*2.8+(j%2)*4.65;
+   const w=1.78+random(i,j+102)*.66,d=1.46+random(i,j+111)*.52;
+   const extent=Math.hypot(w+.58,d+.92)*.5;
+   const site=[r,r+3.6,r+7.2].map(offset=>shorePoint(a,offset)).find(([x,z])=>room(x,z,extent));
+   if(!site)continue;
+   const [x,z]=site;
+   const home=machiya(cover,x,z,w,d,1.25+random(i,j+119)*.54,palette[(i+j*2)%palette.length],3);
+   home.rotation.y=Math.atan2(-x,coastMidZ-z)+(random(i,j+128)-.5)*.24;
+   anchorWaterfront(home,bank,w,d);
+   occupied.push({x,z,r:extent});
+  }
+ }
+ const ray=new T.Raycaster(),down=new T.Vector3(0,-1,0);
+ for(let row=0;row<2;row++){
+  const n=row?98:110;
+  for(let i=0;i<n;i++){
+   const a=(i+(row?.46:.16)+(random(i,row+136)-.5)*.73)*Math.PI*2/n;
+   const [x,z]=shorePoint(a,(row?28:14.4)+random(i,row+141)*(row?8.5:9.8));
+   const h=(row?4.5:3.5)+random(i,row+148)*3;
+   if(!room(x,z,row?1.12:1.04))continue;
+   ray.set(new T.Vector3(x,110,z),down);
+   const hit=ray.intersectObject(bank,false)[0];
+   if(!hit)continue;
+   const y=hit.point.y-.09;
+   const tint=[0x526c58,0x476451,0x607258,0x3f5c50,0x577061][(i+row*2)%5];
+   if(!row&&(i%28===6||i%28===7||i%28===8))cherry(cover,x,y,z,h*.86,i+1700);
+   else if(i%3===1)broadleaf(cover,x,y,z,h,tint,row);
+   else pine(cover,x,y,z,h,tint);
+   occupied.push({x,z,r:.96});
+  }
+ }
+}
 export function distantShore(p){
  const n=144,step=Math.PI*2/n,bank=bankStrip(p,n,step);bank.updateWorldMatrix(true,false);
  for(let i=0;i<n;i++){
@@ -867,6 +918,7 @@ export function distantShore(p){
    anchorWaterfront(watch,bank,1.78,1.50);
   }
  }
+ fillShore(p,bank);
  // Boats tucked into the island apron, away from the approach lane.
  mooredBoat(p,-5.38,35.15,-1.28,.68);
  mooredBoat(p,21.1,23.4,1.44,.62);

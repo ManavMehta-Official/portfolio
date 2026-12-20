@@ -132,3 +132,22 @@ test('waterfront buildings use terrain-fitted foundations and joined illustrated
  });
  assert.ok(found>=15);
 });
+
+test('the surrounding slopes have wooded cover and grounded homes on every side',()=>{
+ const world=new Scene();distantShore(world);
+ const cover=world.getObjectByName("wooded-shore-cover");assert.ok(cover);
+ const sides=Array.from({length:4},()=>({trees:0,homes:0}));
+ for(const o of cover.children){
+  const {x,z}=o.position;
+  assert.equal(constrainToLagoon(new Vector3(x,0,z)),true);
+  const side=Math.abs(x)>Math.abs(z-4)?Number(x<0):2+Number(z<4);
+  if(o.userData.facet==="painted-foliage")sides[side].trees++;
+  else if(o.userData.facet==="machiya"){
+   sides[side].homes++;
+   assert.ok(o.userData.waterfrontGrounded&&o.getObjectByName("roof-wall-collar"));
+  }
+ }
+ for(const {trees,homes} of sides){assert.ok(trees>=23,trees);assert.ok(homes>=4,homes);}
+ batchStatic(world);
+ assert.ok(world.children.filter(o=>o.isMesh).length<130);
+});
