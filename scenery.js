@@ -159,6 +159,7 @@ function printCard(color){
 // change across species, but there are no solid spherical or cone canopies.
 function paintedTree(p,x,y,z,h,seed,{form="broadleaf",color=0x56766c}={}){
  const g=group(p,x,y,z);g.userData.facet="painted-foliage";g.userData.treeForm=form;
+ if(form==="blossom")g.userData.petalHeight=h*.84;
  const blossom=form==="blossom",pine=form==="pine",slender=form==="slender";
  const bark=blossom?0x785664:0x534a52, green=new T.Color(color);
  const shade=hex=>green.clone().lerp(new T.Color(hex),.33).getHex();
@@ -928,6 +929,69 @@ export function distantShore(p){
  const backdrop=p.children[before];
  backdrop.scale.set(1.08,.56,1);
  backdrop.position.set(-18,-.5,-3);
+}
+// A single batch of ink-colored petals. The ambient volume is fixed in
+// world space; only its invisible, feathered edges wrap around the camera.
+export function cherryFall(scene,land,{compact=false}={}){
+ const crowns=[];
+ land.updateWorldMatrix(true,true);
+ land.traverse(o=>{
+  if(!o.userData.petalHeight)return;
+  crowns.push(o.localToWorld(new T.Vector3(0,o.userData.petalHeight,0)));
+ });
+ const span=38,half=span*.5,ambient=compact?92:148;
+ const outline=new T.Shape();
+ outline.moveTo(0,-.61);
+ outline.bezierCurveTo(-.30,-.41,-.63,.09,-.42,.43);
+ outline.bezierCurveTo(-.23,.65,-.06,.42,.01,.29);
+ outline.bezierCurveTo(.13,.48,.32,.59,.45,.34);
+ outline.bezierCurveTo(.56,.10,.30,-.41,0,-.61);
+ const geometry=new T.ShapeGeometry(outline,5);
+ const material=new T.MeshBasicMaterial({side:T.DoubleSide,fog:true});
+ const petals=new T.InstancedMesh(geometry,material,ambient+crowns.length*2);
+ petals.name="falling-cherry-petals";petals.frustumCulled=false;petals.visible=false;
+ petals.instanceMatrix.setUsage(T.DynamicDrawUsage);
+ const palette=[0xffc3d2,0xe998b0,0xffdcd9,0xf6a6bb].map(c=>new T.Color(c));
+ const tint=new T.Color(),day=new T.Color(0xffffff),night=new T.Color(0xcaa7d4);
+ const seeds=Array.from({length:petals.count},(_,i)=>{
+  petals.setColorAt(i,palette[i%palette.length]);
+  return [0,1,2,3,4,5].map(j=>random(i+230,j+19));
+ });
+ scene.add(petals);
+ const pose=new T.Object3D();
+ const fract=x=>x-Math.floor(x),smooth=T.MathUtils.smoothstep;
+ const wrap=(value,center)=>center+(fract((value-center)/span+.5)-.5)*span;
+ function update(time,eye,visible,daylight){
+  petals.visible=visible;if(!visible)return;
+  material.color.copy(tint.copy(night).lerp(day,daylight));
+  for(let i=0;i<seeds.length;i++){
+   const [a,b,c,d,e,f]=seeds[i];
+   const period=8+a*8, age=fract(c+time/period);
+   const spin=time*(.85+e*1.1)+a*6.283;
+   const crown=i<ambient?null:crowns[Math.floor((i-ambient)/2)];
+   let x,y,z,edge=1;
+   if(crown){
+    x=crown.x+(b-.5)*1.7+age*(2+f*2)+Math.sin(spin)*.31;
+    y=crown.y+(.4-d*.82)-age*(1.65+b*2);
+    z=crown.z+(e-.5)*2.15+Math.cos(spin*.74)*.49;
+   }else{
+    x=wrap(a*span+time*(.22+b*.31)+Math.sin(spin*.72)*.62,eye.x);
+    z=wrap(b*span+time*(.04+d*.18)+Math.cos(spin*.59)*.57,eye.z);
+    y=.38+(1-age)*(5+f*4.5);
+    const dist=Math.max(Math.abs(x-eye.x),Math.abs(z-eye.z));
+    edge=1-smooth(dist,half-3.1,half);
+   }
+   const near=smooth(Math.hypot(x-eye.x,y-eye.y,z-eye.z),2.55,4.75);
+   const life=smooth(age,0,.12)*(1-smooth(age,.82,1));
+   const size=(.126+.112*d)*near*life*edge;
+   pose.position.set(x,y,z);
+   pose.rotation.set(spin*.77+e,spin*.44+d*5,spin*.63);
+   pose.scale.set(size,size, size);pose.updateMatrix();
+   petals.setMatrixAt(i,pose.matrix);
+  }
+  petals.instanceMatrix.needsUpdate=true;
+ }
+ return {object:petals,update};
 }
 // Open clinker hull: paired inner/outer rings are actual surfaces, so the
 // wooden benches and ribs remain legible as the camera circles the boat.
