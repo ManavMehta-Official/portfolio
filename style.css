@@ -78,3 +78,25 @@
 .entry,dialog{border-radius:2px;border-color:#9f8565;background:#faf0d5}
 .index-head .eyebrow,.entry .eyebrow{color:#8b3c2e}
 @media(max-width:660px){#world #beacons button{font-size:11px}#world #beacons button span{font-size:8px}}
+
+/* Riverside miniature: rose sandstone, mulberry ink and warm ivory. */
+:root{--ink:#493044;--accent:#9a4c50;--paper:#fae7cb;--border:#ad7880}
+#world,#world[data-lighting="day"]{background:#624153}
+#world .brand b,#world[data-lighting="day"] .brand b{color:#fff1d5;text-shadow:0 2px 12px #423149,0 1px 2px #423149}
+#world .brand small,#world[data-lighting="day"] .brand small{color:#f2c6a9;text-shadow:0 1px 5px #42293b}
+#world .brand b span,#world[data-lighting="day"] .brand b span{color:#ef9c7d}
+#world[data-lighting="day"] button:not(.primary),#world[data-lighting="day"] .actions a,#world[data-lighting="day"] #progress,#world[data-lighting="day"] #tips,#world[data-lighting="day"] #reg-status{background:#f7dcc2ef;color:#462d43;border-color:#a5666c;box-shadow:0 2px 0 #66394c}
+#world[data-lighting="day"] button:not(.primary):hover,#world[data-lighting="day"] .actions a:hover{background:#fae9ce}
+#world:not([data-lighting="day"]) button:not(.primary),#world:not([data-lighting="day"]) .actions a{background:#30273fed;border-color:#a47c91;color:#f4dfcd;box-shadow:0 2px 0 #211b32}
+#world:not([data-lighting="day"]) #progress,#world:not([data-lighting="day"]) #tips,#world:not([data-lighting="day"]) #reg-status{background:#30273fed;border-color:#98758b;color:#eedacc}
+#world #beacons button{padding-inline:8px;border-radius:3px}
+#world #beacons button span{border:0;background:#a3545c;color:#fff0d7;padding:2px 4px}
+#world #beacons button:before{background:#e8ac96}
+#world #arrival,#world #exhibit-controls{border-radius:3px}
+#world[data-lighting="day"] #arrival,#world[data-lighting="day"] #exhibit-controls{background:#f7ddc6f3;border-color:#bb8182;color:#492f43;box-shadow:0 3px 0 #67394c}
+#world:not([data-lighting="day"]) #arrival,#world:not([data-lighting="day"]) #exhibit-controls{background:#32273af5;border-color:#bc8f9e;color:#f6dfcb}
+#world button.primary{background:#984d58;color:#fff3d7;border-color:#d7a691;box-shadow:0 2px 0 #603549}
+#world button.primary:hover{background:#ab6269}
+.index{background:#f2d9c2}
+.entry,dialog{background:#fff0da;border-color:#bd8a88}
+#world :focus-visible,#world[data-lighting="day"] :focus-visible{outline-color:#f0a575}

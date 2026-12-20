@@ -35,21 +35,21 @@ function init(){
 
  const lights=illum(scene);
  const dayButton=el("day-night");
- let dayMode="night";
+ let dayMode="day";
  try{if(localStorage.getItem(themeKey)==="day")dayMode="day"}catch{}
  let blendDay=Number(dayMode==="day");
- const dayColors={night:[0x34413b,0xb8bfaf,0x3a382b,0xe5d6ac,0xffa75e,0x252d2b].map(c=>new T.Color(c)),
-  day:[0xc1c2a7,0xe1e2c4,0x9a9a73,0xffe7b1,0xbccfb6,0xa1bcaf].map(c=>new T.Color(c))};
+ const dayColors={night:[0x4a4569,0xa9a6da,0x4a3448,0xb2a4d8,0xffa468,0x252540].map(c=>new T.Color(c)),
+  day:[0xc8898c,0xb0a2d8,0x745b85,0xffbf87,0xf3a48f,0xcc9ca2].map(c=>new T.Color(c))};
  function applyDayLabel(){
   const day=dayMode==="day";world.dataset.lighting=dayMode;dayButton.ariaPressed=String(day);
   // Keep the toggle's accessible name stable; aria-pressed conveys the mode.
   dayButton.title=day?"Switch to night":"Switch to day";
-  el("day-symbol").textContent=day?"☀":"☾";el("day-text").textContent=day?"Day":"Night";
+  el("day-symbol").textContent=day?"☀":"☾";el("day-text").textContent=day?"Sunset":"Night";
  }
  applyDayLabel();
  dayButton.onclick=()=>{dayMode=dayMode==="day"?"night":"day";applyDayLabel();try{localStorage.setItem(themeKey,dayMode)}catch{}};
  const renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:"low-power"});
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.45));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.93;
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.45));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;
  frame.append(renderer.domElement);renderer.domElement.setAttribute("aria-hidden","true");
  const camera=new T.PerspectiveCamera(55,1,.2,340), ortho=new T.OrthographicCamera(-1,1,1,-1,.1,340);
  const seaUniforms={t:{value:0},mapMode:{value:0},daylight:{value:blendDay},beaconOrigin:{value:new T.Vector2()},beaconDir:{value:new T.Vector2()}};
@@ -133,6 +133,7 @@ function init(){
   blendDay=reduced?goalDay:T.MathUtils.damp(blendDay,goalDay,3.7,dt);
   if(Math.abs(blendDay-goalDay)<.003)blendDay=goalDay;
   const color=(dest,i)=>dest.copy(dayColors.night[i]).lerp(dayColors.day[i],blendDay);
+  lights.key.position.set(-24,18,12);
   color(scene.fog.color,0);color(lights.ambient.color,1);color(lights.ambient.groundColor,2);
   color(lights.key.color,3);color(lights.rim.color,4);color(scene.background,5);
   lights.ambient.intensity=1.12+.36*blendDay;lights.key.intensity=2.08+1.15*blendDay;lights.rim.intensity=.56-.12*blendDay;

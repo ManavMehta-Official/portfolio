@@ -56,3 +56,21 @@ test('cherry palettes appear in the island grove and distant shoreline batches',
  const garden=new Scene();island(garden,3);assert.ok(hasBloom(garden));
  const coast=new Scene();distantShore(coast);assert.ok(hasBloom(coast));
 });
+
+test('river islands have modeled stairs and distinct landmark silhouettes without moving docks',()=>{
+ const scene=new Scene(),facets=[];
+ for(let i=0;i<points.length;i++){
+  const result=island(scene,i), kinds=[];
+  result.object.traverse(o=>{
+   if(o.userData.facet)kinds.push(o.userData.facet);
+   if(o.userData.facet==='ghat')assert.ok(o.children.length>90);
+  });
+  facets.push(kinds);
+  assert.deepEqual(result.dock.toArray(),[points[i][0],0,points[i][1]+8.3]);
+  assert.ok(kinds.includes('ghat')&&kinds.includes('haveli'));
+ }
+ assert.ok(facets[0].includes('chhatri'));
+ assert.ok(facets[4].filter(k=>k==='shikhara').length>=2);
+ assert.ok(facets[6].includes('lighthouse'));
+ assert.ok(facets.flat().includes('painted-foliage'));
+});
