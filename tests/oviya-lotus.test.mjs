@@ -33,7 +33,7 @@ test("the pink lotus opens in-world and exposes the craft exhibit at phone and d
  cabinet.prepare();batchStatic(scene);
  const shown=o=>o?.visible&&(!o.parent||shown(o.parent));
  cabinet.setOpen(0);scene.updateMatrixWorld(true);assert(!shown(craft.object));
- const chosen=cabinet.bloom.find(({ring,angle})=>ring>=2&&Math.cos(angle)>.65).pivot;
+ const chosen=shell.lotus.crown;
  const tip=chosen.quaternion.clone();
  cabinet.setOpen(1);scene.updateMatrixWorld(true);assert(shown(craft.object));
  assert(chosen.quaternion.angleTo(tip)>.6);
@@ -54,25 +54,29 @@ test("the pink lotus opens in-world and exposes the craft exhibit at phone and d
  assert(chosen.quaternion.angleTo(tip)<1e-7);
 });
 
-test("the bloom is built in staggered radial tiers with a substantial silhouette from all sides",()=>{
+test("the original logo profile is backed by rounded lotus petals around the sides and rear",()=>{
  const scene=new Scene(),a=island(scene,8),{cabinet}=a;
  scene.updateMatrixWorld(true);
+ const crown=scene.getObjectByName("oviya-heart-crown");
+ assert(crown&&scene.getObjectByName("oviya-pink-heart")&&scene.getObjectByName("oviya-lower-teardrop"));
  const rings=new Set(cabinet.bloom.map(p=>p.ring));
- assert(rings.size>=3);
+ assert.equal(rings.size,3);
  for(const ring of rings){
-  const angles=cabinet.bloom.filter(p=>p.ring===ring).map(p=>(p.angle+Math.PI*2)%(Math.PI*2)).sort((a,b)=>a-b);
+  const angles=cabinet.bloom.filter(p=>p.ring===ring).map(p=>p.angle).sort((a,b)=>a-b);
   assert(angles.length>=5);
-  assert(Math.max(...angles.map((x,i)=>((angles[(i+1)%angles.length]-x+Math.PI*2)%(Math.PI*2))))<Math.PI*.47);
+  assert(angles[0]<1.3&&angles.at(-1)>5.0);
+  assert(angles.slice(1).every((angle,i)=>angle-angles[i]<1.1));
  }
- const verts=[];
- for(const {pivot} of cabinet.bloom)pivot.traverse(mesh=>{
-  const p=mesh.geometry?.getAttribute("position");if(!p)return;
-  for(let i=0;i<p.count;i+=2)verts.push(new Vector3().fromBufferAttribute(p,i).applyMatrix4(mesh.matrixWorld));
- });
- for(let j=0;j<8;j++){
-  const theta=j*Math.PI/4,side=new Vector3(Math.cos(theta),0,-Math.sin(theta));
-  const eligible=verts.filter(v=>v.y>2.75&&v.y<5.1);
-  const xs=eligible.map(v=>v.clone().sub(a.center).dot(side));
-  assert(Math.max(...xs)-Math.min(...xs)>4.6,`thick petal silhouette at ${j*45}°`);
+ for(const yaw of [Math.PI/2,Math.PI*.75,Math.PI,Math.PI*1.25,Math.PI*1.5]){
+  const eye=a.center.clone().add(new Vector3(Math.sin(yaw)*16,5.5,Math.cos(yaw)*16));
+  const camera=new PerspectiveCamera(40,1,.2,100),look=a.center.clone().add(new Vector3(0,2.9,-.4));
+  camera.position.copy(eye);camera.lookAt(look);camera.updateMatrixWorld();
+  const hits=new Set();
+  for(let i=0;i<9;i++)for(let j=0;j<8;j++){
+   const ray=new Raycaster();ray.setFromCamera({x:(i-4)*.082,y:(j-3)*.08},camera);
+   const hit=ray.intersectObject(scene.getObjectByName("oviya-lotus-pavilion"),true)[0]?.object;
+   if(hit&&/oviya-(outer|middle|bud)-petal/.test(hit.name))hits.add(hit.name);
+  }
+  assert(hits.size>=2,`cupped petals visible at ${Math.round(yaw*180/Math.PI)}°`);
  }
 });

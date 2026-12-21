@@ -1,0 +1,36 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {test} from "node:test";
+import {Scene,Vector3,PerspectiveCamera,Raycaster} from "three";
+import {island,points,islandCollision,batchStatic} from "../scenery.js";
+import {arrivalPose,exhibitPose,planTourLeg,sidewaysMooring} from "../navigation.js";
+import {projects} from "../projects.js";
+
+test("Student Council Dev is the tenth stop, with accessible mooring and the Techshila façade",()=>{
+ const i=projects.findIndex(([id])=>id==="scdev");
+ assert.equal(i,9);assert.equal(projects.length,points.length);
+ const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+ assert(html.includes(">0/10<"));assert.match(html,/<article id="scdev"[\s\S]*?<h3>Student Council Dev<\/h3>/);
+ const scene=new Scene(),a=island(scene,i);
+ assert(scene.getObjectByName("scdev-techshila"));
+ const shores=points.map((_,j)=>islandCollision(j));
+ const [x,z]=points[8],from=sidewaysMooring(new Vector3(x,0,z+8.3),1);
+ assert(planTourLeg(from.position,a.dock,shores,from.heading)?.samples.length>1);
+ const [desk]=a.cabinet.furnish(1);
+ assert.equal(desk.object.name,"scdev-maker-desk");
+ a.cabinet.prepare();batchStatic(scene);
+ const shown=o=>o?.visible&&(!o.parent||shown(o.parent));
+ a.cabinet.setOpen(0);assert(!shown(desk.object));
+ a.cabinet.setOpen(1);scene.updateMatrixWorld(true);
+ const eye=new Vector3(),look=new Vector3(),cam=new PerspectiveCamera(55,390/844,.2,340);
+ arrivalPose(a.center,a.dock,true,eye,look);
+ exhibitPose(eye,look,a.cabinet.focus.getWorldPosition(new Vector3()),1,true);
+ cam.position.copy(eye);cam.lookAt(look);cam.updateMatrixWorld();
+ const q=desk.anchor.getWorldPosition(new Vector3()).project(cam);
+ assert(Math.abs(q.x)<.85&&Math.abs(q.y)<.85);
+ const target=desk.object.localToWorld(new Vector3(0,.71,.02));
+ const ray=new Raycaster(eye,target.sub(eye).normalize());
+ let hit=ray.intersectObject(a.object,true).find(h=>shown(h.object))?.object;
+ while(hit&&hit!==desk.object)hit=hit.parent;
+ assert(hit,"the studio model does not block the workbench");
+});
