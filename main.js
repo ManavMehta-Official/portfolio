@@ -107,6 +107,9 @@ function showCard(i,selected,trigger=document.activeElement){
   a.querySelector(".case-subtitle")?.remove();
   displayDetails(a,"case-study","Case Studies / Research paper",trigger);return;
  }
+ if(i===5){
+  displayDetails(a,"skyclub","SkyClub India / Project overview",trigger);return;
+ }
  if(i===2){
   const image=node("img");image.src=new URL("./assets/bitepay.webp",import.meta.url);image.alt="BitePay wallet screen";a.append(image)
  }
@@ -301,39 +304,40 @@ function init(){
  }
  function goInside(before=measurePanel()){
   if(mode!=="land")return;
-  const p=projects[docked],cabinet=land[docked].cabinet,isPlayroom=docked===0,isStudio=docked===3,isLab=docked===4,isHome=docked===6;
-  const names=isPlayroom?playroomGames.map(game=>game.name):isStudio?studioShots.map(shot=>shot.short):isLab?[p[3]]:isHome?["Ginger cat",...keeperProfiles.map(([label])=>label)]:p[6].map(([label])=>label);
+  const p=projects[docked],cabinet=land[docked].cabinet,isPlayroom=docked===0,isStudio=docked===3,isLab=docked===4,isSky=docked===5,isHome=docked===6;
+  const names=isPlayroom?playroomGames.map(game=>game.name):isStudio?studioShots.map(shot=>shot.short):isLab?[p[3]]:isSky?["Parked aircraft"]:isHome?["Ginger cat",...keeperProfiles.map(([label])=>label)]:p[6].map(([label])=>label);
   const props=cabinet.furnish(names.length);
-  const open={cabinet,props,names,isPlayroom,isStudio,isLab,isHome,meowUntil:0,nextMeow:isHome?performance.now()+1800+Math.random()*2500:Infinity,progress:reduced?1:0,closing:false,buttons:[],controls:[],highlight:-1,pinsLayout:-1,pinSizes:[],leaders:[],pickables:props.filter((_,i)=>!isHome||i!==0).map(a=>a.object)};
+  const open={cabinet,props,names,isPlayroom,isStudio,isLab,isSky,isHome,meowUntil:0,nextMeow:isHome?performance.now()+1800+Math.random()*2500:Infinity,progress:reduced?1:0,closing:false,buttons:[],controls:[],highlight:-1,pinsLayout:-1,pinSizes:[],leaders:[],pickables:props.filter((_,i)=>!isHome||i!==0).map(a=>a.object)};
   openBuilding=open;mode="room";ui();exhibitPins.replaceChildren();el("exhibits").replaceChildren();
   el("exhibit-controls").toggleAttribute("data-playroom",isPlayroom);
   el("exhibit-controls").toggleAttribute("data-studio",isStudio);
   el("exhibit-controls").toggleAttribute("data-case-lab",isLab);
+  el("exhibit-controls").toggleAttribute("data-airfield",isSky);
   el("exhibit-controls").toggleAttribute("data-keeper",isHome);
-  el("browse-exhibits").textContent=isPlayroom?"Browse games":isStudio?"Browse artwork":isLab?"Read paper":isHome?"Social links":"View exhibits";
+  el("browse-exhibits").textContent=isPlayroom?"Browse games":isStudio?"Browse artwork":isLab?"Read paper":isSky?"About SkyClub":isHome?"Social links":"View exhibits";
   const story=el("studio-story");story.hidden=!isStudio;
   const leaders=document.createElementNS("http://www.w3.org/2000/svg","svg");
   leaders.classList.add("exhibit-leaders");leaders.setAttribute("aria-hidden","true");exhibitPins.append(leaders);
   el("exhibit-hint").textContent=isPlayroom
    ?"I built Playroom so friends could start game night with a single link. It runs right in the browser, with no app or account needed."
    :isStudio?"Six projects, one approach: make the next step obvious."
-   :isLab?"A working paper on Slice and how college-age users choose UPI apps.":isHome?"A warm place to stay. Find me around the web below.":"Pick an object to explore.";
+   :isLab?"A working paper on Slice and how college-age users choose UPI apps.":isSky?"A runway, a parked plane, and a project about finding affordable flights.":isHome?"A warm place to stay. Find me around the web below.":"Pick an object to explore.";
   const instruction=el("exhibit-instruction");instruction.hidden=!(isPlayroom||isStudio);
   instruction.textContent=isPlayroom?"Choose a game to see it in action.":isStudio?"Choose a project to see the design.":"";
   el("exhibit-title").dataset.mobileTitle=p[1];
-  el("exhibit-title").textContent=docked===6?"Inside the keeper’s cottage":"Inside "+p[1];
+  el("exhibit-title").textContent=docked===6?"Inside the keeper’s cottage":isSky?"SkyClub India hangar":"Inside "+p[1];
   names.forEach((label,i)=>{
    if(isHome&&i===0)return;
    const control=document.createElement("button");
    const pick=()=>{if(openBuilding===open&&!open.closing)openExhibit(i,control);};
-   control.type="button";control.dataset.exhibitIndex=i;control.textContent=isLab?"Read paper":isPlayroom||isStudio||isHome&&i===0?label:label+" ↗";
+   control.type="button";control.dataset.exhibitIndex=i;control.textContent=isLab?"Read paper":isSky?"About SkyClub":isPlayroom||isStudio||isHome&&i===0?label:label+" ↗";
    if(isLab)control.setAttribute("aria-label",label);control.onclick=pick;el("exhibits").append(control);open.controls[i]=control;
    const pin=document.createElement("button");
-   pin.type="button";pin.dataset.exhibitIndex=i;pin.title=label;pin.setAttribute("aria-label",label);if(open.isPlayroom||open.isStudio||open.isLab||open.isHome){
+   pin.type="button";pin.dataset.exhibitIndex=i;pin.title=label;pin.setAttribute("aria-label",label);if(open.isPlayroom||open.isStudio||open.isLab||open.isSky||open.isHome){
     pin.className="game-exhibit-hit";pin.tabIndex=-1;
     const arrow=document.createElement("span");arrow.textContent="↗";arrow.setAttribute("aria-hidden","true");
     pin.append(isLab?"UPI Paper":label==="Four in a Row"?"4 in a Row":label);
-    if(!isHome||i>0)pin.append(arrow);
+    if(!isSky&&(!isHome||i>0))pin.append(arrow);
    }else pin.textContent="+";
    pin.onclick=pick;pin.hidden=true;
    exhibitPins.append(pin);open.buttons[i]=pin;
@@ -364,7 +368,7 @@ function init(){
  }
  function showRoomPicker(){
   const o=openBuilding;if(mode!=="room"||!o||o.closing)return;
-  if(o.isLab){openExhibit(0,el("browse-exhibits"));return;}
+  if(o.isLab||o.isSky){openExhibit(0,el("browse-exhibits"));return;}
   const a=node("article","entry portfolio-detail room-picker");
   a.append(detailHeading("Inside the island",projects[docked][1]));
   a.append(node("p","room-picker-intro",el("exhibit-hint").textContent));
@@ -384,7 +388,7 @@ function init(){
  el("browse-exhibits").onclick=showRoomPicker;
  function highlightExhibit(index){
   const o=openBuilding;
-  if(!o||!(o.isPlayroom||o.isStudio||o.isLab||o.isHome))return;
+  if(!o||!(o.isPlayroom||o.isStudio||o.isLab||o.isSky||o.isHome))return;
   const next=index??-1;
   if(o.highlight===next)return;
   const last=o.highlight;

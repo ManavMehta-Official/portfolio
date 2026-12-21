@@ -1301,6 +1301,191 @@ function keeperCottage(town){
  g.foldout={roof,walls};
  return g;
 }
+// SkyClub India: a small civilian flying club on the former Chess Cove.
+const airPaint={bitumen:0x474d57,concrete:0xa5a19b,white:0xf4e8cb,yellow:0xd7ae63,metal:0x7b9095,
+ slate:0x526470,ink:0x34434e,teal:0x49777e,amber:0xe5a370,glass:0x5c89a2};
+function civilAircraft(parent){
+ const c=airPaint,plane=group(parent,0,.123,.024);
+ plane.name="skyclub-parked-plane";plane.userData.exhibitIndex=0;plane.userData.batchBoundary=true;
+ const ivory=c.white,navy=0x426376,blue=0x588493,vermilion=0xcf8256,dark=0x41434b;
+ // Oblong lofted fuselage, with a tapered tail and a round piston-engine cowling.
+ const rings=[[-1.34,.054,.094,.505],[-1.15,.115,.120,.493],[-.85,.176,.168,.477],
+  [-.46,.264,.205,.490],[-.107,.286,.233,.497],[.384,.279,.224,.501],
+  [.795,.229,.197,.509],[1.029,.194,.176,.522],[1.115,.154,.147,.525]];
+ function fuselage(loft,color){
+  const verts=[],idx=[],N=24;
+  for(const [z,w,h,y] of loft)for(let j=0;j<N;j++){
+   const a=j/N*Math.PI*2;
+   verts.push(Math.cos(a)*w,y+Math.sin(a)*h,z);
+  }
+  for(let i=0;i<loft.length-1;i++)for(let j=0;j<N;j++){
+   const a=i*N+j,b=i*N+(j+1)%N;
+   idx.push(a,b,a+N,b,b+N,a+N);
+  }
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute("position",new T.Float32BufferAttribute(verts,3));geometry.setIndex(idx);geometry.computeVertexNormals();
+  return useSoft(mesh(plane,geometry,color,0,0,0),color);
+ }
+ fuselage(rings,ivory);
+ fuselage([[.769,.232,.199,.510],[.803,.233,.198,.510],[1.031,.197,.178,.523],[1.116,.154,.148,.525]],navy);
+ // Dark side belts follow the taper, not an independent cylinder.
+ for(const side of [-1,1]){
+  const pts=[[-1.09,.101,.524],[-.73,.181,.545],[-.37,.263,.548],[.068,.287,.557],[.56,.266,.549],[.819,.229,.548]];
+  for(let j=1;j<pts.length;j++){
+   const [a,ax,ay]=pts[j-1],[b,bx,by]=pts[j];
+   bough(plane,[side*(ax+.008),ay,a],[side*(bx+.008),by,b],.019,blue);
+  }
+  const door=rounded(plane,side*.225,.637,-.018,.069,.244,.440,c.glass,.022);
+  door.rotation.z=side*.409;
+  box(plane,side*.257,.650,.199,.031,.214,.034,ivory).rotation.z=side*.409;
+ }
+ const canopy=sphere(plane,0,.688,.157,.278,0x779daf);canopy.scale.set(.889,.623,1.53);
+ const screen=sphere(plane,0,.676,.397,.212,0x93b0b6);screen.scale.set(1.038,.658,.953);
+ const dash=box(plane,0,.725,.425,.382,.036,.025,navy);dash.rotation.x=.19;
+ function foil(points,y,thickness,color){
+  const p=new T.Shape();points.forEach(([x,z],i)=>i?p.lineTo(x,-z):p.moveTo(x,-z));p.closePath();
+  const g=new T.ExtrudeGeometry(p,{depth:thickness,bevelEnabled:false});
+  g.rotateX(-Math.PI/2);const o=mesh(plane,g,color,0,y,0);o.userData.draftedEdge=true;return o;
+ }
+ // Low main wing so the canopy and silver spinner still read through the open door.
+ foil([[-1.68,.184],[-1.60,-.311],[-.30,-.510],[.30,-.510],[1.60,-.311],
+  [1.68,.184],[.44,.393],[-.44,.393]],.464,.075,ivory);
+ for(const side of [-1,1]){
+  foil([[side*1.453,.224],[side*1.677,.185],[side*1.600,-.309],[side*1.366,-.344]],.544,.013,vermilion);
+  const a=box(plane,side*.876,.550,-.312,.899,.014,.059,blue);a.rotation.y=-side*.151;
+ }
+ foil([[-.66,-1.12],[-.59,-1.365],[0,-1.414],[.59,-1.365],[.66,-1.12],[.21,-.91],[-.21,-.91]],.539,.058,ivory);
+ const fin=new T.Shape().moveTo(.833,.480).lineTo(1.416,.484).lineTo(1.367,.966)
+  .quadraticCurveTo(1.330,1.021,1.252,1.009).lineTo(1.123,.887).lineTo(.990,.693).closePath();
+ const rudder=mesh(plane,new T.ExtrudeGeometry(fin,{depth:.068,bevelEnabled:false}),blue,-.034,0,0);
+ rudder.rotation.y=Math.PI/2;
+ box(plane,0,.923,-1.315,.079,.109,.099,vermilion).rotation.x=-.099;
+ for(const [x,z,r] of [[-.50,-.087,.140],[.50,-.087,.140],[0,.766,.111]]){
+  bough(plane,[x*.55,.426,z-.071],[x,r-.067,z],.031,navy);
+  const tire=cyl(plane,x,r-.070,z,r,r,.105,dark,12);tire.rotation.z=Math.PI/2;
+  const hub=cyl(plane,x+Math.sign(x||1)*.058,r-.070,z,r*.49,r*.49,.016,c.concrete,10);hub.rotation.z=Math.PI/2;
+  box(plane,x,-.049,z-.124,.152,.041,.072,c.yellow);
+ }
+ const prop=group(plane,0,.527,1.157);prop.rotation.z=.46;
+ for(const side of [-1,1]){
+  const blade=rounded(prop,side*.021,side*.185,0,.083,.323,.049,dark,.018);blade.rotation.z=side*.107;
+  rounded(prop,side*.030,side*.321,.002,.083,.064,.052,ivory,.019);
+ }
+ const spinner=mesh(prop,new T.ConeGeometry(.094,.167,18),0xc5bfb2,0,0,.069);
+ spinner.rotation.x=Math.PI/2;useSoft(spinner,0xc5bfb2);
+ return plane;
+}
+function aviationHangar(town){
+ const c=airPaint, g=group(town,-2.05,0,-1.91);
+ g.name="skyclub-hangar";g.userData.facet="aviation-hangar";g.userData.batchBoundary=true;
+ inkBox(g,0,-.058,0,4.28,.168,3.20,c.concrete);
+ inkBox(g,0,.028,.013,4.06,.057,3.045,c.slate);
+ for(let j=0;j<7;j++)box(g,0,.062,(j-3)*.424,3.97,.009,.015,c.ink);
+ for(const x of [-1.38,1.38]){
+  box(g,x,.067,.44,.031,.010,1.91,c.yellow);
+  for(const z of [.97,-.61])box(g,x,.069,z,.223,.010,.030,c.yellow);
+ }
+ const hinge=group(g,0,.327,-1.43);hinge.name="skyclub-roof-hinge";hinge.userData.batchBoundary=true;
+ const shell=group(hinge,0,-.327,1.43);
+ // The lightweight trussed shell is open at the runway-facing end.
+ const profile=(x)=>1.732+.704*Math.sqrt(Math.max(0,1-(x/2.04)**2));
+ for(let j=0;j<18;j++){
+  const a=-2.04+j*4.08/18,b=-2.04+(j+1)*4.08/18;
+  const o=inkBox(shell,(a+b)/2,(profile(a)+profile(b))/2,0,Math.hypot(b-a,profile(b)-profile(a))+.018,.086,3.135,j%4===0?c.slate:c.metal);
+  o.rotation.z=Math.atan2(profile(b)-profile(a),b-a);
+ }
+ for(const z of [-1.583,-.789,.031,.842,1.576]){
+  for(let j=0;j<12;j++){
+   const x=-2.044+j*4.088/12,v=-2.044+(j+1)*4.088/12;
+   bough(shell,[x,profile(x)+.044,z],[v,profile(v)+.044,z],.032,c.ink);
+  }
+ }
+ for(const x of [-2.013,2.013]){
+  inkBox(shell,x,.872,-.020,.173,1.752,3.122,c.teal);
+  box(shell,x,.437,-.013,.181,.073,3.135,c.ink);
+  for(let j=1;j<9;j++)box(shell,x,.425+j*.137,.025,.187,.020,3.074,j%2?c.slate:c.metal);
+  inkBox(shell,x,.872,1.568,.230,1.75,.211,c.slate);
+ }
+ inkBox(shell,0,.930,-1.518,3.98,1.855,.137,c.teal);
+ for(const x of [-1.20,-.40,.40,1.20]){
+  inkBox(shell,x,1.351,-1.429,.531,.468,.078,c.ink);
+  luminous(box(shell,x,1.360,-1.378,.440,.326,.025,c.amber),c.amber);
+  box(shell,x,1.359,-1.360,.023,.329,.031,c.ink);
+ }
+ inkBox(shell,0,1.966,1.557,4.145,.504,.240,c.teal);
+ box(shell,0,1.748,1.715,4.147,.067,.075,c.ink);
+ for(const x of [-1.59,-.85,.85,1.59])luminous(box(shell,x,1.715,1.680,.273,.074,.138,c.white),0xf4c590);
+ const letters={
+  S:["111","100","111","001","111"],K:["101","110","100","110","101"],
+  Y:["101","101","010","010","010"],C:["111","100","100","100","111"],
+  L:["100","100","100","100","111"],U:["101","101","101","101","111"],B:["110","101","110","101","110"]
+ };
+ const label=group(shell,0,2.008,1.693);
+ for(const [i,ch] of [..."SKYCLUB"].entries())letters[ch].forEach((row,j)=>[...row].forEach((n,k)=>{
+  if(n==="1")luminous(box(label,(i*4+k-13)*.065,(2-j)*.055,0,.055,.048,.023,c.white),0xbde5eb);
+ }));
+ const plane=civilAircraft(g);
+ const anchor=group(plane,1.77,.270,.843);
+ g.airRoom={hinge,plane,anchor};
+ return g;
+}
+function skyClubRunway(island){
+ const c=airPaint,g=group(island,0,0,0);g.name="skyclub-paved-platform";
+ const runway=group(g,2.38,.715,0);runway.name="skyclub-runway";runway.userData.facet="aviation-runway";
+ inkBox(runway,0,-.055,-.045,2.558,.204,7.465,c.concrete);
+ inkBox(runway,0,.056,-.045,2.253,.066,7.379,c.bitumen);
+ for(const x of [-1.055,1.055])box(runway,x,.093,-.045,.029,.009,7.13,c.white);
+ for(let j=0;j<9;j++){
+  const dash=box(runway,0,.094,(j-4)*.625,.076,.012,.341,c.white);dash.name="runway-center-dash";
+ }
+ for(const s of [-1,1]){
+  box(runway,0,.095,s*3.435,2.082,.012,.032,c.white);
+  for(let i=0;i<6;i++){
+   const stripe=box(runway,(i-2.5)*.280,.095,s*3.115,.146,.012,.443,c.white);stripe.name="runway-threshold-stripe";
+  }
+  for(const x of [-1.195,1.195]){
+   for(let j=0;j<4;j++){
+    box(runway,x,.074,s*(.584+j*.911),.094,.117,.095,c.slate);
+    luminous(box(runway,x,.137,s*(.584+j*.911),.062,.037,.061,c.white),s>0?0xf6d2a1:0xdbedce);
+   }
+  }
+ }
+ const apron=group(g,-1.975,.722,.415);apron.name="skyclub-apron";
+ inkBox(apron,0,.002,0,4.13,.132,2.485,c.concrete);
+ inkBox(apron,1.550,.028,.111,3.754,.089,1.190,c.concrete);
+ for(const z of [-.525,.573])box(apron,1.83,.077,z,2.96,.011,.038,c.slate);
+ for(let j=0;j<8;j++)box(apron,-.063+j*.450,.081,.106,.279,.011,.046,c.yellow);
+ for(const x of [-1.401,1.315]){
+  box(apron,x,.079,-.363,.054,.013,1.207,c.yellow);
+  box(apron,x,.080,.227,.264,.014,.054,c.yellow);
+ }
+ // A clear narrow route for visitors between the dock and the apron.
+ for(let j=0;j<8;j++){
+  const z=1.666+j*.215,x=-.345+.094*j;
+  inkBox(g,x,.791+j*.015,z,.625,.083,.209,j%2?0xa9a198:0xb3aaa0);
+ }
+ const mast=group(g,4.02,.780,-1.844);
+ cyl(mast,0,.075,0,.170,.202,.178,c.concrete,9);
+ cyl(mast,0,.653,0,.031,.034,1.240,c.ink,8);
+ const sock=group(mast,0,1.199,0);sock.rotation.y=.72;sock.rotation.z=-.17;
+ for(let j=0;j<6;j++){
+  const o=cyl(sock,.077+j*.136,-.049*j,0,.150-.016*j,.134-.016*j,.139,j%2?c.white:0xdc895b,10);
+  o.rotation.z=Math.PI/2;
+ }
+}
+function skyClubFoldout(hangar){
+ const {hinge,plane,anchor}=hangar.airRoom;
+ const focus=group(hangar,0,.703,.219);
+ const props=[{object:plane,anchor}];
+ function prepare(){batchStatic(hinge);batchStatic(plane);batchStatic(hangar);}
+ function furnish(){return props;}
+ function setOpen(amount){
+  const u=T.MathUtils.clamp(amount,0,1);
+  hinge.rotation.x=-1.41*T.MathUtils.smoothstep(u,.07,.92);
+ }
+ return {prepare,furnish,setOpen,focus,hinge};
+}
+
 function landmark(p,i){
  if(i===0)return casinoHall(p);
  if(i===3)return designHouse(p);
@@ -1323,11 +1508,7 @@ function landmark(p,i){
  }else if(i===4){
   return fieldLab(p);
  }else{
-  const g=machiya(p,0,-1.32,3.72,2.07,1.89,0xd3c4a3,1);
-  const grid=group(p,0,.12,1.68);inkBox(grid,0,0,0,3.22,.16,2.38,0x664959);
-  for(let x=0;x<6;x++)for(let z=0;z<4;z++)box(grid,(x-2.5)*.48,.086,(z-1.5)*.48,.48,.045,.48,(x+z)%2?0x627c6e:0xe1c59c);
-  for(const [x,z,c] of [[-.7,.51,0x5f465d],[.76,-.45,0xf1d6ac]]){cyl(grid,x,.14,z,.23,.34,.19,c);cyl(grid,x,.36,z,.125,.214,.39,c);sphere(grid,x,.61,z,.119,c);}
-  return g;
+  return aviationHangar(p);
  }
 }
 // Collision shares the actual rendered rock outline, not a smaller circle.
@@ -1396,6 +1577,7 @@ export function island(scene,i,preset){
   if(z>2.8&&Math.abs(x)<3.83)continue;
   if(i===4&&Math.abs(Math.abs(x)-3.95)<1.44&&Math.abs(z-.82)<1.95)continue;
   if(i===0&&Math.abs(Math.abs(x)-4.25)<.77&&Math.abs(z)<1.83)continue;
+  if(i===5&&((x>-.18&&x<4.32&&Math.abs(z)<4.2)||(x>-4.46&&x<.20&&z> -3.80&&z<1.84)))continue;
   if(i===6){
    const dxBoat=x-keeperBoatSite.x,dzBoat=z-keeperBoatSite.z;
    if(Math.abs(dxBoat)<1.55&&Math.abs(dzBoat)<1.43)continue;
@@ -1412,24 +1594,25 @@ export function island(scene,i,preset){
   }
   else{const q=sphere(p,x,.73,z,.19+.37*random(j+43,i),j%2?grass[i]:0xa99e83);q.scale.set(1.12,.52,.83)}
  }
- const town=group(p,0,i===6?.73:1.18,0);
- for(let row=0;row<5;row++)for(let j=0;j<9;j++){
+ const town=group(p,0,i===5?.74:i===6?.73:1.18,0);
+ if(i!==5)for(let row=0;row<5;row++)for(let j=0;j<9;j++){
   const x=(j-4)*.72,z=1.12+row*.43;
   if(i===6&&x<-1.18)continue; // Keep the cottage hearth below the adjacent raised pier.
   box(p,x,.93,z,.708,.32,.421,sandstone[(i+row*2+j)%5]);
  }
- if(i!==6)box(p,0,.91,-.80,6.53,.53,4.25,0x945e58);
+ if(i!==5&&i!==6)box(p,0,.91,-.80,6.53,.53,4.25,0x945e58);
+ if(i===5)skyClubRunway(p);
  const hall=landmark(town,i),cabinet=openingBuilding(town,hall,i);
  if(i===0)playroomIslandDecor(p,hall);
  if(i===4)caseLabEquipment(p);
  if(i===6)keeperParkedMotorboat(p);
  if(i===2||i===3)torii(p,i===3?1.85:-2.7,.73,2.22,.73);
  timberLanding(p,i);
- if(i!==0)for(let n=0;n<5;n++){
+ if(i!==0&&i!==5)for(let n=0;n<5;n++){
   const z=1.69+n*.241,x=.096*Math.sin(n*.8);
   const stone=cyl(p,x,1.098,z,.201,.211,.026,n%2?0xcbb597:0xb29b87,8);stone.scale.z=.70;
  }
- for(const side of [-1,1]){
+ if(i!==5)for(const side of [-1,1]){
   lantern(p,side*3.3,.70,2.77,i+1);
   for(let c=0;c<6;c++){const a=(.32+c*.137)*Math.PI,x=side*Math.cos(a)*5.48,z=Math.sin(a)*4.17;
    if(Math.abs(x)<1.11)continue;
@@ -2709,6 +2892,7 @@ function keeperFoldout(home){
  return {walls,roof,focus,prepare,furnish,setOpen};
 }
 function openingBuilding(town,shell,i){
+ if(i===5)return skyClubFoldout(shell);
  if(i===6)return keeperFoldout(shell);
  if(i===4)return caseLabFoldout(shell);
  if(i===0)return casinoFoldout(town,shell);

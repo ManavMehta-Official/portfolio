@@ -794,7 +794,7 @@ body:has(#world[data-lighting="day"]) #details[data-view]{
 }
 
 /* One clear primary action for the lab's single exhibit. */
-#world[data-lighting] #exhibit-controls[data-case-lab] #exhibits button{
+#world[data-lighting] #exhibit-controls:is([data-case-lab],[data-airfield]) #exhibits button{
  flex:1 1 100%;min-height:43px;justify-content:center;
 }
 @media(max-width:660px),(pointer:coarse){
@@ -818,3 +818,5 @@ body:has(#world[data-lighting="day"]) #details[data-view]{
 #cat-meow[hidden]{display:none}
 @keyframes cat-meow-in{from{opacity:0;transform:translate(-50%,-74%)}to{opacity:1;transform:translate(-50%,-100%)}}
 @media(prefers-reduced-motion:reduce){#cat-meow{animation:none}}
+
+#details[data-view="skyclub"] .sky-deployment-note{color:var(--detail-ink);opacity:.69;font-size:13px;margin-top:14px}
