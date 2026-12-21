@@ -635,14 +635,14 @@ function init(){
  }
  function resetStick(){
   const id=stickPointer;stickPointer=null;stickOrigin=null;stickSteer=0;stickDrive=0;
-  stick.removeAttribute("data-held");el("touch").style.removeProperty("--stick-hold-bottom");
+  stick.removeAttribute("data-held");
   for(const name of ["--stick-x","--stick-y","--stick-base-x","--stick-base-y"])stick.style.removeProperty(name);
   if(id!==null&&stick.hasPointerCapture(id))stick.releasePointerCapture(id);
  }
  function startStick(e,fromWater=false){
   if(mode!=="sail"||stickPointer!==null||e.button!==0||dialog.open||directory.open)return false;
   if(fromWater&&(!mobileCards.matches||e.pointerType!=="touch"))return false;
-  const touch=el("touch"),r=stick.getBoundingClientRect(),home=touch.getBoundingClientRect(),radius=r.width/2;
+  const r=stick.getBoundingClientRect(),home=el("touch").getBoundingClientRect(),radius=r.width/2;
   if(!radius)return false;
   const x=r.left+radius,y=r.top+radius;
   if(fromWater&&Math.hypot(e.clientX-x,e.clientY-y)>radius+36)return false;
@@ -652,7 +652,6 @@ function init(){
   e.preventDefault();steerStart();drag=null;stickPointer=e.pointerId;
   // A nearby touch starts neutral even when the painted base is kept inside the HUD.
   stickOrigin={x:fromWater?e.clientX:x,y:fromWater?e.clientY:y,radius:r.width*.317};
-  touch.style.setProperty("--stick-hold-bottom",getComputedStyle(touch).bottom);
   stick.setAttribute("data-held","");
   stick.style.setProperty("--stick-base-x",(centerX-home.left-radius)+"px");
   stick.style.setProperty("--stick-base-y",(centerY-home.top-radius)+"px");

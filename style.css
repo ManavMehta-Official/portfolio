@@ -665,7 +665,7 @@ body:has(#world[data-lighting="day"]) #details[data-view]{
 #touch[hidden]{display:none}
 #touch{
  left:auto;right:max(clamp(14px,4vw,26px),calc(env(safe-area-inset-right,0px) + 12px));
- bottom:var(--stick-hold-bottom,calc(76px + env(safe-area-inset-bottom,0px)));
+ bottom:calc(76px + env(safe-area-inset-bottom,0px));
  z-index:3;pointer-events:none;
 }
 #boat-joystick{
@@ -1403,7 +1403,7 @@ body:has(#world[data-lighting="day"]) #details[data-view]:not([data-view="picker
 /* On touch screens, keep approach actions with the sailing HUD, not over the island. */
 @media(max-width:660px),(pointer:coarse){
  #world[data-lighting] #island-panel:is([data-spot="near"],[data-spot="land"]):not([hidden]){
-  --island-action-inset:calc(75px + env(safe-area-inset-bottom,0px));
+  --island-action-inset:calc(18px + env(safe-area-inset-bottom,0px));
   top:auto;bottom:var(--island-action-inset);
   left:50%;width:min(256px,calc(100% - 32px));height:auto;z-index:4;
   background:none;border:0;border-radius:0;box-shadow:none;backdrop-filter:none;
@@ -1424,15 +1424,20 @@ body:has(#world[data-lighting="day"]) #details[data-view]:not([data-view="picker
   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:8px;margin:0;
  }
  #world[data-lighting] #island-panel #arrival #arrival-primary-actions :is(#card,#inside){
-  pointer-events:auto;width:100%;min-height:44px;padding:6px 12px;font-size:13px;
+  pointer-events:auto;width:100%;min-height:48px;padding:6px 12px;font-size:13px;
  }
  #world[data-lighting] #island-panel #arrival #card{
   color:var(--button-ink);background:color-mix(in srgb,var(--button-bg) 88%,transparent);
   border-color:var(--button-edge);backdrop-filter:blur(7px);
  }
  #world[data-lighting] #island-panel #arrival #card:hover{background:var(--button-hover)}
- #world:has(#island-panel[data-spot="near"]:not([hidden])) #touch{
-  bottom:var(--stick-hold-bottom,calc(132px + env(safe-area-inset-bottom,0px)));
+ #world:has(#island-panel[data-spot="near"]:not([hidden])) #statusbar{
+  display:none;
+ }
+}
+@media(max-width:660px){
+ #world[data-lighting] #island-panel[data-spot="near"]:not([hidden]){
+  --island-action-inset:calc(13px + env(safe-area-inset-bottom,0px));
  }
 }
 @keyframes mobile-island-actions-in{from{transform:translateY(calc(100% + var(--island-action-inset)))}to{transform:translateY(0)}}
