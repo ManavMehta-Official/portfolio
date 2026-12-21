@@ -1,7 +1,7 @@
 import * as T from "three";
 import {nightSky,waterShader,seaVertexShader,waveGLSL,waterHeight} from "./night.js";
 import {planTourLeg,advanceTourLeg,sidewaysMooring,newCameraRig,updateCameraRig,arrivalPose,fitIslandChart,placeChartLabels,stepSteering,startDeparture,departureFrame,closestCameraShore,nearbyIslandIndex,exhibitPose,placeExhibitPills,placeKeeperOverlays,keeperMeowDelay,joystickInput,islandCueIndex,islandCueBearing,placeIslandCue,moveHull,planHullRecoil,advanceHullRecoil} from "./navigation.js";
-import {projects} from "./projects.js";
+import {projects,chartGroups} from "./projects.js";
 import {island,illum,boat,batchStatic,distantShore,lighthouseLamp,lighthouseAngle,bankAngle,waterWake,cherryFall,harborWildlife,harborGarden,harborGardenCollision,constrainToLagoon,setIslandDaylight,playroomLogo,islandCollision} from "./scenery.js";
 const el=id=>document.getElementById(id);
 const themeKey="portfolio-daylight";
@@ -178,22 +178,23 @@ function init(){
  const spawn=new T.Vector3(11,0,47), pos=spawn.clone(), pivot=new T.Vector3(0,0,5), camPos=new T.Vector3(12,11.5,60), focus=new T.Vector3(-.8,2.1,24), keys=new Set(), seen=new Set();
  const atlas=el("chart-atlas"),plot=el("chart-plot"),chartBoat=el("chart-boat-mark");
  const coastLines=plot.querySelector(".chart-coast-lines"),leaderLayer=plot.querySelector(".chart-leaders");
- const chartDirectory=el("chart-directory"),chartList=el("chart-directory-list");
  const makeSvg=name=>document.createElementNS("http://www.w3.org/2000/svg",name);
  const chartLeaders=projects.map(()=>{const p=makeSvg("path");leaderLayer.append(p);return p;});
  const pins=projects.map((p,i)=>{
   const b=document.createElement("button");b.type="button";b.className="chart-destination";b.textContent=p[1];
   b.addEventListener("click",()=>visitFromChart(i));markers.append(b);
-  const item=document.createElement("button");item.type="button";
-  const name=document.createElement("strong"),kind=document.createElement("span");name.textContent=p[1];kind.textContent=p[2];
-  item.append(name,kind);item.addEventListener("click",()=>visitFromChart(i));chartList.append(item);
+  const group=chartGroups.find(group=>group.projects.includes(p[0]));
+  b.dataset.chartGroup=group?.id??"home";
+  b.setAttribute("aria-description",group?.label??"The center of the harbor");
   return b;
  });
- const regionNodes=[
-  ["Web & commerce",0,-44],["Design & play",-22,1],["Campus &\nresearch",-20,29],["Travel &\nideas",25,7]
- ].map(([name,x,z])=>{
-  const element=document.createElement("span");element.className="chart-region";element.textContent=name;
-  el("chart-regions").append(element);return {element,x,z};
+ const regionNodes=chartGroups.map(({label,id,x,z})=>{
+  const element=document.createElement("span");element.className="chart-region";element.dataset.chartGroup=id;
+  element.textContent=label.replace(" & "," &\n");
+  el("chart-regions").append(element);
+  const key=document.createElement("span");key.dataset.chartGroup=id;key.textContent=label;
+  el("chart-groups-key").append(key);
+  return {element,x,z};
  });
  let chartContourLayout=-1,chartPaintLayout=-1;
  let chase=newCameraRig(heading), lastView=null, departure=null, approach=null;
@@ -215,7 +216,7 @@ function init(){
  const camGoal=new T.Vector3(), lookGoal=new T.Vector3(), roomFocus=new T.Vector3(), work=new T.Vector3(), arrivalEye=new T.Vector3(), arrivalLook=new T.Vector3();
  const angle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
  const inWorld=()=>world.getBoundingClientRect().bottom>0&&world.getBoundingClientRect().top<innerHeight;
- function resize(){layout++;const w=world.clientWidth,h=world.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();fitIslandChart(ortho,land,w/h)}
+ function resize(){layout++;const w=world.clientWidth,h=world.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();fitIslandChart(ortho,land,w/h,land[6].center)}
  new ResizeObserver(resize).observe(world);resize();
  const topInset=()=>world.style.setProperty("--touch-card-top",Math.ceil(header.getBoundingClientRect().height+8)+"px");
  new ResizeObserver(topInset).observe(header);topInset();
@@ -227,7 +228,7 @@ function init(){
    return {x:(work.x+1)*width*.5,y:(1-work.y)*height*.5};
   };
   const pixels=width/(ortho.right-ortho.left);
-  const special=[2.64,-1.57,.18,2.87,1.38,.34,.40,-1.88,-1.27,1.95];
+  const special=[2.64,.24,2.87,-.40,1.38,.34,1.57,-1.60,-.04,2.13];
   const stops=land.map(({center},i)=>{
    const b=pins[i];b.hidden=false;
    b.toggleAttribute("data-visited",seen.has(i));
@@ -576,7 +577,6 @@ function init(){
   mode=previousChart;ui();el("chart").focus({preventScroll:true});
  }
  function visitFromChart(i){
-  if(chartDirectory.open)chartDirectory.close();
   route(i);
   if(mode==="sail")world.focus({preventScroll:true});
  }
@@ -586,9 +586,6 @@ function init(){
   el("chart-title").focus({preventScroll:true});
  };
  el("chart-close").onclick=closeChart;
- el("chart-browse").onclick=()=>{if(mode==="chart"&&!chartDirectory.open){chartDirectory.showModal();chartList.firstElementChild?.focus();}};
- el("chart-directory-close").onclick=()=>chartDirectory.close();
- chartDirectory.addEventListener("close",()=>{if(mode==="chart")el("chart-browse").focus({preventScroll:true});});
  el("chart-tour").onclick=()=>{startGuidedTour();if(mode==="sail")world.focus({preventScroll:true});};
  function enterIsland(){
   const before=measurePanel();
@@ -621,7 +618,6 @@ function init(){
     !e.target.closest("a,button,input,textarea,select,summary,[role=button],[role=link],[contenteditable]")){
    e.preventDefault();enterIsland();return;
   }
-  if(chartDirectory.open)return;
   if(mode==="chart"&&e.key==="Escape"){e.preventDefault();closeChart();return;}
   if(mode==="room"&&e.key==="Escape"){e.preventDefault();leaveBuilding();return;}
   if(!codes.has(e.code)||!["chart","sail"].includes(mode)||(e.code==="Space"&&e.target.matches("a,button")))return;

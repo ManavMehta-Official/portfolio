@@ -69,7 +69,9 @@ function lantern(p,x,y,z,seed=0){
  box(p,x,y+.93,z,.24,.06,.24,0x3a354f);
  glow(p,x,y+.02,z,3.5,true);glow(p,x,y+1.05,z,.73);
 }
-export const points=[[-28,-15],[2,-27],[29,-11],[-27,17],[-4,35],[29,22],[0,3],[-36,-44],[33,-44],[-38,45]];
+// The shoreline positions match the chart's neighborhoods. Keep project order stable:
+// west is Design & Play, north/east is Products & Tools, south is Campus & Research.
+export const points=[[-28,-15],[29,22],[-27,17],[-36,-44],[-4,35],[29,-11],[0,3],[2,-27],[33,-44],[-38,45]];
 const tones=[0x717e66,0x7c826d,0x8d8b65,0x7d8a6c,0x687c63,0x708479,0x77876a,0x738583,0x818a71,0x7d886d];
 const grass=[0x74865a,0x838264,0xa36d52,0x758456,0x9e874c,0x548176,0x697d4f,0x577562,0x687e64,0x647653];
 export const random=(i,seed=0)=>{const n=Math.sin(i*29.9817+seed*53.089)*41993.138;return n-Math.floor(n)};

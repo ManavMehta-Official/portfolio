@@ -21,7 +21,7 @@ test('SkyClub runway is grounded and the hangar opens around an always-visible c
   assert(hit&&hit.point.y>.59,JSON.stringify({x,z,hit:hit?.point}));
  }
  const [p]=c.furnish(0);assert(p&&p.object.name==='skyclub-parked-plane'&&c.furnish().length===1);
- assert.deepEqual(a.dock.toArray(),[29,0,30.3]);
+ assert.deepEqual(a.dock.toArray(),[a.center.x,0,a.center.z+8.3]);
  const isVisible=o=>o.visible&&(!o.parent||isVisible(o.parent));
  const selected=(eye,point)=>{
   r.set(eye,point.clone().sub(eye).normalize());

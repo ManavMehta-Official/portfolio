@@ -1225,29 +1225,6 @@ body:has(#world[data-lighting="day"]) #details[data-view]{
 #world[data-chart-open] .chart-legend span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 .chart-legend-visited,.chart-legend-ship{display:inline-block;flex:none;background:#f08a73;height:2px;width:9px}
 .chart-legend-ship{background:#ffd9bc;height:9px;width:7px;clip-path:polygon(50% 0,100% 100%,50% 76%,0 100%)}
-#chart-directory{
- width:min(565px,calc(100vw - 26px));max-height:82svh;
- color:#edf3ff;background:#152543;border:1px solid #7289ab;border-radius:8px;
- padding:14px 18px 18px;box-shadow:0 20px 70px #0008;color-scheme:dark;
-}
-#chart-directory::backdrop{background:#061128ad;backdrop-filter:blur(3px)}
-#chart-directory .dialogbar{display:flex;align-items:center;justify-content:space-between}
-#chart-directory .dialogbar h2{margin:0;font:760 22px/1.2 system-ui,sans-serif;letter-spacing:-.04em}
-#chart-directory .dialogbar button{
- font:500 25px/1 system-ui,sans-serif;color:inherit;background:none;border:0;
- width:44px;height:44px;padding:0;border-radius:4px
-}
-#chart-directory .dialogbar button:hover{background:#2c4265}
-#chart-directory-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding-top:9px}
-#chart-directory-list button{
- display:grid;gap:3px;text-align:left;min-height:57px;padding:7px 10px;
- border:1px solid #536e99;border-radius:3px;background:#1c3153;color:#edf3ff;
- font-family:system-ui,sans-serif;box-shadow:none
-}
-#chart-directory-list button:hover,#chart-directory-list button:focus-visible{background:#294669;border-color:#b5c7dd}
-#chart-directory-list button span{color:#bacade;font-size:11px;line-height:1.2}
-#chart-directory-list button strong{font-size:14px;line-height:1.2}
-
 /* The atlas uses a blue ink wash even when the sailing world is in daylight. */
 #world[data-chart-open] #scene::after{
  content:"";position:absolute;inset:0;pointer-events:none;
@@ -1257,4 +1234,59 @@ body:has(#world[data-lighting="day"]) #details[data-view]{
 #world[data-chart-open] #chart-regions .chart-region:nth-child(n+3){font-size:clamp(16px,3.15vw,47px)}
 @media(max-width:660px){
  #world[data-chart-open] #chart-regions .chart-region:nth-child(n+3){font-size:clamp(15px,4.2vw,24px)}
+}
+
+
+/* One continuous control pill; the chart itself remains the destination picker. */
+#world[data-chart-open] #chart-actions{
+ border-radius:999px;padding:3px 4px;
+ background:#142440;border-color:#7891b6;gap:2px;
+}
+#world[data-chart-open] #chart-actions > :not(:first-child){border-inline-start:0}
+#world[data-chart-open][data-lighting] #chart-actions button{border-radius:999px;padding-inline:clamp(13px,2vw,26px)}
+#world[data-chart-open][data-lighting] #beacons button.chart-destination{
+ border-radius:999px;gap:6px;padding-inline:10px;
+}
+#world[data-chart-open] #beacons button.chart-destination::after{
+ inset-inline:12px;inset-block-end:1px;border-radius:999px;
+}
+#world[data-chart-open][data-lighting] #day-night,
+#world[data-chart-open] #chart-map-key,
+#world[data-chart-open] #chart-groups-key span{
+ border-radius:999px;
+}
+#world[data-chart-open] [data-chart-group="design"]{--region-ink:#ffc59f}
+#world[data-chart-open] [data-chart-group="products"]{--region-ink:#a3dfda}
+#world[data-chart-open] [data-chart-group="research"]{--region-ink:#c3c6ff}
+#world[data-chart-open] [data-chart-group="home"]{--region-ink:#f9db9f}
+#world[data-chart-open] #beacons .chart-destination[data-chart-group]{
+ border-color:color-mix(in srgb,var(--region-ink) 59%,#496181);
+}
+#world[data-chart-open] #beacons .chart-destination[data-chart-group]:hover,
+#world[data-chart-open] #beacons .chart-destination[data-chart-group]:focus-visible{
+ border-color:var(--region-ink);
+}
+#world[data-chart-open] #beacons button.chart-destination[data-chart-group="home"]{
+ background:#263452;box-shadow:0 0 0 2px #e9c98235,0 3px 12px #0007;
+}
+#world[data-chart-open] #chart-regions .chart-region{
+ color:var(--region-ink);font-size:clamp(16px,3.34vw,51px);
+}
+#chart-groups-key{display:none}
+@media(max-width:660px){
+ #world[data-chart-open] #chart-regions .chart-region{font-size:clamp(14px,4.1vw,23px)}
+ #world[data-chart-open] #chart-map-key{display:none}
+ #world[data-chart-open] #chart-groups-key{
+  display:flex;justify-content:center;gap:4px;position:absolute;
+  inset-inline:8px;inset-block-end:max(70px,calc(env(safe-area-inset-bottom) + 63px));
+ }
+ #world[data-chart-open] #chart-groups-key span{
+  color:var(--region-ink);font:630 clamp(8px,2.55vw,11px)/1.2 system-ui,sans-serif;
+  white-space:nowrap;letter-spacing:.01em;padding:4px 6px;
+  border:1px solid color-mix(in srgb,var(--region-ink) 43%,transparent);
+  background:#172748;
+ }
+}
+@media(max-height:450px) and (orientation:landscape){
+ #world[data-chart-open] #chart-groups-key{display:none}
 }

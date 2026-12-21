@@ -17,7 +17,7 @@ test('the Food Court facade, emblem sign, and existing BitePay exhibit stay visi
  assert(facets.includes('mit-food-court-1')&&!facets.includes('machiya')&&!facets.includes('torii'));
  const logo=new Mesh(new PlaneGeometry(.735,.49),new MeshBasicMaterial({color:0x884d37}));
  logo.position.z=.056;sign.add(logo);
- assert.equal(a.dock.x,29);assert(Math.abs(a.dock.z+2.7)<1e-10);
+ assert.equal(a.dock.x,a.center.x);assert(Math.abs(a.dock.z-a.center.z-8.3)<1e-10);
  c.prepare();S.batchStatic(scene);
  const [phone]=c.furnish(1);
  assert(phone&&phone.object.userData.exhibitIndex===0);

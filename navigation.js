@@ -309,11 +309,11 @@ export function updateCameraRig(rig,{boat,heading,turnRate=0,speed,shoreRange,po
 // Use the boat's current shore while sailing and the dock once ashore.
 // Keep the Chart north-up and fit all island labels inside the safe area,
 // including on narrow phones and wide desktop windows.
-export function fitIslandChart(camera,stops,aspect){
+export function fitIslandChart(camera,stops,aspect,focus=null){
  const xs=stops.map(({center})=>center.x),zs=stops.map(({center})=>center.z);
  const x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs);
- const x=(x0+x1)*.5,z=(z0+z1)*.5;
- const span=Math.max((z1-z0)*.5+16,((x1-x0)*.5+14)/aspect);
+ const x=focus?.x??(x0+x1)*.5,z=focus?.z??(z0+z1)*.5;
+ const span=Math.max(Math.max(z-z0,z1-z)+16,(Math.max(x-x0,x1-x)+14)/aspect);
  camera.left=-span*aspect;camera.right=span*aspect;camera.top=span;camera.bottom=-span;
  camera.position.set(x,115,z);camera.up.set(0,0,-1);camera.lookAt(x,0,z);
  camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
