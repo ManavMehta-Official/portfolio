@@ -634,38 +634,91 @@ function casinoHall(p){
  detail.rotation.z=Math.PI/4;
  for(const x of [-.039,0,.039])box(court,x,3.302,.211,.012,x===0?.131:.080,.021,cream);
  box(court,0,3.506,.142,2.49,.052,.076,gold);
+ // The Art Deco setbacks are one extruded roof, not separate buildings.
+ const profile=new T.Shape().moveTo(-3.16,2.758);
+ for(const [x,y] of [[3.16,2.758],[3.16,3.181],[1.60,3.181],[1.60,3.555],
+  [1.24,3.555],[1.24,4.162],[-1.24,4.162],[-1.24,3.555],[-1.60,3.555],
+  [-1.60,3.181],[-3.16,3.181]])profile.lineTo(x,y);
+ profile.closePath();
+ const roofCore=mesh(cap,new T.ExtrudeGeometry(profile,{depth:3.274,bevelEnabled:false}),0xc6a486,0,0,-1.584);
+ roofCore.name="playroom-continuous-roof";
+ roofCore.userData.draftedEdge=true;
+ const slate=0x44364d,limestone=0xe5c5a8,wine=0x673d55;
+ // Wrap each flat terrace in continuous coping and a gilt shadow line.
+ for(const [y,w,d] of [[2.815,6.42,3.51],[3.173,6.37,3.48],[3.548,3.25,3.47],[4.158,2.56,3.48]]){
+  inkBox(cap,0,y,.060,w,.083,d-.150,slate);
+  box(cap,0,y+.047,.060,w-.013,.013,d-.156,gold);
+ }
+ for(const z of [-1.550,1.714]){
+  box(cap,0,2.982,z,6.30,.086,.045,wine);
+  for(const x of [-2.38,2.38]){
+   for(const dx of [-.51,0,.51])box(cap,x+dx,3.076,z,.11,.101,.047,limestone);
+  }
+  inkBox(cap,0,3.863,z,1.86,.47,.091,plum);
+  for(const s of [-1,1]){
+   for(const x of [.89,1.065,1.158])box(cap,s*x,3.856,z,.043,.515,.106,limestone);
+  }
+  for(const x of [-.33,-.22,-.11,0,.11,.22,.33]){
+   const flare=box(cap,x*.76,3.884,z+Math.sign(z)*.056,.023,.25-Math.abs(x)*.28,.016,gold);
+   flare.rotation.z=-x*1.12;
+  }
+  const badge=inkBox(cap,0,3.715,z+Math.sign(z)*.07,.117,.117,.020,cream);
+  badge.rotation.z=Math.PI/4;
+ }
+ inkBox(cap,0,4.263,-.015,2.18,.20,2.88,slate);
+ inkBox(cap,0,4.425,-.015,1.74,.14,2.42,limestone);
+ box(cap,0,4.503,-.015,1.68,.025,2.36,gold);
+ // Frosted leaded glass and layered pilasters, rather than timber screens.
+ function decoBay(parent,x,base,z,w,h){
+  inkBox(parent,x,base+h*.5,z,w,h,.073,bronze);
+  const face=z+.041;
+  box(parent,x,base+h*.5,face,w-.084,h-.094,.016,ink);
+  for(const s of [-1,1]){
+   const u=x+s*(w-.106)*.247;
+   luminous(box(parent,u,base+h*.413,face+.011,(w-.126)*.5,h*.675,.014,amber),0xe5aa83);
+   luminous(box(parent,u,base+h*.824,face+.011,(w-.126)*.5,h*.109,.014,amber),0xf4c493);
+  }
+  box(parent,x,base+h*.737,face+.028,w-.082,.043,.021,gold);
+  box(parent,x,base+h*.48,face+.024,.024,h-.126,.019,plum);
+  box(parent,x,base-.010,z+.028,w+.066,.082,.117,limestone);
+  box(parent,x,base+h+.022,z+.030,w+.049,.055,.116,gold);
+ }
+ function pilaster(parent,x,y,z,h,w){
+  inkBox(parent,x,y,z,w,h,.10,cream);
+  for(const dx of [-.26,0,.26])box(parent,x+w*dx,y,z+.057,.013,h-.14,.015,bronze);
+  for(const s of [-1,1]){
+   inkBox(parent,x,y+h*.5*s,z+.009,w+.068,.109,.133,gold);
+   box(parent,x,y+(h*.5+.078)*s,z+.013,w+.037,.040,.121,plum);
+  }
+ }
  for(const [wall,turn] of [[left,-1],[right,1]]){
   const wallFace=group(wall);wallFace.rotation.y=turn*Math.PI/2;
   wallLining(wallFace,0,0,2.98,2.49,shell);
-  for(const u of [-.91,0,.91])shoji(wallFace,u,.52,.09,.57,1.35,true);
+  for(const u of [-.85,0,.85])decoBay(wallFace,u,.505,.12,.63,1.45);
+  for(const u of [-1.334,-.424,.424,1.334])pilaster(wallFace,u,1.25,.119,1.99,.128);
+  inkBox(wallFace,0,2.342,.129,2.91,.125,.110,plum);
+  box(wallFace,0,2.265,.166,2.91,.027,.063,gold);
  }
- for(const side of [-1,1]){
-  const x=side*2.05;
-   inkBox(cap,x,2.86,-.12,2.02,.15,2.97,gold);
-  inkBox(cap,x,3.03,-.28,1.79,.20,2.54,plum);
-  connectedRoof(group(cap,x,0,-.28),1.62,2.36,3.12,tiles,.34);
-  for(const dx of [-.71,0,.71]){
-   const col=cyl(wings,x+dx,1.59,1.38,.087,.112,2.15,cream,10);
-   col.userData.draftedEdge=true;
-   for(const y of [.58,2.60])inkBox(wings,x+dx,y,1.38,.25,.115,.29,gold);
-  }
-  for(const dx of [-.36,.36]){
-   inkBox(wings,x+dx,1.58,1.329,.52,1.62,.075,ink);
-   shoji(wings,x+dx,.85,1.38,.42,1.43,true);
-  }
-  inkBox(wings,x,2.70,1.42,1.89,.15,.29,cream);
+ for(const s of [-1,1]){
+  const x=s*2.125;
+  inkBox(wings,x,1.608,1.295,1.77,2.15,.145,0xb5927f);
+  for(const dx of [-.34,.34])decoBay(wings,x+dx,.828,1.378,.556,1.46);
+  for(const dx of [-.726,0,.726])pilaster(wings,x+dx,1.581,1.393,1.93,.135);
+  inkBox(wings,x,.594,1.386,1.806,.157,.220,plum);
+  inkBox(wings,x,2.656,1.379,1.817,.137,.224,gold);
+  box(wings,x,2.745,1.395,1.868,.042,.228,cream);
+  pilaster(face,s*1.284,2.11,1.813,2.76,.15);
  }
- inkBox(cap,0,3.95,.02,2.64,.22,2.94,gold);
- inkBox(cap,0,4.20,-.02,2.23,.32,2.60,ink);
- connectedRoof(group(cap,0,0,-.02),2.17,2.53,4.35,tiles,.42);
- for(const side of [-1,1]){
-  inkBox(face,side*1.24,2.31,1.82,.18,3.02,.21,cream);
-  inkBox(face,side*1.42,1.10,1.98,.28,1.42,.29,gold);
+ // Recessed brass double doors below the existing marquee and app mark.
+ inkBox(face,0,.957,1.822,1.96,1.081,.101,bronze);
+ inkBox(face,0,.946,1.885,1.75,.960,.072,ink);
+ for(const s of [-1,1]){
+  inkBox(face,s*.434,.929,1.928,.814,.891,.041,wine);
+  luminous(box(face,s*.434,1.083,1.952,.580,.420,.014,amber),0xe8b187);
+  box(face,s*.434,1.083,1.965,.037,.43,.022,plum);
+  box(face,s*.115,.877,1.968,.034,.192,.038,gold);
  }
- for(const x of [-.56,0,.56]){
-  inkBox(face,x,1.00,1.822,.52,1.23,.10,ink);
-  shoji(face,x,.46,1.89,.42,1.07,true);
- }
+ box(face,0,.501,1.963,1.80,.048,.139,gold);
  for(let n=0;n<3;n++)inkBox(g,0,.128+n*.13,2.61-n*.19,2.40-n*.095,.15,.83,gold);
  inkBox(g,0,.427,2.57,1.04,.016,.43,red);
  // Set the small, unframed mark into the center of the facade panel.
