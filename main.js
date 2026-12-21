@@ -314,7 +314,6 @@ function init(){
    }));
   }
   cabinet.setOpen(open.progress);
-  islandPanel.scrollTop=0;
   resizeIntoRoom(before);
   el("exhibit-title").focus({preventScroll:true});
  }

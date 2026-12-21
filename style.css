@@ -287,7 +287,7 @@
 #exhibit-controls #exhibits{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 #exhibit-controls p{font-size:12px}
 
-#exhibit-title:focus:not(:focus-visible){outline:none}
+#exhibit-title:focus,#arr-title:focus{outline:none}
 .playroom-game-card figure{margin:16px 0}#dcontent .playroom-game-card img{display:block;width:100%;height:auto;max-height:none;margin:0;border-radius:12px}.playroom-game-card figcaption{font-size:12px;margin-top:6px;opacity:.78}
 
 /* The same card previews a nearby island without taking over the boat. */
@@ -569,9 +569,6 @@ body:has(#world[data-lighting="day"]) #details[data-view]{
  #world[data-lighting] #exhibit-controls:is([data-playroom],[data-studio]) #exhibits button{transition:none}
 }
 
-#world[data-lighting] #island-panel[data-spot="room"]{
- max-height:min(57svh,540px);overflow:auto;overscroll-behavior:contain;
-}
 #world[data-lighting] #studio-story{
  padding:10px 0;
 }
@@ -607,9 +604,6 @@ body:has(#world[data-lighting="day"]) #details[data-view]{
  #details[data-view] .detail-grid{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
 }
 
-@media(max-width:700px){
- #world[data-lighting] #island-panel[data-spot="room"]{max-height:min(43svh,390px)}
-}
 
 
 /* Read the island introduction as copy, not as a narrow caption. */
@@ -630,10 +624,18 @@ body:has(#world[data-lighting="day"]) #details[data-view]{
  position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
  clip-path:inset(50%);white-space:nowrap;border:0;
 }
-#inside .inside-key{
- display:none;border:1px solid color-mix(in srgb,currentColor 25%,transparent);
- border-radius:5px;padding:2px 4px;font:600 10px/1.1 system-ui,sans-serif;
+
+/* The room card grows with its text; only the opening transition clips it. */
+@media(max-width:700px),(max-height:700px){
+ #world[data-lighting] #island-panel #exhibit-controls{padding:11px 13px}
+ #world[data-lighting] #exhibit-controls #exhibit-hint{font-size:14px;line-height:1.42;margin-top:6px}
+ #world[data-lighting] #studio-story{margin:8px 0;padding:7px 0}
+ #world #studio-story .studio-story-copy{gap:6px}
+ #world #studio-story .studio-story-copy p{font-size:13px;line-height:1.44}
+ #world #exhibit-controls #exhibit-instruction{margin-top:8px}
+ #world #exhibit-controls:is([data-studio],[data-playroom]) #exhibits{margin:8px 0}
 }
-@media(min-width:720px) and (pointer:fine){
- #inside .inside-key{display:inline-block}
+@media(max-height:500px) and (orientation:landscape) and (min-width:550px){
+ #world[data-lighting] #island-panel[data-wide][data-spot="room"]{width:min(585px,calc(100% - 32px))}
+ #world #studio-story .studio-story-copy{grid-template-columns:1fr 1.25fr;gap:14px}
 }
