@@ -71,3 +71,22 @@ test('rounded driver bends at the elbow, retains wheel grips, and honors reduced
  assert.equal(body.position.y,base);
  sleeves.forEach((sleeve,i)=>assert.ok(center(sleeve,6).distanceTo(rest[i])<1e-8));
 });
+
+test('painted boat uses authored local ink and keeps the windshield clear',()=>{
+ const model=boat(new T.Scene());
+ for(const name of ['runabout-authored-chine-ink','runabout-authored-sheer-ink','runabout-drawn-teak-grain','sailor-drawn-jacket-seams','sailor-drawn-hat-brim']){
+  const ink=model.getObjectByName(name);
+  assert.ok(ink?.isLineSegments&&ink.userData.runaboutInk);
+  assert.ok(ink.geometry.getAttribute('position').count>=12);
+  assert.equal(ink.material.depthTest,true);
+  assert.equal(ink.material.depthWrite,false);
+ }
+ const floor=model.getObjectByName('solid-cockpit-sole');
+ assert.equal(floor.material.userData.runaboutPrint,true);
+ assert.equal(floor.material.customProgramCacheKey(),'runabout-illustrated-flat-ink-v1');
+ const glass=model.getObjectByName('split-chrome-windscreen');
+ assert.ok(glass.material.transparent);
+ assert.equal(glass.children.length,0);
+ const head=model.getObjectByName('driver-head-pivot');
+ assert.equal(model.getObjectByName('sailor-drawn-hat-brim').parent,head);
+});
