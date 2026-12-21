@@ -58,7 +58,7 @@ function detailImage(src,alt,caption){
  if(caption)f.append(node("figcaption","",caption));return f;
 }
 function detailLink(title,url){
- const a=node("a","detail-link",title+" ↗");a.href=url;return a;
+ const a=node("a","detail-link",title);a.href=url;return a;
 }
 function displayDetails(article,view,kicker,trigger=document.activeElement){
  if(!dialog.open)focusBack=trigger;
@@ -99,22 +99,18 @@ function showStudioShot(i,trigger=document.activeElement){
 }
 function showCard(i,selected,trigger=document.activeElement){
  if(i===0){showPlayroomOverview();return;}
- if(!dialog.open)focusBack=trigger;
- const p=projects[i],a=cardSource.getElementById(p[0]).cloneNode(true);a.removeAttribute("id");
- a.querySelector("h3").id="dtitle";
- if(i===4){
-  a.querySelector("h3").textContent=p[3];
-  a.querySelector(".case-subtitle")?.remove();
-  displayDetails(a,"case-study","Case Studies / Research paper",trigger);return;
- }
- if(i===5){
-  displayDetails(a,"skyclub","SkyClub India / Project overview",trigger);return;
- }
- if(i===2){
-  const image=node("img");image.src=new URL("./assets/bitepay.webp",import.meta.url);image.alt="BitePay wallet screen";a.append(image)
- }
- delete dialog.dataset.view;el("details-kicker").textContent="THE COAST / PROJECTS";
- el("dcontent").replaceChildren(a);if(!dialog.open)dialog.showModal();(a.querySelectorAll(".entries-links a")[selected]??el("close")).focus();
+ const p=projects[i],source=cardSource.getElementById(p[0]).cloneNode(true);
+ const title=i===4?p[3]:source.querySelector("h3").textContent;
+ if(i===4)source.querySelector(".case-subtitle")?.remove();
+ const a=node("article","entry portfolio-detail");
+ a.append(detailHeading(source.querySelector(".eyebrow").textContent,title));
+ source.querySelector(".eyebrow").remove();source.querySelector("h3").remove();
+ const layout=node("div","detail-grid"),body=node("div","detail-notes detail-project-copy");
+ if(i===2)layout.append(detailImage(new URL("./assets/bitepay.webp",import.meta.url),"BitePay wallet screen","BitePay · campus wallet concept"));
+ if(i===3)layout.append(detailImage(studioShots[0].image,studioShots[0].alt,"Selected work · digital ticket passes"));
+ body.append(...source.childNodes);layout.append(body);a.append(layout);
+ const view=i===4?"case-study":i===5?"skyclub":"project";
+ displayDetails(a,view,p[1]+" / "+(i===4?"Research paper":"Project details"),trigger);
 }
 el("close").addEventListener("click",()=>dialog.close());
 dialog.addEventListener("close",()=>focusBack?.focus?.({preventScroll:true}));
