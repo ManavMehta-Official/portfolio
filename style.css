@@ -534,9 +534,8 @@ body:has(#world[data-lighting="day"]) #details[data-view]{
 }
 #details[data-view] #close{min-height:34px;padding:5px 12px}
 #dcontent .portfolio-detail{padding:clamp(16px,3vw,29px);color:inherit}
-#details[data-view] :is(h3,h4,.eyebrow){font-family:system-ui,sans-serif;color:inherit}
+#details[data-view] :is(h3,h4){font-family:system-ui,sans-serif;color:inherit}
 #details[data-view] .detail-intro{margin-bottom:18px}
-#details[data-view] .detail-intro .eyebrow{opacity:.72;margin:0 0 7px;font-size:11px}
 #details[data-view] .detail-intro h3{font-size:clamp(24px,4vw,39px);letter-spacing:-.05em;line-height:1.08}
 #details[data-view] .detail-grid{
  display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:clamp(16px,3vw,26px);align-items:start;
@@ -1359,13 +1358,6 @@ body:has(#world[data-lighting="day"]) #details[data-view]:not([data-view="picker
  grid-template-areas:"title notes";grid-template-rows:auto;
 }
 #details[data-view]:not([data-view="picker"]) .detail-intro{grid-area:title;margin:0}
-#details[data-view]:not([data-view="picker"]) .detail-intro .eyebrow{
- display:flex;align-items:center;gap:9px;opacity:1;color:#4b4540;
- margin-bottom:14px;letter-spacing:.12em;
-}
-#details[data-view]:not([data-view="picker"]) .detail-intro .eyebrow::before{
- content:"";inline-size:9px;block-size:9px;flex:none;border-radius:50%;background:#d03923;
-}
 #details[data-view]:not([data-view="picker"]) .detail-intro h3{
  margin:0;font-size:clamp(36px,6vw,92px);font-weight:790;letter-spacing:-.075em;line-height:.98;overflow-wrap:anywhere;
 }

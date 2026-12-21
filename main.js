@@ -44,10 +44,10 @@ let focusBack=null;
 function node(tag,cls,text){
  const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n;
 }
-function detailHeading(kicker,title){
+function detailHeading(title){
  const head=node("div","detail-intro");
  const h=node("h3","",title);h.id="dtitle";
- head.append(node("p","eyebrow",kicker),h);return head;
+ head.append(h);return head;
 }
 function detailSection(title,copy){
  const s=node("section","detail-section");s.append(node("h4","",title),node("p","",copy));return s;
@@ -69,7 +69,7 @@ function displayDetails(article,view,kicker,trigger=document.activeElement){
 function showPlayroomGame(i,trigger=document.activeElement){
  const game=playroomGames[i];if(!game)return;
  const a=node("article","entry playroom-game-card portfolio-detail");
- a.append(detailHeading("Playable exhibit",game.name+" on Playroom"));
+ a.append(detailHeading(game.name+" on Playroom"));
  const layout=node("div","detail-grid");
  layout.append(detailImage(game.image,game.alt,"Playroom gameplay · demo match"));
  const body=node("div","detail-notes");
@@ -79,7 +79,7 @@ function showPlayroomGame(i,trigger=document.activeElement){
 }
 function showPlayroomOverview(){
  const a=node("article","entry portfolio-detail");
- a.append(detailHeading("Web engineering","Playroom"));
+ a.append(detailHeading("Playroom"));
  const layout=node("div","detail-grid");
  layout.append(detailImage(playroomGames[3].image,playroomGames[3].alt,"Four in a Row · a round in progress"));
  const body=node("div","detail-notes");
@@ -90,7 +90,7 @@ function showPlayroomOverview(){
 function showStudioShot(i,trigger=document.activeElement){
  const shot=studioShots[i];if(!shot)return;
  const a=node("article","entry portfolio-detail");
- a.append(detailHeading(shot.category,shot.title));
+ a.append(detailHeading(shot.title));
  const layout=node("div","detail-grid");
  layout.append(detailImage(shot.image,shot.alt,"Original Dribbble shot"));
  const body=node("div","detail-notes");
@@ -103,7 +103,7 @@ function showCard(i,selected,trigger=document.activeElement){
  const title=i===4?p[3]:source.querySelector("h3").textContent;
  if(i===4)source.querySelector(".case-subtitle")?.remove();
  const a=node("article","entry portfolio-detail");
- a.append(detailHeading(source.querySelector(".eyebrow").textContent,title));
+ a.append(detailHeading(title));
  source.querySelector(".eyebrow").remove();source.querySelector("h3").remove();
  const layout=node("div","detail-grid"),body=node("div","detail-notes detail-project-copy");
  if(i===2)layout.append(detailImage(new URL("./assets/bitepay.webp",import.meta.url),"BitePay wallet screen","BitePay · campus wallet concept"));
@@ -469,7 +469,7 @@ function init(){
   const o=openBuilding;if(mode!=="room"||!o||o.closing)return;
   if(o.isLab||o.isSky||o.isDeccan||o.isOviya||o.isSCDev){openExhibit(0,el("browse-exhibits"));return;}
   const a=node("article","entry portfolio-detail room-picker");
-  a.append(detailHeading("Inside the island",projects[docked][1]));
+  a.append(detailHeading(projects[docked][1]));
   a.append(node("p","room-picker-intro",el("exhibit-hint").textContent));
   if(o.isStudio){
    const story=el("studio-story").cloneNode(true);story.removeAttribute("id");story.className="room-picker-story";
