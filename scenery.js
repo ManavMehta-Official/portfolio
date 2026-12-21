@@ -493,7 +493,7 @@ function marqueeWord(p,name,y,z,unit=.052){
  }
 }
 // Playroom's app icon, embedded so the portable build needs no extra request.
-const playroomLogo = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+export const playroomLogo = `<svg class="playroom-pin-mark" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <rect x="21" y="9" width="37" height="39" rx="10" fill="#71618f" transform="rotate(13 39.5 28.5)"/>
   <rect x="21" y="6" width="37" height="39" rx="10" fill="#c6b1ee" transform="rotate(13 39.5 25.5)"/>
   <g transform="rotate(-11 26 35)">
@@ -503,20 +503,43 @@ const playroomLogo = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64
     <path d="M15.5 31v7" stroke="#266044" stroke-width="2.7" stroke-linecap="round"/>
   </g>
 </svg>`;
-let playroomSignMaterial;
+// Build the mark from solid, unlit shapes. Nothing needs to load or decode.
 function playroomBadge(p,y,z,size){
- if(!playroomSignMaterial){
-  const texture=typeof document==="undefined" ? null : new T.TextureLoader().load("data:image/svg+xml;charset=utf-8,"+encodeURIComponent(playroomLogo));
-  if(texture)texture.colorSpace=T.SRGBColorSpace;
-  playroomSignMaterial=new T.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,toneMapped:false});
- }
  const plate=group(p,0,y,z);
- const bezel=cyl(plate,0,0,0,size*.54,size*.54,.14,0xc99758,40);
+ plate.rotation.x=-.38;
+ plate.userData.facet="playroom-logo";
+ const bezel=cyl(plate,0,0,0,size*.53,size*.53,.14,0xd7a768,40);
  bezel.rotation.x=Math.PI/2;
- const field=cyl(plate,0,0,.067,size*.50,size*.50,.07,0x292238,40);
+ const field=cyl(plate,0,0,.067,size*.505,size*.505,.07,0x21192e,40);
  field.rotation.x=Math.PI/2;
- const graphic=new T.Mesh(new T.PlaneGeometry(size,size),playroomSignMaterial);
- graphic.position.z=.114;graphic.userData.facet="playroom-logo";plate.add(graphic);
+ const roundedRect=(x,y,w,h,r)=>{
+  const q=new T.Shape();
+  q.moveTo(x+r,y).lineTo(x+w-r,y).quadraticCurveTo(x+w,y,x+w,y+r)
+   .lineTo(x+w,y+h-r).quadraticCurveTo(x+w,y+h,x+w-r,y+h)
+   .lineTo(x+r,y+h).quadraticCurveTo(x,y+h,x,y+h-r)
+   .lineTo(x,y+r).quadraticCurveTo(x,y,x+r,y);
+  return q;
+ };
+ const face=(shape,z,c,turn=0,cx=32,cy=32)=>{
+  const geo=new T.ShapeGeometry(shape,8);
+  geo.translate(-cx,-cy,0);geo.rotateZ(turn);geo.translate(cx-32,cy-32,0);
+  geo.scale(size/64,-size/64,1);
+  // SVG y points down; flip triangle winding after mirroring.
+  const indices=geo.index.array;
+  for(let i=0;i<indices.length;i+=3)[indices[i+1],indices[i+2]]=[indices[i+2],indices[i+1]];
+  geo.computeVertexNormals();
+  return luminous(mesh(plate,geo,c,0,0,z),c);
+ };
+ face(roundedRect(21,9,37,39,10),.112,0x71618f,.227,39.5,28.5);
+ face(roundedRect(21,6,37,39,10),.116,0xc6b1ee,.227,39.5,25.5);
+ face(roundedRect(6,18,40,40,10),.12,0x236344,-.192,26,35);
+ face(roundedRect(6,15,40,39,10),.125,0x9be584,-.192,26,35);
+ const play=new T.Shape().moveTo(22,25.5).quadraticCurveTo(22,23,24.8,24)
+  .lineTo(37.8,32.9).quadraticCurveTo(40,34.4,37.8,35.9)
+  .lineTo(24.8,44.8).quadraticCurveTo(22,46,22,43.3).closePath();
+ face(play,.13,0x143a2b,-.192,26,35);
+ face(roundedRect(14.15,29.65,2.7,9.7,1.35),.13,0x266044,-.192,26,35);
+ return plate;
 }
 function casinoHall(p){
  const g=group(p,0,0,-.72);g.userData.facet="playroom-casino";
@@ -557,7 +580,9 @@ function casinoHall(p){
  for(let n=0;n<3;n++)inkBox(g,0,.128+n*.13,2.61-n*.19,2.40-n*.095,.15,.83,gold);
  inkBox(g,0,.427,2.57,1.04,.016,.43,red);
  // The real Playroom mark sits above a full-width theater marquee.
- playroomBadge(g,3.285,1.94,1.63);
+ // Mount the sign in front of the roofline so the approach camera can see it.
+ for(const x of [-.84,.84])inkBox(g,x,3.8,1.86,.17,.18,1.28,gold);
+ playroomBadge(g,3.84,2.47,2.75);
  inkBox(g,0,1.74,1.945,3.66,.75,.38,gold);
  inkBox(g,0,1.75,2.151,3.42,.54,.07,ink);
  marqueeWord(g,"PLAYROOM",1.75,2.194,.081);

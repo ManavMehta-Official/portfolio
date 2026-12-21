@@ -1,8 +1,8 @@
 import * as T from "three";
 import {nightSky,waterShader,seaVertexShader,waveGLSL,waterHeight} from "./night.js";
-import {routeAround,newCameraRig,updateCameraRig,arrivalPose,stepSteering,startDeparture,departureFrame} from "./navigation.js";
+import {routeAround,newCameraRig,updateCameraRig,arrivalPose,stepSteering,startDeparture,departureFrame,closestCameraShore} from "./navigation.js";
 import {projects} from "./projects.js";
-import {island,illum,boat,interior,batchStatic,distantShore,lighthouseLamp,lighthouseAngle,bankAngle,waterWake,cherryFall,harborWildlife,constrainToLagoon,setIslandDaylight} from "./scenery.js";
+import {island,illum,boat,interior,batchStatic,distantShore,lighthouseLamp,lighthouseAngle,bankAngle,waterWake,cherryFall,harborWildlife,constrainToLagoon,setIslandDaylight,playroomLogo} from "./scenery.js";
 const el=id=>document.getElementById(id);
 const themeKey="portfolio-daylight";
 const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -64,8 +64,8 @@ function init(){
  const vessel=boat(scene),wake=waterWake(scene,waveGLSL);
  let mode=location.hash==="#world"?"sail":"intro",previousChart="sail",last=performance.now(),speed=0,heading=-2.73, target=null,docked=-1,drag=null,waypoints=[],bank=0,yawRate=0,lastRender=0,renderKey="",layout=0;
  const spawn=new T.Vector3(9.6,0,43), pos=spawn.clone(), pivot=new T.Vector3(0,0,5), camPos=new T.Vector3(12,11.5,60), focus=new T.Vector3(-.8,2.1,24), keys=new Set(), seen=new Set();
- const pins=projects.map((p,i)=>{const b=document.createElement("button");b.textContent=p[1];b.addEventListener("click",()=>route(i));markers.append(b);return b});
- let chase=newCameraRig(heading), lastView=null, departure=null, approach=null, releaseDock=null;
+ const pins=projects.map((p,i)=>{const b=document.createElement("button");b.textContent=p[1];if(i===0){b.classList.add("playroom-pin");b.insertAdjacentHTML("afterbegin",playroomLogo);}b.addEventListener("click",()=>route(i));markers.append(b);return b});
+ let chase=newCameraRig(heading), lastView=null, departure=null, approach=null;
  let touring=false,tourScrollAt=0,touchStart=null,wheelSum=0,lastWheel=0;
  const opening=el("opening"), header=world.querySelector("header"), controls=header.querySelector(".actions");
  const camGoal=new T.Vector3(), lookGoal=new T.Vector3(), work=new T.Vector3(), move=new T.Vector3(), arrivalEye=new T.Vector3(), arrivalLook=new T.Vector3();
@@ -244,22 +244,12 @@ function init(){
    else{
     if(lastView!=="sail"){
      chase=newCameraRig(heading);approach=null;
-     releaseDock=lastView==="land"||lastView==="room"?land[docked]:null;
     }
-    if(releaseDock&&pos.distanceTo(releaseDock.dock)>9)releaseDock=null;
-    let dockRange=Infinity;
-    const guided=target!==null&&land[target]!==releaseDock;
-    if(guided){approach=land[target];dockRange=pos.distanceTo(approach.dock);}
-    else {
-     // Keep the active pose through its entire fade instead of dropping
-     // a nearby dock as soon as the boat crosses the range boundary.
-     if(approach&&chase.dock>.002)dockRange=pos.distanceTo(approach.dock);
-     else{
-      approach=null;
-      for(const a of land){if(a===releaseDock)continue;const d=pos.distanceTo(a.dock);if(d<6&&d<dockRange){approach=a;dockRange=d;}}
-     }
-    }
-    frameFov=updateCameraRig(chase,{boat:pos,heading,turnRate,speed,dockRange,guided,portrait:portrait(),reduced,dt,approach,arrivalEye,arrivalLook},camGoal,lookGoal);
+    // Keep the same island until the camera has nearly returned to chase.
+    // This prevents a cut between two competing shores.
+    if(!approach||chase.dock<=.006)approach=closestCameraShore(land,pos);
+    const shoreRange=approach?pos.distanceTo(approach.center):Infinity;
+    frameFov=updateCameraRig(chase,{boat:pos,heading,turnRate,speed,shoreRange,portrait:portrait(),reduced,dt,approach,arrivalEye,arrivalLook},camGoal,lookGoal);
    }
    if(!lastView||lastView==="chart"||reduced){
     camPos.copy(camGoal);focus.copy(lookGoal);departure=null;
@@ -286,10 +276,10 @@ function init(){
   if(!markers.hidden){
    const labels=[];
    land.forEach(({center},i)=>{
-    work.copy(center).add(new T.Vector3(0,i===6?5.5:3.35,0)).project(view);
+    work.copy(center).add(new T.Vector3(0,i===0?7.15:i===6?5.5:3.35,0)).project(view);
     if(work.z>=1||Math.abs(work.x)>=.92||Math.abs(work.y)>=.79){pins[i].hidden=true;return;}
     const x=(work.x+1)*.5,y=(1-work.y)*.5;
-    labels.push({i,x,y,r:((projects[i][1].length*(portrait()?6.2:7.2)+22)/2)/world.clientWidth,d:center.distanceTo(pos)-(i===6?7:0)});
+    labels.push({i,x,y,r:((projects[i][1].length*(portrait()?6.2:7.2)+22+(i===0?25:0))/2)/world.clientWidth,d:center.distanceTo(pos)-(i===6?7:0)});
    });
    // Overlapping signs obscure both the islands and their tap targets.
    // The chart still lists all stops, independent of sailing distance.

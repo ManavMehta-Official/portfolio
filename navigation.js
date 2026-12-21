@@ -51,36 +51,47 @@ export function stepSteering(rate, goal, dt) {
  return {rate:rate+(goal-rate)*settled,delta:goal*dt+(rate-goal)*settled/response};
 }
 
+// The framing is keyed to the island perimeter, not to its dock.
+export const shoreCameraRange=17;
+export function closestCameraShore(land,boat){
+ let closest=null,range=shoreCameraRange;
+ for(const island of land){
+  const d=Math.hypot(boat.x-island.center.x,boat.z-island.center.z);
+  if(d<range){closest=island;range=d;}
+ }
+ return closest;
+}
+
 export function newCameraRig(heading) {
  return {heading,pace:0,dock:0,fov:55};
 }
-export function updateCameraRig(rig,{boat,heading,turnRate=0,speed,dockRange,guided,portrait,reduced,dt,approach,arrivalEye,arrivalLook},position,look){
+export function updateCameraRig(rig,{boat,heading,turnRate=0,speed,shoreRange,portrait,reduced,dt,approach,arrivalEye,arrivalLook},position,look){
  if(reduced){chasePose(boat,heading,portrait,position,look);rig.heading=heading;rig.pace=0;rig.dock=0;rig.fov=55;return rig.fov;}
  dt=Math.max(0,Math.min(dt,.10));
  // Lead the yaw just enough to compensate for the smooth camera follow.
  const turn=angularDelta(rig.heading,heading+turnRate*.105);
  rig.heading=ease(rig.heading,rig.heading+turn,5.2,dt);
  const paceGoal=smooth(1.5,21,Math.abs(speed));
- const dockGoal=approach?(1-smooth(guided?3:1.35,guided?14:5.8,dockRange))*(guided?.80:.56*(1-smooth(3,12,Math.abs(speed)))):0;
+ const dockGoal=approach?1-smooth(10.7,shoreCameraRange,shoreRange):0;
  rig.pace=ease(rig.pace,paceGoal,3.35,dt);
- rig.dock=ease(rig.dock,dockGoal,2.65,dt);
+ rig.dock=ease(rig.dock,dockGoal,2.30,dt);
  const pace=rig.pace,x=Math.sin(rig.heading),z=Math.cos(rig.heading);
  const side=portrait?.29:.42, behind=(portrait?7.85:6.7)+pace*2.65;
  const up=(portrait?3.4:3.13)+pace*.75, ahead=3.75+pace*1.85;
  position.set(boat.x-x*behind+z*side,boat.y+up,boat.z-z*behind-x*side);
  look.set(boat.x+x*ahead+z*side,boat.y+.91,boat.z+z*ahead-x*side);
  if(approach&&rig.dock>.001){
-  arrivalPose(approach.center,approach.dock,portrait,arrivalEye,arrivalLook);
+  arrivalPose(approach.center,boat,portrait,arrivalEye,arrivalLook);
   position.lerp(arrivalEye,rig.dock);look.lerp(arrivalLook,rig.dock);
  }
  rig.fov=ease(rig.fov,(portrait?55:52.5)+7.5*pace+2*smooth(.18,1,Math.abs(turn))*(1-rig.dock),3.6,dt);
  return rig.fov;
 }
 
-// Dolly back on the dock's seaward axis, with an exact 45° down-angle.
-// The look target stays inside the island no matter which way you arrive.
-export function arrivalPose(center,dock,portrait,position,look){
- const dx=dock.x-center.x,dz=dock.z-center.z,len=Math.hypot(dx,dz);
+// Dolly back on the approach's seaward axis at an exact 45° down-angle.
+// Use the boat's current shore while sailing and the dock once ashore.
+export function arrivalPose(center,shorePoint,portrait,position,look){
+ const dx=shorePoint.x-center.x,dz=shorePoint.z-center.z,len=Math.hypot(dx,dz);
  const x=len?dx/len:0,z=len?dz/len:1,side=portrait?2.0:4.0,back=portrait?23.9:21.2;
  look.set(center.x+x*.8,center.y+1.0,center.z+z*.8);
  position.set(center.x+x*back+z*side,look.y+Math.hypot(back-.8,side),center.z+z*back-x*side);

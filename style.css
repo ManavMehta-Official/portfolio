@@ -257,11 +257,21 @@
 }
 #world[data-lighting="day"] .harbor-name{color:#000}
 
-/* The opening is always moonlit, even when a saved sailing preference is day. */
-#world #opening :is(#opening-tour,#enter-harbor){
- border:1px solid rgba(255,255,255,.15);border-radius:999px;
- background:rgba(48,48,48,.56);color:#f4f4f4;box-shadow:none;
- backdrop-filter:blur(9px);font-family:system-ui,sans-serif;font-weight:650;
+/* The controls contrast with the scene, while the steering hint stays subdued. */
+:root{--button-bg:#fff;--button-ink:#202126;--button-hover:#e9edf1;--button-edge:#e0e4e8}
+#world[data-lighting="day"],body:has(#world[data-lighting="day"]) dialog{
+ --button-bg:#24262d;--button-ink:#fff;--button-hover:#3d414b;--button-edge:#24262d;
 }
-#world #opening :is(#opening-tour,#enter-harbor):hover{background:rgba(69,69,69,.84)}
+#world#world :is(button,.actions a),body dialog button{
+ background:var(--button-bg);color:var(--button-ink);border:1px solid var(--button-edge);
+ border-radius:999px;box-shadow:none;backdrop-filter:none;font-family:system-ui,sans-serif;
+}
+#world#world :is(button,.actions a):hover:not(:disabled),body dialog button:hover:not(:disabled){
+ background:var(--button-hover);color:var(--button-ink);
+}
+#world#world button:disabled,body dialog button:disabled{opacity:.60}
+#world #opening{
+ --button-bg:#fff;--button-ink:#202126;--button-hover:#e9edf1;--button-edge:#e0e4e8;
+}
 #world #opening :is(#opening-tour,#enter-harbor) svg{color:currentColor}
+#world #beacons .playroom-pin-mark{width:23px;height:23px;vertical-align:middle;margin:-3px 5px -3px 0}

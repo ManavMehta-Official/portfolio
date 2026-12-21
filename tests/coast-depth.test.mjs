@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {Box3,PerspectiveCamera,Scene,Vector3} from 'three';
+import {Box3,Raycaster,PerspectiveCamera,Scene,Vector3} from 'three';
 import {arrivalPose,routeAround,waterLeg} from '../navigation.js';
 import {points,cherryColors,constrainToLagoon,island,lighthouseLamp,distantShore,batchStatic} from '../scenery.js';
 import {waterHeight,seaVertexShader} from '../night.js';
@@ -152,4 +152,20 @@ test('the surrounding slopes have wooded cover and grounded homes on every side'
  for(const {trees,homes} of sides){assert.ok(trees>=23,trees);assert.ok(homes>=4,homes);}
  batchStatic(world);
  assert.ok(world.children.filter(o=>o.isMesh).length<130);
+});
+
+test('the raised Playroom badge is drawn in front of the building and readable from the landing view',()=>{
+ const scene=new Scene(),{object,center,dock}=island(scene,0);
+ let logo;
+ object.traverse(o=>{if(o.userData.facet==='playroom-logo')logo=o;});
+ assert.ok(logo&&logo.children.length===8);
+ const eye=new Vector3(),look=new Vector3(),cam=new PerspectiveCamera(55,390/844,.2,340);
+ arrivalPose(center,dock,true,eye,look);
+ cam.position.copy(eye);cam.lookAt(look);scene.updateMatrixWorld(true);cam.updateMatrixWorld();
+ const mid=logo.getWorldPosition(new Vector3());
+ const l=logo.localToWorld(new Vector3(-1,0,.13)).project(cam),r=logo.localToWorld(new Vector3(1,0,.13)).project(cam);
+ assert.ok((r.x-l.x)*390/2>42);
+ const ray=new Raycaster(eye,mid.clone().sub(eye).normalize());
+ const hits=ray.intersectObject(object,true);
+ assert.ok(hits.length>0&&hits[0].object.parent===logo);
 });
