@@ -252,6 +252,7 @@ function init(){
    const el=regionNodes[i].element;el.hidden=!loc;
    if(loc){el.style.left=loc.x+"px";el.style.top=loc.y+"px";}
   });
+  world.toggleAttribute("data-chart-key-visible",labels.some(loc=>!loc));
   const own=screen(pos.x,pos.z);
   chartBoat.style.left=T.MathUtils.clamp(own.x,17,width-17)+"px";
   chartBoat.style.top=T.MathUtils.clamp(own.y,short?65:85,height-73)+"px";

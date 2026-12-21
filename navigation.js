@@ -509,7 +509,7 @@ export function placeChartLabels({stops,regions=[],width,height,top=74,bottom=72
  }
  const labels=regions.map(({x,y,width:w,height:h})=>{
   if(!w||!h)return null;
-  for(const [dx,dy] of [[0,0],[12,0],[-12,0],[0,16],[0,-16],[20,22],[-20,22],[20,-22],[-20,-22],[0,34],[0,-34],[34,0],[-34,0]]){
+  for(const [dx,dy] of [[0,0],[12,0],[-12,0],[0,16],[0,-16],[20,22],[-20,22],[20,-22],[-20,-22],[0,34],[0,-34],[34,0],[-34,0],[46,22],[-46,22],[46,-22],[-46,-22],[0,54],[0,-54],[63,0],[-63,0],[36,51],[-36,51],[36,-51],[-36,-51]]){
    const b=keeperBox(x+dx,y+dy,w,h);
    if(!safe(b)||occupied.some(o=>overlapped(b,o,7))||boxes.some(o=>overlapped(b,o,8)))continue;
    occupied.push(b);return {x:x+dx,y:y+dy};

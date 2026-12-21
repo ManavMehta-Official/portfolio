@@ -3,6 +3,6 @@ export const projects=[["playroom","Playroom","Web engineering","A game night fr
 // Each neighborhood maps the project keys to their chart colors and water labels.
 export const chartGroups=[
  {id:"design",label:"Design & play",x:-32,z:0,projects:["playroom","bitepay","studio"]},
- {id:"products",label:"Products & tools",x:17,z:-32,projects:["deccan","oviya","skyclub"]},
- {id:"research",label:"Campus & research",x:13,z:36,projects:["scdev","frame","notes"]}
+ {id:"products",label:"Products & tools",x:15,z:-42,projects:["deccan","oviya","skyclub"]},
+ {id:"research",label:"Campus & research",x:18,z:39,projects:["scdev","frame","notes"]}
 ];

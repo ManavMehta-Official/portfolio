@@ -1270,7 +1270,7 @@ body:has(#world[data-lighting="day"]) #details[data-view]{
  background:#263452;box-shadow:0 0 0 2px #e9c98235,0 3px 12px #0007;
 }
 #world[data-chart-open] #chart-regions .chart-region{
- color:var(--region-ink);font-size:clamp(16px,3.34vw,51px);
+ color:var(--region-ink);font-size:clamp(16px,3vw,46px);inline-size:max-content;
 }
 #chart-groups-key{display:none}
 @media(max-width:660px){
@@ -1289,4 +1289,17 @@ body:has(#world[data-lighting="day"]) #details[data-view]{
 }
 @media(max-height:450px) and (orientation:landscape){
  #world[data-chart-open] #chart-groups-key{display:none}
+}
+
+#world[data-chart-open] #chart-regions .chart-region:is([data-chart-group="products"],[data-chart-group="research"]){max-inline-size:min(25vw,218px)}
+@media(min-width:661px){
+ #world[data-chart-open][data-chart-key-visible] #chart-groups-key{
+  display:flex;justify-content:center;gap:6px;position:absolute;
+  inset-inline:8px;inset-block-end:max(82px,calc(env(safe-area-inset-bottom) + 71px));
+ }
+ #world[data-chart-open][data-chart-key-visible] #chart-groups-key span{
+  color:var(--region-ink);white-space:nowrap;padding:4px 8px;
+  font:650 11px/1.3 system-ui,sans-serif;background:#172748;
+  border:1px solid color-mix(in srgb,var(--region-ink) 44%,transparent);
+ }
 }
