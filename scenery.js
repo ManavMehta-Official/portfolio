@@ -1343,6 +1343,46 @@ export function islandCollision(i){
  contours.push([[-.88,2.92],[.88,2.92],[.88,5.55],[.56,5.55],[.56,7.38],[-.56,7.38],[-.56,7.05],[-.71,7.05],[-.71,6.80],[-.56,6.80],[-.56,5.55],[-.88,5.55]].map(([a,b])=>[x+a,z+b]));
  return {x,z,contours};
 }
+// The keeper's spare motorboat is dry-stored on its own wooden cradle.
+// It shares the illustrated hull language, not the player boat or its controls.
+const keeperBoatSite={x:3.55,z:.48,yaw:.92};
+function keeperParkedMotorboat(island){
+ const {x,z,yaw}=keeperBoatSite, pad=group(island,x,.727,z);
+ pad.name="lighthouse-parked-motorboat";pad.userData.batchBoundary=true;pad.rotation.y=yaw;
+ const cradle=group(pad);cradle.name="keeper-motorboat-cradle";cradle.userData.batchBoundary=true;
+ rounded(cradle,0,.006,.047,1.35,.041,2.84,0x958877,.085);
+ for(const side of [-1,1]){
+  const xx=side*.377;
+  inkBox(cradle,xx,.070,.044,.135,.104,2.16,0x785846);
+  for(const zz of [-.602,.502]){
+   inkBox(cradle,xx,.172,zz,.102,.219,.179,0x947252);
+   const bunk=rounded(cradle,side*.244,.327,zz,.27,.102,.174,0xaf8a68,.016);
+   bunk.rotation.z=side*.245;
+  }
+ }
+ for(const zz of [-.602,.502])inkBox(cradle,0,.109,zz,.96,.139,.139,0x84614b);
+
+ const spare=group(pad,0,.214,.017);spare.name="keeper-spare-runabout";spare.userData.batchBoundary=true;
+ spare.scale.setScalar(.71);
+ retroRunabout(spare,{wine:0x4b776e,wineDark:0x355653,milk:0xf0debb,board:0xa16f50});
+ mountSternHardware(spare);
+ // Empty, upholstered bench and a little parked helm: no cloned driver or wake.
+ rounded(spare,0,.417,-.375,1.014,.126,.391,0xab886d,.036);
+ rounded(spare,0,.567,-.578,1.031,.279,.134,0xe1c4a0,.045).rotation.x=-.11;
+ for(const xx of [-.24,0,.24])box(spare,xx,.563,-.503,.008,.203,.013,0xb99275);
+ const wheel=mesh(spare,new T.TorusGeometry(.098,.012,8,14),0x594838,.262,.593,.307);
+ wheel.rotation.x=-.55;
+ for(const [u,v] of [[0,.079],[-.068,-.036],[.068,-.036]]){
+  bough(spare,[.262,.593,.307],[.262+u,.593+v,.307-v*.53],.007,0xc0b49b);
+ }
+ for(const zz of [-.668,.563]){
+  const loop=mesh(pad,new T.TorusGeometry(.046,.014,6,10),0xd5b280,.49,.129,zz);
+  loop.rotation.x=Math.PI/2;
+  bough(pad,[.49,.135,zz],[.413,.508,zz+.018],.013,0xd4ab75);
+ }
+ batchStatic(spare);batchStatic(cradle);batchStatic(pad);
+}
+
 export function island(scene,i,preset){
  const [x,z]=points[i];const p=group(scene,x,0,z);p.userData.index=i;
  terrain(p,i,rockLayers,0x8c8477,"rock");
@@ -1357,6 +1397,8 @@ export function island(scene,i,preset){
   if(i===4&&Math.abs(Math.abs(x)-3.95)<1.44&&Math.abs(z-.82)<1.95)continue;
   if(i===0&&Math.abs(Math.abs(x)-4.25)<.77&&Math.abs(z)<1.83)continue;
   if(i===6){
+   const dxBoat=x-keeperBoatSite.x,dzBoat=z-keeperBoatSite.z;
+   if(Math.abs(dxBoat)<1.55&&Math.abs(dzBoat)<1.43)continue;
    const {x:cx,z:cz,yaw,depth}=keeperSite,cs=Math.cos(yaw),sn=Math.sin(yaw);
    const dx=x-cx,dz=z-cz,side=dx*cs-dz*sn,along=(dx*sn+dz*cs)/depth;
    if(Math.abs(side)<2.57&&Math.abs(along)<2.30)continue; // clear the cottage and its folding panels
@@ -1380,6 +1422,7 @@ export function island(scene,i,preset){
  const hall=landmark(town,i),cabinet=openingBuilding(town,hall,i);
  if(i===0)playroomIslandDecor(p,hall);
  if(i===4)caseLabEquipment(p);
+ if(i===6)keeperParkedMotorboat(p);
  if(i===2||i===3)torii(p,i===3?1.85:-2.7,.73,2.22,.73);
  timberLanding(p,i);
  if(i!==0)for(let n=0;n<5;n++){
@@ -1803,8 +1846,8 @@ function runaboutStrokes(p,name,paths,color,opacity=.73){
  stamp.name=name;stamp.userData.batchBoundary=true;stamp.userData.runaboutInk=true;
  p.add(stamp);return stamp;
 }
-function retroRunabout(b){
- const milk=0xead8b5,wine=0x8e474b,wineDark=0x603d4a,chrome=0xc6c8bc,board=0x946449,dark=0x454a54;
+function retroRunabout(b,{milk=0xead8b5,wine=0x8e474b,wineDark=0x603d4a,board=0x946449}={}){
+ const chrome=0xc6c8bc,dark=0x454a54;
  // Hard-chine inboard shape: broad square tail, flatter deck, long knife bow.
  const outline=new T.CatmullRomCurve3([
   new T.Vector3(.645,.373,-1.47),new T.Vector3(.773,.395,-1.14),
