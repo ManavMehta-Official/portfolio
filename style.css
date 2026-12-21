@@ -724,7 +724,7 @@ body:has(#world[data-lighting="day"]) #details[data-view]{
 #island-cue{
  position:absolute;z-index:2;display:inline-flex;gap:6px;align-items:center;
  transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap;
- color:#f7f7fa;font:720 16px/1.25 system-ui,sans-serif;
+ color:#f7f7fa;font:750 19px/1.25 system-ui,sans-serif;
  text-shadow:0 1px 3px #111827,0 1px 9px #111827bd;
 }
 #island-cue[hidden]{display:none}
@@ -790,7 +790,7 @@ body:has(#world[data-lighting="day"]) #details[data-view]{
  #world[data-lighting] #island-panel #inside .enter-arrow{display:none}
  .desktop-detail-label{display:none}
  .mobile-detail-label{display:inline}
- #island-cue{font-size:15px}
+ #island-cue{font-size:17px}
 }
 
 /* One clear primary action for the lab's single exhibit. */
@@ -806,3 +806,21 @@ body:has(#world[data-lighting="day"]) #details[data-view]{
   border-color:color-mix(in srgb,var(--button-ink) 23%,transparent);
  }
 }
+
+
+/* The speech bubble follows the cat in the scene, rather than covering the room. */
+#cat-meow{
+ position:absolute;z-index:2;pointer-events:none;transform:translate(-50%,-100%);
+ padding:7px 13px;border-radius:15px;background:#fff7e7;color:#523322;
+ border:1px solid #d6a87d;box-shadow:0 4px 18px #21172f33;
+ font:700 14px/1.2 system-ui,sans-serif;white-space:nowrap;
+ animation:cat-meow-in .24s ease-out both;
+}
+#cat-meow::after{
+ content:"";position:absolute;top:100%;left:50%;width:8px;height:8px;
+ transform:translate(-50%,-4px) rotate(45deg);background:#fff7e7;
+ border-right:1px solid #d6a87d;border-bottom:1px solid #d6a87d;
+}
+#cat-meow[hidden]{display:none}
+@keyframes cat-meow-in{from{opacity:0;transform:translate(-50%,-87%) scale(.93)}to{opacity:1;transform:translate(-50%,-100%) scale(1)}}
+@media(prefers-reduced-motion:reduce){#cat-meow{animation:none}}

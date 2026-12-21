@@ -12,6 +12,7 @@ test("island cutaways hinge in world space, keep the same frame, and expose clic
  batchStatic(scene);
  let directlyVisible=0;
  for(const [i,a] of all.entries()){
+  if(i===6)continue; // The four-panel keeper’s cottage has its own cutaway test.
   if(i!==0&&i!==3)assert.ok(a.cabinet.hinge.children.some(c=>c.isMesh),"animated shell kept its own meshes");
   const count=i===0||i===3?6:projects[i][6].length,exhibits=a.cabinet.furnish(count);
   assert.equal(exhibits.length,count);

@@ -145,9 +145,12 @@ function init(){
  const islands=new T.Group();scene.add(islands);const land=projects.map((_,i)=>island(islands,i));const roofBox=new T.Box3();
  const cueLandmarks=land.map((a,i)=>{
   const center=a.cabinet.focus.getWorldPosition(new T.Vector3());
-  const roof=center.clone();
-  if(i===6){center.set(a.center.x,4.0,a.center.z);roof.set(a.center.x,0,a.center.z);}
-  roof.y=roofBox.setFromObject(a.cabinet.focus.parent).max.y;
+  const roof=center.clone();let silhouette=a.cabinet.focus.parent;
+  if(i===6){
+   a.object.traverse(o=>{if(o.userData.facet==="lighthouse")silhouette=o;});
+   center.set(a.center.x,4.0,a.center.z);roof.set(a.center.x,0,a.center.z);
+  }
+  roof.y=roofBox.setFromObject(silhouette).max.y;
   return {center,roof};
  });
  land.forEach(a=>a.cabinet.prepare());const shores=land.map((_,i)=>islandCollision(i));distantShore(islands);batchStatic(islands);const lanternHalos=[],lamps=[],shorelines=[];islands.traverse(o=>{if(o.userData.billboard)lanternHalos.push(o);if(o.userData.duskOpacity!==undefined)lamps.push(o);if(o.userData.shorelineOpacity!==undefined)shorelines.push(o)});
@@ -161,6 +164,9 @@ function init(){
  const pins=projects.map((p,i)=>{const b=document.createElement("button");b.textContent=p[1];if(i===0){b.classList.add("playroom-pin");b.insertAdjacentHTML("afterbegin",playroomLogo);}b.addEventListener("click",()=>route(i));markers.append(b);return b});
  let chase=newCameraRig(heading), lastView=null, departure=null, approach=null;
  let openBuilding=null,nearby=-1,departed=-1;
+ const meow=el("cat-meow"),catStatus=el("cat-speech-status");
+ const keeperProfiles=projects[6][6].filter(([label])=>label!=="Dribbble");
+
  const galleryTextures=new WeakSet();
  let mouseAt=null;
  const arrival=el("arrival"),islandPanel=el("island-panel"),stick=el("boat-joystick");
@@ -289,27 +295,29 @@ function init(){
   if(focusTitle)el("arr-title").focus({preventScroll:true});
  }
  function clearBuilding(){
+  meow.hidden=true;catStatus.textContent="";
   if(!openBuilding)return;
   highlightExhibit(null);openBuilding.cabinet.setOpen(0);openBuilding=null;exhibitPins.replaceChildren();
  }
  function goInside(before=measurePanel()){
   if(mode!=="land")return;
-  const p=projects[docked],cabinet=land[docked].cabinet,isPlayroom=docked===0,isStudio=docked===3,isLab=docked===4;
-  const names=isPlayroom?playroomGames.map(game=>game.name):isStudio?studioShots.map(shot=>shot.short):isLab?[p[3]]:p[6].map(([label])=>label);
+  const p=projects[docked],cabinet=land[docked].cabinet,isPlayroom=docked===0,isStudio=docked===3,isLab=docked===4,isHome=docked===6;
+  const names=isPlayroom?playroomGames.map(game=>game.name):isStudio?studioShots.map(shot=>shot.short):isLab?[p[3]]:isHome?["Ginger cat",...keeperProfiles.map(([label])=>label)]:p[6].map(([label])=>label);
   const props=cabinet.furnish(names.length);
-  const open={cabinet,props,names,isPlayroom,isStudio,isLab,progress:reduced?1:0,closing:false,buttons:[],controls:[],highlight:-1,pinsLayout:-1,pinSizes:[],leaders:[],pickables:props.map(a=>a.object)};
+  const open={cabinet,props,names,isPlayroom,isStudio,isLab,isHome,meowUntil:isHome?performance.now()+3600:0,progress:reduced?1:0,closing:false,buttons:[],controls:[],highlight:-1,pinsLayout:-1,pinSizes:[],leaders:[],pickables:props.map(a=>a.object)};
   openBuilding=open;mode="room";ui();exhibitPins.replaceChildren();el("exhibits").replaceChildren();
   el("exhibit-controls").toggleAttribute("data-playroom",isPlayroom);
   el("exhibit-controls").toggleAttribute("data-studio",isStudio);
   el("exhibit-controls").toggleAttribute("data-case-lab",isLab);
-  el("browse-exhibits").textContent=isPlayroom?"Browse games":isStudio?"Browse artwork":isLab?"Read paper":"View exhibits";
+  el("exhibit-controls").toggleAttribute("data-keeper",isHome);
+  el("browse-exhibits").textContent=isPlayroom?"Browse games":isStudio?"Browse artwork":isLab?"Read paper":isHome?"Cat & socials":"View exhibits";
   const story=el("studio-story");story.hidden=!isStudio;
   const leaders=document.createElementNS("http://www.w3.org/2000/svg","svg");
   leaders.classList.add("exhibit-leaders");leaders.setAttribute("aria-hidden","true");exhibitPins.append(leaders);
   el("exhibit-hint").textContent=isPlayroom
    ?"I built Playroom so friends could start game night with a single link. It runs right in the browser, with no app or account needed."
    :isStudio?"Six projects, one approach: make the next step obvious."
-   :isLab?"A working paper on Slice and how college-age users choose UPI apps.":"Pick an object to explore.";
+   :isLab?"A working paper on Slice and how college-age users choose UPI apps.":isHome?"Meet the ginger cat or find me around the web.":"Pick an object to explore.";
   const instruction=el("exhibit-instruction");instruction.hidden=!(isPlayroom||isStudio);
   instruction.textContent=isPlayroom?"Choose a game to see it in action.":isStudio?"Choose a project to see the design.":"";
   el("exhibit-title").dataset.mobileTitle=p[1];
@@ -317,13 +325,14 @@ function init(){
   names.forEach((label,i)=>{
    const control=document.createElement("button");
    const pick=()=>{if(openBuilding===open&&!open.closing)openExhibit(i,control);};
-   control.type="button";control.dataset.exhibitIndex=i;control.textContent=isLab?"Read paper":isPlayroom||isStudio?label:label+" ↗";
+   control.type="button";control.dataset.exhibitIndex=i;control.textContent=isLab?"Read paper":isPlayroom||isStudio||isHome&&i===0?label:label+" ↗";
    if(isLab)control.setAttribute("aria-label",label);control.onclick=pick;el("exhibits").append(control);open.controls.push(control);
    const pin=document.createElement("button");
-   pin.type="button";pin.dataset.exhibitIndex=i;pin.title=label;pin.setAttribute("aria-label",label);if(open.isPlayroom||open.isStudio||open.isLab){
+   pin.type="button";pin.dataset.exhibitIndex=i;pin.title=label;pin.setAttribute("aria-label",label);if(open.isPlayroom||open.isStudio||open.isLab||open.isHome){
     pin.className="game-exhibit-hit";pin.tabIndex=-1;
     const arrow=document.createElement("span");arrow.textContent="↗";arrow.setAttribute("aria-hidden","true");
-    pin.append(isLab?"UPI Paper":label==="Four in a Row"?"4 in a Row":label,arrow);
+    pin.append(isLab?"UPI Paper":label==="Four in a Row"?"4 in a Row":label);
+    if(!isHome||i>0)pin.append(arrow);
    }else pin.textContent="+";
    pin.onclick=pick;pin.hidden=true;
    exhibitPins.append(pin);open.buttons.push(pin);
@@ -346,6 +355,16 @@ function init(){
  function openExhibit(index,trigger){
   if(openBuilding.isPlayroom)showPlayroomGame(index,trigger);
   else if(openBuilding.isStudio)showStudioShot(index,trigger);
+  else if(openBuilding.isHome){
+   if(index===0){
+    if(dialog.open)dialog.close();
+    openBuilding.meowUntil=performance.now()+3100;
+    catStatus.textContent="The ginger cat says meow.";
+   }else{
+    const profile=keeperProfiles[index-1];
+    if(profile)window.open(profile[1],"_blank","noopener,noreferrer");
+   }
+  }
   else showCard(docked,index,trigger);
  }
  function showRoomPicker(){
@@ -369,7 +388,7 @@ function init(){
  el("browse-exhibits").onclick=showRoomPicker;
  function highlightExhibit(index){
   const o=openBuilding;
-  if(!o||!(o.isPlayroom||o.isStudio||o.isLab))return;
+  if(!o||!(o.isPlayroom||o.isStudio||o.isLab||o.isHome))return;
   const next=index??-1;
   if(o.highlight===next)return;
   const last=o.highlight;
@@ -383,6 +402,7 @@ function init(){
  }
  function leaveBuilding(){
   if(!openBuilding||openBuilding.closing)return;
+  meow.hidden=true;catStatus.textContent="";
   const folding=!reduced&&openBuilding.progress>0;
   if(folding){
    openBuilding.closing=true;highlightExhibit(null);
@@ -418,6 +438,14 @@ function init(){
    anchor.getWorldPosition(work).project(view);
    return {x:(work.x+1)*width/2,y:(1-work.y)*height/2,hidden:work.z>=1,...o.pinSizes[i]};
   });
+  if(o.isHome){
+   const at=anchors[0],headerBottom=block(header).bottom;
+   meow.hidden=!at||at.hidden||at.x<0||at.x>width||at.y<0||at.y>height||performance.now()>o.meowUntil||dialog.open;
+   if(!meow.hidden){
+    meow.style.left=Math.max(40,Math.min(width-40,at.x))+"px";
+    meow.style.top=Math.max(headerBottom+40,at.y-17)+"px";
+   }else if(performance.now()>o.meowUntil)catStatus.textContent="";
+  }
   const positions=placeExhibitPills(anchors,width,height,[block(islandPanel),block(header)]);
   positions.forEach((p,i)=>{
    const button=o.buttons[i],guide=o.leaders[i],anchor=anchors[i];

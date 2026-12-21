@@ -5,10 +5,11 @@ import {islandCueIndex,islandCueBearing,placeIslandCue,shoreCameraRange} from ".
 const land=[{center:{x:0,z:0}},{center:{x:32,z:0}}];
 test("a single cue appears near the shore-camera threshold and clears offshore",()=>{
  assert.equal(islandCueIndex(land,{x:0,z:39}),-1);
- assert.equal(islandCueIndex(land,{x:0,z:shoreCameraRange+1.1}),0);
+ assert.equal(islandCueIndex(land,{x:0,z:shoreCameraRange+3.2}),0);
  assert.equal(islandCueIndex(land,{x:28,z:8}),1);
- assert.equal(islandCueIndex(land,{x:0,z:16},0),0);
- assert.equal(islandCueIndex(land,{x:0,z:17},0),-1);
+ assert.equal(islandCueIndex(land,{x:18,z:0},0),1);
+ assert.equal(islandCueIndex(land,{x:0,z:18.7},0),0);
+ assert.equal(islandCueIndex(land,{x:0,z:19.4},0),-1);
 });
 test("cue bearing follows the camera for ahead, port, starboard and astern",()=>{
  const boat={x:0,z:0},forward={x:0,z:-1};

@@ -388,13 +388,13 @@ export function joystickInput(dx,dy,radius){
 
 // Only the closest island gets a sailing cue, just outside the shore camera's range.
 export function islandCueIndex(land,boat,current=-1){
- const entry=shoreCameraRange+1.7;
+ const entry=shoreCameraRange+4.2;
  const range=(i)=>Math.hypot(land[i].center.x-boat.x,land[i].center.z-boat.z);
- if(land[current]&&range(current)<=entry+.9)return current;
  let best=-1,distance=entry;
  for(let i=0;i<land.length;i++){
   const r=range(i);if(r<=distance){distance=r;best=i;}
  }
+ if(land[current]&&range(current)<=entry+.9&&(best<0||range(current)<=distance+1.2))return current;
  return best;
 }
 export function islandCueBearing(boat,center,forward){

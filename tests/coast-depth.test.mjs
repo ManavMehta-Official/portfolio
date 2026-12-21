@@ -70,7 +70,7 @@ test('river islands have modeled stairs and distinct landmark silhouettes withou
   assert.deepEqual(result.dock.toArray(),[points[i][0],0,points[i][1]+8.3]);
   assert.ok(kinds.includes('stone-stair'));
   assert.ok(kinds.includes('japanese-jetty')&&kinds.includes('painted-island-ground'));
-  assert.ok(kinds.includes(i===0?'playroom-casino':i===4?'case-studies-lab':i===3?'design-studio-villa':'machiya'));
+  assert.ok(kinds.includes(i===0?'playroom-casino':i===4?'case-studies-lab':i===3?'design-studio-villa':i===6?'keeper-cottage':'machiya'));
  }
  assert.ok(facets[0].includes('playroom-marquee'));
  assert.ok(facets[0].includes('playroom-logo'));

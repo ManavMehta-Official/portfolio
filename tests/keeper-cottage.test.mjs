@@ -1,0 +1,54 @@
+import assert from "node:assert/strict";
+import {test} from "node:test";
+import {Scene,PerspectiveCamera,Vector3,Raycaster} from "three";
+import {island,lighthouseLamp,batchStatic} from "../scenery.js";
+import {arrivalPose,exhibitPose,placeExhibitPills} from "../navigation.js";
+
+test("Keeper's cottage uses four outward folding walls and carries four directly selectable props",()=>{
+ const scene=new Scene(),a=island(scene,6),c=a.cabinet;
+ const lamp=lighthouseLamp(a);assert.ok(lamp.position.y>5.9);assert.equal(lamp.userData.shaft.name,"lighthouse-golden-beam");
+ const props=c.furnish(4);assert.deepEqual(props.map(p=>p.object.name),["keeper-ginger-cat","keeper-twitter","keeper-github","keeper-linkedin"]);
+ assert.equal(c.walls.length,4);
+ c.prepare();batchStatic(scene);
+ for(const u of [0,.21,.50,1,0]){
+  c.setOpen(u);scene.updateMatrixWorld(true);
+  assert.equal(c.roof.visible,u<.46);
+  assert.equal(props[0].object.parent.visible,u>.22);
+  for(const wall of c.walls){
+   const {axis,dir,start}=wall.userData.fold;
+   assert.ok(wall.children.some(o=>o.isMesh));
+   const angle=wall.rotation[axis]*dir;
+   if(u<=start)assert.equal(Math.abs(angle),0);
+   else if(u===1){
+    const p=wall.getWorldPosition(new Vector3()),t=wall.localToWorld(new Vector3(0,1,0)).sub(p);
+    assert.ok(Math.abs(angle-Math.PI/2)<1e-9);
+    assert.ok(t.x*Math.sign(wall.position.x)+t.z*Math.sign(wall.position.z)>.99);
+   }else assert.ok(angle>0&&angle<Math.PI/2);
+  }
+ }
+ c.setOpen(1);scene.updateMatrixWorld(true);
+ const ray=new Raycaster();
+ for(const [w,h] of [[1200,800],[390,844],[320,568],[667,420]]){
+  const phone=w<661,cam=new PerspectiveCamera(55,w/h,.2,340),eye=new Vector3(),look=new Vector3();
+  arrivalPose(a.center,a.dock,phone,eye,look);
+  exhibitPose(eye,look,c.focus.getWorldPosition(new Vector3()),1,phone);
+  cam.position.copy(eye);cam.lookAt(look);cam.updateMatrixWorld();
+  const labels=[];
+  for(const [i,{object,anchor}] of props.entries()){
+   const q=anchor.getWorldPosition(new Vector3()).project(cam);
+   assert.ok(Math.abs(q.x)<.9&&Math.abs(q.y)<.82&&q.z<1,JSON.stringify({w,h,i,q}));
+   labels.push([Math.round((q.x+1)*w/2),Math.round((1-q.y)*h/2)]);
+   const local=i===0?new Vector3(-.005,.544,.217):new Vector3(0,.51,.10);
+   ray.set(eye,object.localToWorld(local).sub(eye).normalize());
+   const hits=ray.intersectObject(a.object,true);
+   const rendered=o=>o.visible&&(!o.parent||rendered(o.parent));
+   const hit=hits.find(h=>h.object.isMesh&&rendered(h.object));
+   let direct=false;for(let o=hit?.object;o;o=o.parent)if(o===object)direct=true;
+   assert.ok(direct,JSON.stringify({w,h,i,target:object.name,hit:hit?.point,color:hit?.object.material?.color?.getHex()}));
+  }
+  const widths=w<661?[43,52,51,61]:[56,68,61,74];
+  const placed=placeExhibitPills(labels.map(([x,y],i)=>({x,y,width:widths[i],height:27})),w,h,[{left:0,right:w,top:0,bottom:112}]);
+  assert.ok(placed.every(Boolean),`missing badge at ${w}x${h}`);
+  console.log(w,h,labels,placed.map(p=>[p.x,p.y]));
+ }
+});
