@@ -636,6 +636,9 @@ body:has(#world[data-lighting="day"]) #details[data-view]{
  #world #exhibit-controls:is([data-studio],[data-playroom]) #exhibits{margin:8px 0}
 }
 @media(max-height:500px) and (orientation:landscape) and (min-width:550px){
- #world[data-lighting] #island-panel[data-wide][data-spot="room"]{width:min(585px,calc(100% - 32px))}
+ #world{min-height:100svh}
+ #world[data-lighting] #island-panel[data-wide][data-spot="room"]{width:min(585px,calc(100% - 32px));bottom:12px}
+ #world[data-lighting] #island-panel #exhibit-controls{padding-block:9px}
+ #world[data-lighting] #studio-story{margin:6px 0;padding:5px 0}
  #world #studio-story .studio-story-copy{grid-template-columns:1fr 1.25fr;gap:14px}
 }
