@@ -13,8 +13,8 @@ test('sea keeps a gentle moving swell without large vertical peaks',()=>{
  assert.ok(seaVertexShader.includes('p.y+=seaHeight')&&seaVertexShader.includes('1.-mapMode'));
 });
 test('centered lighthouse tower and lamp use the raised scale',()=>{
- const scene=new Scene(),last=points.at(-1);
- assert.ok(Math.hypot(...last)<=4);assert.ok(points.slice(0,-1).every(c=>Math.hypot(...c)>11));
+ const scene=new Scene(),lighthouse=points[6];
+ assert.ok(Math.hypot(...lighthouse)<=4);assert.ok(points.every((c,i)=>i===6||Math.hypot(...c)>11));
  const center=island(scene,6),light=lighthouseLamp(center);assert.ok(light.position.y>5.9);
  assert.equal(light.position.x,0);assert.equal(light.position.z,0);
 });
@@ -70,7 +70,7 @@ test('river islands have modeled stairs and distinct landmark silhouettes withou
   assert.deepEqual(result.dock.toArray(),[points[i][0],0,points[i][1]+8.3]);
   assert.ok(kinds.includes('stone-stair'));
   assert.ok(kinds.includes('japanese-jetty')&&kinds.includes('painted-island-ground'));
-  assert.ok(kinds.includes(i===0?'playroom-casino':i===4?'case-studies-lab':i===3?'design-studio-villa':i===6?'keeper-cottage':i===5?'aviation-hangar':i===2?'mit-food-court-1':'frame-soundstage'));
+  assert.ok(kinds.includes(i===0?'playroom-casino':i===4?'case-studies-lab':i===3?'design-studio-villa':i===6?'keeper-cottage':i===5?'aviation-hangar':i===2?'mit-food-court-1':i===7?'deccan-headquarters':'frame-soundstage'));
  }
  assert.ok(facets[0].includes('playroom-marquee'));
  assert.ok(facets[0].includes('playroom-logo'));

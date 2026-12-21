@@ -4,8 +4,7 @@ import assert from "node:assert/strict";
 import {projects} from "../projects.js";
 
 test("SkyClub India replaces Chess Cove at the same stop without a temporary link",()=>{
- assert.equal(projects.length,7);
- assert.deepEqual(projects.slice(4).map(([id])=>id),["notes","skyclub","home"]);
+ assert.deepEqual(projects.slice(4,7).map(([id])=>id),["notes","skyclub","home"]);
  assert.equal(projects[5][1],"SkyClub India");
  assert.deepEqual(projects[5][6],[]);
  const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
