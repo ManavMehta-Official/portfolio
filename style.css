@@ -701,3 +701,20 @@ body:has(#world[data-lighting="day"]) #details[data-view]{
  #world[data-lighting] #island-panel:not([hidden]){animation:none}
  #boat-joystick .joystick-core{transition:none}
 }
+
+/* A two-column room card fits under the toolbar on short touch screens. */
+@media(max-height:500px) and (orientation:landscape) and (pointer:coarse){
+ #world[data-lighting] #island-panel #exhibit-controls[data-studio]:not([hidden]){
+  display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);
+  grid-template-areas:"label instruction" "title projects" "hint projects" "story projects" "story exit";
+  column-gap:15px;row-gap:3px;align-items:start;
+ }
+ #world #exhibit-controls[data-studio] > .eyebrow{grid-area:label;margin:0}
+ #world #exhibit-controls[data-studio] #exhibit-title{grid-area:title;margin:0}
+ #world[data-lighting] #exhibit-controls[data-studio] #exhibit-hint{grid-area:hint;margin:0}
+ #world #exhibit-controls[data-studio] #studio-story{grid-area:story;margin:4px 0 0}
+ #world #exhibit-controls[data-studio] .studio-story-copy{grid-template-columns:1fr;gap:5px}
+ #world #exhibit-controls[data-studio] #exhibit-instruction{grid-area:instruction;margin:0}
+ #world #exhibit-controls[data-studio] #exhibits{grid-area:projects;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:0;align-self:center}
+ #world #exhibit-controls[data-studio] #out{grid-area:exit;align-self:end}
+}
