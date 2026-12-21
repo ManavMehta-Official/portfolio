@@ -1615,6 +1615,134 @@ function mitFoodCourt(town){
  return g;
 }
 
+// A production backlot with a working soundstage footprint and an Art Deco street front.
+const framePaint={plaster:0xe7c9a6,ivory:0xfce2bd,sand:0xc5a684,brick:0xb46a58,
+ teal:0x39716c,roof:0x375a5c,black:0x26383c,gold:0xc79561,metal:0x788e8b,
+ glass:0x486c78,glare:0x7399a5,red:0x87514e};
+function frameWordmark(parent){
+ const font={
+  F:[[0,0,0,6],[0,6,3,6],[0,3,2.6,3]],
+  R:[[0,0,0,6],[0,6,2.5,6],[2.5,6,3,5.45],[3,5.45,3,3.8],[3,3.8,2.5,3.2],[2.5,3.2,0,3.2],[1.4,3.2,3.3,0]],
+  A:[[0,0,1.55,6],[1.55,6,3.1,0],[.66,2.25,2.44,2.25]],
+  M:[[0,0,0,6],[0,6,1.6,3.1],[1.6,3.1,3.2,6],[3.2,6,3.2,0]],
+  E:[[0,0,0,6],[0,6,3,6],[0,3,2.6,3],[0,0,3,0]]
+ };
+ for(const [i,ch] of [..."FRAME"].entries())for(const [x,y,a,b] of font[ch]){
+  const x1=(x+i*5.25-12.1)*.115,x2=(a+i*5.25-12.1)*.115,y1=(y-3)*.083,y2=(b-3)*.083;
+  const bar=box(parent,(x1+x2)/2,(y1+y2)/2,.005,Math.hypot(x2-x1,y2-y1)+.062,.064,.046,0xffdbaa);
+  bar.rotation.z=Math.atan2(y2-y1,x2-x1);luminous(bar,0xffd8a0);
+ }
+}
+function frameFilmReel(p,x,y,z){
+ const c=framePaint,emblem=group(p,x,y,z);emblem.name="frame-film-reel";
+ const coin=(x,y,z,r,h,color)=>{
+  const o=cyl(emblem,x,y,z,r,r,h,color,24);o.rotation.x=Math.PI*.5;return o;
+ };
+ coin(0,0,0,.254,.082,c.black);
+ coin(0,0,.049,.218,.035,c.gold);
+ for(let k=0;k<5;k++){
+  const a=k*Math.PI*2/5+.2;
+  coin(.124*Math.sin(a),.124*Math.cos(a),.070,.044,.017,c.teal);
+ }
+ coin(0,0,.075,.034,.023,c.ivory);
+}
+function frameSoundstage(town){
+ const c=framePaint,site=group(town,0,0,-.61);
+ site.name="frame-production-backlot";site.rotation.y=.07;
+ const g=group(site);g.name="frame-soundstage";g.userData.facet="frame-soundstage";
+ const yard=group(site);yard.name="frame-studio-forecourt";
+ // Brass lines in a compact terrazzo stair. This stays grounded when the shell opens.
+ inkBox(yard,0,.002,1.56,5.78,.16,1.08,c.sand);
+ inkBox(yard,0,.104,1.602,3.46,.12,.97,c.plaster);
+ for(let gStep=0;gStep<4;gStep++){
+  const y=.142-gStep*.067,z=2.04+gStep*.191,w=2.41+gStep*.136;
+  box(yard,0,y-.049,z,w,.097,.267,c.sand);
+  box(yard,0,y,z+.05,w,.024,.15,c.ivory);
+  box(yard,0,y+.014,z+.082,w-.08,.011,.026,c.gold);
+ }
+ for(const x of [-2.77,2.77]){
+  box(yard,x,.083,1.73,.28,.18,.97,c.teal);
+  inkBox(yard,x,.236,1.835,.358,.137,.48,c.black);
+  luminous(box(yard,x,.329,1.835,.296,.043,.416,0xffdb9f),0xe4ba85);
+ }
+ // A shallow industrial roof and broad glazed clerestory distinguish the soundstage
+ // from the cinema-like marquee tucked onto its entry block.
+ inkBox(g,0,.177,-.06,5.88,.35,3.02,c.sand);
+ inkBox(g,0,1.27,-.175,5.59,2.29,2.74,c.brick);
+ inkBox(g,0,2.409,-.179,5.794,.174,2.91,c.plaster);
+ inkBox(g,0,2.535,-.177,5.736,.12,2.85,c.roof);
+ for(const side of [-1,1]){
+  box(g,side*2.850,2.60,-.174,.120,.151,2.960,c.teal);
+  for(let j=0;j<5;j++){
+   const z=(j-2)*.49-.18;
+   inkBox(g,side*2.815,1.942,z,.084,.468,.401,c.black);
+   box(g,side*2.868,1.942,z,.023,.395,.338,c.glass);
+   box(g,side*2.889,2.065,z,.015,.045,.339,c.glare);
+   box(g,side*2.888,1.941,z,.025,.401,.020,c.metal);
+   for(const v of [.52,.91,1.28])box(g,side*2.808,v,z,.028,.024,.48,c.sand);
+  }
+  // A low-profile roof monitor wraps the barrel-like ventilation caps.
+  inkBox(g,side*1.65,2.622,-.474,.783,.188,1.229,c.black);
+  box(g,side*1.65,2.735,-.474,.876,.101,1.33,c.teal);
+  for(const z of [-.88,-.61,-.34,-.07])box(g,side*1.65,2.788,z,.686,.016,.05,c.metal);
+  // Recessed auxiliary doors beside the main entry.
+  inkBox(g,side*2.11,.974,1.240,1.42,1.66,.343,c.teal);
+  box(g,side*2.11,.907,1.420,.632,1.240,.081,c.black);
+  box(g,side*2.11,.906,1.468,.507,1.112,.022,c.teal);
+  box(g,side*2.11,1.167,1.485,.33,.287,.024,c.glass);
+  box(g,side*1.932,.778,1.492,.038,.181,.041,c.gold);
+  inkBox(g,side*2.15,1.875,1.341,1.53,.205,.475,c.plaster);
+  frameFilmReel(g,side*2.14,2.217,1.332);
+ }
+ // The stacked center tower borrows from Bombay's Art Deco cinema fronts.
+ inkBox(g,0,1.406,1.225,2.91,2.47,.538,c.plaster);
+ inkBox(g,0,2.671,1.227,3.10,.185,.604,c.ivory);
+ inkBox(g,0,2.829,1.199,2.25,.150,.532,c.teal);
+ inkBox(g,0,2.957,1.198,1.695,.119,.495,c.plaster);
+ inkBox(g,0,3.044,1.197,1.227,.075,.474,c.ivory);
+ for(const x of [-.372,-.186,0,.186,.372]){
+  const h=.105+(.372-Math.abs(x))*.35;
+  box(g,x,3.076+h*.5,1.322,.09,h,.175,c.gold);
+ }
+ for(const side of [-1,1]){
+  const pier=group(g,side*1.28,.167,1.539);
+  inkBox(pier,0,1.111,0,.358,2.22,.228,c.sand);
+  inkBox(pier,0,.104,0,.444,.207,.291,c.ivory);
+  inkBox(pier,0,2.237,0,.469,.117,.290,c.ivory);
+  for(const x of [-.100,0,.100])box(pier,x,1.242,.123,.046,1.694,.038,c.ivory);
+ }
+ const entrance=group(g,0,0,1.510);entrance.name="frame-soundstage-doors";
+ inkBox(entrance,0,1.007,.023,2.15,1.653,.135,c.black);
+ for(const side of [-1,1]){
+  const x=side*.479;
+  inkBox(entrance,x,.973,.099,.924,1.437,.105,c.red);
+  box(entrance,x,1.216,.159,.651,.512,.024,c.glass);
+  box(entrance,x,1.321,.174,.640,.035,.015,c.glare);
+  for(const dx of [-.183,.183])box(entrance,x+dx,1.218,.174,.017,.506,.021,c.gold);
+  box(entrance,x-side*.347,.858,.183,.044,.249,.051,c.gold);
+  for(let j=0;j<3;j++)box(entrance,x,.405+j*.134,.163,.707,.029,.011,c.gold);
+ }
+ const marquee=group(g,0,2.168,1.644);marquee.name="frame-studio-marquee";
+ inkBox(marquee,0,0,0,3.235,.741,.497,c.gold);
+ inkBox(marquee,0,.005,.258,3.096,.650,.109,c.black);
+ box(marquee,0,.008,.318,2.935,.531,.025,c.teal);
+ frameWordmark(group(marquee,0,.010,.349));
+ for(let j=0;j<13;j++)for(const y of [-.296,.306]){
+  const bulb=sphere(marquee,(j-6)*.226,y,.324,.026,0xf5cc91);
+  luminous(bulb,0xffdfac);
+ }
+ inkBox(marquee,0,-.315,.236,3.28,.166,.965,c.plaster);
+ // Large panes, frames and a rolling loading door also break up the rear.
+ const loading=group(g,0,0,-1.572);loading.name="frame-loading-door";
+ inkBox(loading,0,1.012,0,2.25,1.75,.107,c.black);
+ for(let j=0;j<9;j++)box(loading,0,.289+j*.172,-.059,1.986,.152,.089,c.teal);
+ for(const x of [-1.93,1.93]){
+  inkBox(loading,x,1.640,-.017,1.060,.699,.091,c.black);
+  for(const dx of [-.214,.214])box(loading,x+dx,1.649,-.069,.363,.584,.036,c.glass);
+ }
+ return g;
+}
+
 function landmark(p,i){
  if(i===0)return casinoHall(p);
  if(i===3)return designHouse(p);
@@ -1622,9 +1750,7 @@ function landmark(p,i){
   const cottage=keeperCottage(p);classicLighthouse(p);return cottage;
  }
  if(i===1){
-  const g=machiya(p,-.36,-.58,4.24,2.71,2.17,0xbbc0a9,1);
-  const crest=group(g,0,2.05,1.424);waveEmblem(crest,0,0,0,.36,0x9f5547);
-  pagoda(p,2.49,.04,-1.10,1.19,2.72,0x684f62,2);return g;
+  return frameSoundstage(p);
  }else if(i===2){
   return mitFoodCourt(p);
  }else if(i===3){
@@ -3025,8 +3151,8 @@ function openingBuilding(town,shell,i){
  if(i===4)return caseLabFoldout(shell);
  if(i===0)return casinoFoldout(town,shell);
  if(i===3)return studioFoldout(town,shell);
- if(i===2)town=shell.parent; // The original cabinet opens around the rotated Food Court site.
- const [w,d]=[[5.95,3.38],[4.23,2.67],[5.82,2.52],[4.43,2.59],[3.15,2.54],[3.74,2.09],[2.17,1.98]][i];
+ if(i===1||i===2)town=shell.parent; // Keep the hinged shell aligned with its forecourt.
+ const [w,d]=[[5.95,3.38],[5.53,2.79],[5.82,2.52],[4.43,2.59],[3.15,2.54],[3.74,2.09],[2.17,1.98]][i];
  const x=shell.position.x,z=shell.position.z;
  const focus=group(town,x,.72,z);
  const hinge=group(town,x,.10,z-d*.52);hinge.userData.batchBoundary=true;
