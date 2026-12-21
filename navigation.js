@@ -1,6 +1,73 @@
 import {Vector3} from "three";
 const clearRadius=7.95;
+// A row of overlapping disks traces the runabout from motor to pointed bow.
+const hullDisks=[[-1.58,.56],[-1.08,.80],[-.48,.84],[.16,.82],[.77,.72],[1.25,.55],[1.67,.40]];
+function polygonDistance(x,z,vertices){
+ let inside=false,nearest=Infinity;
+ for(let i=0,j=vertices.length-1;i<vertices.length;j=i++){
+  const [a,b]=vertices[j],[c,d]=vertices[i],dx=c-a,dz=d-b;
+  const t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1)));
+  nearest=Math.min(nearest,(x-a-dx*t)**2+(z-b-dz*t)**2);
+  if((b>z)!==(d>z)&&x<(c-a)*(z-b)/(d-b)+a)inside=!inside;
+ }
+ return Math.sqrt(nearest)*(inside?-1:1);
+}
+export function hullClearance(x,z,heading,shores){
+ let clearance=Infinity;
+ for(const shore of shores){
+  if((x-shore.x)**2+(z-shore.z)**2>13**2)continue;
+  const fx=Math.sin(heading),fz=Math.cos(heading);
+  for(const [offset,radius] of hullDisks)for(const polygon of shore.contours){
+   clearance=Math.min(clearance,polygonDistance(x+offset*fx,z+offset*fz,polygon)-radius);
+  }
+ }
+ return clearance;
+}
+// Sweep both translation and yaw: a boost, long frame, or turn in place
+// cannot jump through a headland. Allow an already touching hull to back out.
+export function moveHull(pos,heading,requestedHeading,distance,shores){
+ const goalX=pos.x+Math.sin(requestedHeading)*distance,goalZ=pos.z+Math.cos(requestedHeading)*distance;
+ const startX=pos.x,startZ=pos.z,turn=angularDelta(heading,requestedHeading);
+ const count=Math.max(1,Math.ceil((Math.abs(distance)+2.08*Math.abs(turn))/.23));
+ let clearance=hullClearance(pos.x,pos.z,heading,shores),angle=heading,blocked=false;
+ for(let i=1;i<=count;i++){
+  const t=i/count,x=startX+(goalX-startX)*t,z=startZ+(goalZ-startZ)*t,h=heading+turn*t;
+  const next=hullClearance(x,z,h,shores);
+  if(next<.025&&next<clearance-1e-6){blocked=true;break;}
+  pos.x=x;pos.z=z;angle=h;clearance=next;
+ }
+ if(blocked&&Math.abs(turn)>.0001&&hullClearance(pos.x,pos.z,heading+turn,shores)>=Math.min(clearance,.025))angle=heading+turn;
+ return {heading:angle,blocked};
+}
+
 export function waterLeg(a,b,centers){
+ if(centers[0]?.contours){
+  const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);
+  if(len<1e-7)return hullClearance(a.x,a.z,0,centers)>.055;
+  const fx=dx/len,fz=dz/len;
+  // A full-width swept capsule conservatively encloses the hull.
+  // Its short end caps leave the sideways mooring lane unobstructed.
+  const ax=a.x-fx*1.37,az=a.z-fz*1.37,bx=b.x+fx*1.25,bz=b.z+fz*1.25;
+  const u=bx-ax,v=bz-az,uu=u*u+v*v,inv=1/uu,margin=.93;
+  for(const shore of centers){
+   const t=Math.max(0,Math.min(1,((shore.x-ax)*u+(shore.z-az)*v)*inv));
+   if((shore.x-ax-u*t)**2+(shore.z-az-v*t)**2>11**2)continue;
+   for(const poly of shore.contours){
+    if(polygonDistance(ax,az,poly)<margin||polygonDistance(bx,bz,poly)<margin)return false;
+    for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+     const [x,z]=poly[j],[nextX,nextZ]=poly[i],ex=nextX-x,ez=nextZ-z;
+     const q=Math.max(0,Math.min(1,((x-ax)*u+(z-az)*v)*inv));
+     if((x-ax-u*q)**2+(z-az-v*q)**2<margin**2)return false;
+     const cross=u*ez-v*ex;
+     if(Math.abs(cross)>1e-8){
+      const k=((x-ax)*ez-(z-az)*ex)/cross,l=((x-ax)*v-(z-az)*u)/cross;
+      if(k>=0&&k<=1&&l>=0&&l<=1)return false;
+     }
+    }
+   }
+  }
+  return hullClearance(b.x,b.z,Math.atan2(dx,dz),centers)>.035;
+ }
  const dx=b.x-a.x,dz=b.z-a.z,q=dx*dx+dz*dz;
  return centers.every(c=>{
   const t=q?Math.max(0,Math.min(1,((c.x-a.x)*dx+(c.z-a.z)*dz)/q)):0;

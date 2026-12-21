@@ -1,8 +1,8 @@
 import * as T from "three";
 import {nightSky,waterShader,seaVertexShader,waveGLSL,waterHeight} from "./night.js";
-import {planTourLeg,advanceTourLeg,sidewaysMooring,newCameraRig,updateCameraRig,arrivalPose,stepSteering,startDeparture,departureFrame,closestCameraShore,nearbyIslandIndex,exhibitPose,placeExhibitPills,joystickInput,islandCueIndex,islandCueBearing} from "./navigation.js";
+import {planTourLeg,advanceTourLeg,sidewaysMooring,newCameraRig,updateCameraRig,arrivalPose,stepSteering,startDeparture,departureFrame,closestCameraShore,nearbyIslandIndex,exhibitPose,placeExhibitPills,joystickInput,islandCueIndex,islandCueBearing,moveHull} from "./navigation.js";
 import {projects} from "./projects.js";
-import {island,illum,boat,batchStatic,distantShore,lighthouseLamp,lighthouseAngle,bankAngle,waterWake,cherryFall,harborWildlife,constrainToLagoon,setIslandDaylight,playroomLogo} from "./scenery.js";
+import {island,illum,boat,batchStatic,distantShore,lighthouseLamp,lighthouseAngle,bankAngle,waterWake,cherryFall,harborWildlife,constrainToLagoon,setIslandDaylight,playroomLogo,islandCollision} from "./scenery.js";
 const el=id=>document.getElementById(id);
 const themeKey="portfolio-daylight";
 const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -102,10 +102,15 @@ function showCard(i,selected,trigger=document.activeElement){
  if(!dialog.open)focusBack=trigger;
  const p=projects[i],a=cardSource.getElementById(p[0]).cloneNode(true);a.removeAttribute("id");
  a.querySelector("h3").id="dtitle";
+ if(i===4){
+  a.querySelector("h3").textContent=p[3];
+  a.querySelector(".case-subtitle")?.remove();
+  displayDetails(a,"case-study","Case Studies / Research paper",trigger);return;
+ }
  if(i===2){
   const image=node("img");image.src=new URL("./assets/bitepay.webp",import.meta.url);image.alt="BitePay wallet screen";a.append(image)
  }
- delete dialog.dataset.view;el("details-kicker").textContent="THE COAST / FIELD NOTES";
+ delete dialog.dataset.view;el("details-kicker").textContent="THE COAST / PROJECTS";
  el("dcontent").replaceChildren(a);if(!dialog.open)dialog.showModal();(a.querySelectorAll(".entries-links a")[selected]??el("close")).focus();
 }
 el("close").addEventListener("click",()=>dialog.close());
@@ -137,7 +142,7 @@ function init(){
  vertexShader:seaVertexShader,
  fragmentShader:waterShader}));
  sea.rotation.x=-Math.PI/2;sea.position.y=-.045;scene.add(sea);
- const islands=new T.Group();scene.add(islands);const land=projects.map((_,i)=>island(islands,i));land.forEach(a=>a.cabinet.prepare());distantShore(islands);batchStatic(islands);const lanternHalos=[],lamps=[],shorelines=[];islands.traverse(o=>{if(o.userData.billboard)lanternHalos.push(o);if(o.userData.duskOpacity!==undefined)lamps.push(o);if(o.userData.shorelineOpacity!==undefined)shorelines.push(o)});
+ const islands=new T.Group();scene.add(islands);const land=projects.map((_,i)=>island(islands,i));land.forEach(a=>a.cabinet.prepare());const shores=land.map((_,i)=>islandCollision(i));distantShore(islands);batchStatic(islands);const lanternHalos=[],lamps=[],shorelines=[];islands.traverse(o=>{if(o.userData.billboard)lanternHalos.push(o);if(o.userData.duskOpacity!==undefined)lamps.push(o);if(o.userData.shorelineOpacity!==undefined)shorelines.push(o)});
  const petals=reduced?null:cherryFall(scene,islands,{compact:portrait()});
  const wildlife=harborWildlife(scene,waterHeight);
  const beacon=lighthouseLamp(land[6]);
@@ -153,13 +158,13 @@ function init(){
  const arrival=el("arrival"),islandPanel=el("island-panel"),stick=el("boat-joystick");
  const mobileCards=matchMedia("(max-width: 660px), (pointer: coarse)");
  let stickPointer=null,stickSteer=0,stickDrive=0;
- const islandCue=el("island-cue"),cueName=el("island-cue-name"),cueArrow=islandCue.querySelector("svg"),cueForward=new T.Vector3();
+ const islandCue=el("island-cue"),cueName=el("island-cue-name"),cueArrow=islandCue.querySelector("svg"),cueForward=new T.Vector3(),cueTarget=new T.Vector3(),cueProjection=new T.Vector3();
  let cueIndex=-1;
  let panelMotion=null;
  const exhibitPins=el("exhibit-pins");
  let touring=false,tourScrollAt=0,touchStart=null,wheelSum=0,lastWheel=0;
  const opening=el("opening"), header=world.querySelector("header"), controls=header.querySelector(".actions");
- const camGoal=new T.Vector3(), lookGoal=new T.Vector3(), roomFocus=new T.Vector3(), work=new T.Vector3(), move=new T.Vector3(), arrivalEye=new T.Vector3(), arrivalLook=new T.Vector3();
+ const camGoal=new T.Vector3(), lookGoal=new T.Vector3(), roomFocus=new T.Vector3(), work=new T.Vector3(), arrivalEye=new T.Vector3(), arrivalLook=new T.Vector3();
  const angle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
  const inWorld=()=>world.getBoundingClientRect().bottom>0&&world.getBoundingClientRect().top<innerHeight;
  function resize(){layout++;const w=world.clientWidth,h=world.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();const ratio=w/h;const span=Math.max(53,47/ratio);ortho.left=-span*ratio;ortho.right=span*ratio;ortho.top=span;ortho.bottom=-span;ortho.updateProjectionMatrix()}
@@ -262,10 +267,8 @@ function init(){
   const dock=land[i].dock;
   if(reduced){arrive(i,true,sidewaysMooring(dock,Math.sign(pos.x-dock.x)||1));return}
   if(mode==="intro")pos.copy(spawn);
-  const centers=land.map(x=>x.center);
-  for(const center of centers)if(pos.distanceTo(center)<8.0)pos.sub(center).setLength(8.05).add(center);
   if(pos.distanceToSquared(dock)<1.05**2){arrive(i,true,sidewaysMooring(dock,Math.sign(pos.x-dock.x)||1));return}
-  tourLeg=planTourLeg(pos,dock,centers,heading);
+  tourLeg=planTourLeg(pos,dock,shores,heading);
   mode="sail";target=tourLeg?i:null;ui();
   el("tips").textContent=tourLeg?"Sailing to "+projects[i][1]+" · steer to take over":"WASD or arrows · Space to boost";
  }
@@ -282,32 +285,35 @@ function init(){
  }
  function goInside(before=measurePanel()){
   if(mode!=="land")return;
-  const p=projects[docked],cabinet=land[docked].cabinet,isPlayroom=docked===0,isStudio=docked===3;
-  const names=isPlayroom?playroomGames.map(game=>game.name):isStudio?studioShots.map(shot=>shot.short):p[6].map(([label])=>label);
+  const p=projects[docked],cabinet=land[docked].cabinet,isPlayroom=docked===0,isStudio=docked===3,isLab=docked===4;
+  const names=isPlayroom?playroomGames.map(game=>game.name):isStudio?studioShots.map(shot=>shot.short):isLab?[p[3]]:p[6].map(([label])=>label);
   const props=cabinet.furnish(names.length);
-  const open={cabinet,props,names,isPlayroom,isStudio,progress:reduced?1:0,closing:false,buttons:[],controls:[],highlight:-1,pinsLayout:-1,pinSizes:[],leaders:[],pickables:props.map(a=>a.object)};
+  const open={cabinet,props,names,isPlayroom,isStudio,isLab,progress:reduced?1:0,closing:false,buttons:[],controls:[],highlight:-1,pinsLayout:-1,pinSizes:[],leaders:[],pickables:props.map(a=>a.object)};
   openBuilding=open;mode="room";ui();exhibitPins.replaceChildren();el("exhibits").replaceChildren();
   el("exhibit-controls").toggleAttribute("data-playroom",isPlayroom);
   el("exhibit-controls").toggleAttribute("data-studio",isStudio);
-  el("browse-exhibits").textContent=isPlayroom?"Browse games":isStudio?"Browse artwork":"View exhibits";
+  el("browse-exhibits").textContent=isPlayroom?"Browse games":isStudio?"Browse artwork":isLab?"View paper":"View exhibits";
   const story=el("studio-story");story.hidden=!isStudio;
   const leaders=document.createElementNS("http://www.w3.org/2000/svg","svg");
   leaders.classList.add("exhibit-leaders");leaders.setAttribute("aria-hidden","true");exhibitPins.append(leaders);
   el("exhibit-hint").textContent=isPlayroom
    ?"I built Playroom so friends could start game night with a single link. It runs right in the browser, with no app or account needed."
-   :isStudio?"Six projects, one approach: make the next step obvious.":"Pick an object to explore.";
+   :isStudio?"Six projects, one approach: make the next step obvious."
+   :isLab?"A working paper on Slice and how college-age users choose UPI apps.":"Pick an object to explore.";
   const instruction=el("exhibit-instruction");instruction.hidden=!(isPlayroom||isStudio);
   instruction.textContent=isPlayroom?"Choose a game to see it in action.":isStudio?"Choose a project to see the design.":"";
+  el("exhibit-title").dataset.mobileTitle=p[1];
   el("exhibit-title").textContent=docked===6?"Inside the keeper’s cottage":"Inside "+p[1];
   names.forEach((label,i)=>{
    const control=document.createElement("button");
    const pick=()=>{if(openBuilding===open&&!open.closing)openExhibit(i,control);};
-   control.type="button";control.dataset.exhibitIndex=i;control.textContent=isPlayroom||isStudio?label:label+" ↗";control.onclick=pick;el("exhibits").append(control);open.controls.push(control);
+   control.type="button";control.dataset.exhibitIndex=i;control.textContent=isLab?"Read the UPI paper":isPlayroom||isStudio?label:label+" ↗";
+   if(isLab)control.setAttribute("aria-label",label);control.onclick=pick;el("exhibits").append(control);open.controls.push(control);
    const pin=document.createElement("button");
-   pin.type="button";pin.dataset.exhibitIndex=i;pin.title=label;pin.setAttribute("aria-label",label);if(open.isPlayroom||open.isStudio){
+   pin.type="button";pin.dataset.exhibitIndex=i;pin.title=label;pin.setAttribute("aria-label",label);if(open.isPlayroom||open.isStudio||open.isLab){
     pin.className="game-exhibit-hit";pin.tabIndex=-1;
     const arrow=document.createElement("span");arrow.textContent="↗";arrow.setAttribute("aria-hidden","true");
-    pin.append(label==="Four in a Row"?"4 in a Row":label,arrow);
+    pin.append(isLab?"UPI Paper":label==="Four in a Row"?"4 in a Row":label,arrow);
    }else pin.textContent="+";
    pin.onclick=pick;pin.hidden=true;
    exhibitPins.append(pin);open.buttons.push(pin);
@@ -334,6 +340,7 @@ function init(){
  }
  function showRoomPicker(){
   const o=openBuilding;if(mode!=="room"||!o||o.closing)return;
+  if(o.isLab){openExhibit(0,el("browse-exhibits"));return;}
   const a=node("article","entry portfolio-detail room-picker");
   a.append(detailHeading("Inside the island",projects[docked][1]));
   a.append(node("p","room-picker-intro",el("exhibit-hint").textContent));
@@ -352,7 +359,7 @@ function init(){
  el("browse-exhibits").onclick=showRoomPicker;
  function highlightExhibit(index){
   const o=openBuilding;
-  if(!o||!(o.isPlayroom||o.isStudio))return;
+  if(!o||!(o.isPlayroom||o.isStudio||o.isLab))return;
   const next=index??-1;
   if(o.highlight===next)return;
   const last=o.highlight;
@@ -512,7 +519,6 @@ function init(){
  c.onpointermove=e=>{if(!drag)return;drag.steer=T.MathUtils.clamp((e.clientX-drag.x)/50,-1,1);drag.drive=T.MathUtils.clamp((drag.y-e.clientY)/45,-1,1)};
  c.onpointerup=c.onpointercancel=c.onlostpointercapture=()=>drag=null;
  const down=(...k)=>k.some(x=>keys.has(x));
- function nose(h,out){return out.set(Math.sin(h),0,Math.cos(h))}
  function updateIslandCue(view){
   if(mode!=="sail"||dialog.open||directory.open){islandCue.hidden=true;cueIndex=-1;return;}
   const next=islandCueIndex(land,pos,cueIndex);
@@ -520,7 +526,11 @@ function init(){
   if(next!==cueIndex){cueIndex=next;cueName.textContent=projects[next][1];}
   islandCue.hidden=false;
   view.getWorldDirection(cueForward);
-  const bearing=islandCueBearing(pos,land[next].center,cueForward);
+  const stop=land[next];
+  // The same landmark focus the island room uses, projected through the
+  // active camera. Unlike a boat bearing, this includes screen perspective.
+  stop.cabinet.focus.getWorldPosition(cueTarget);
+  const bearing=islandCueBearing(pos,cueTarget,cueForward);
   const w=world.clientWidth,h=world.clientHeight,r=world.getBoundingClientRect(),half=islandCue.offsetWidth/2;
   const top=(!islandPanel.hidden&&mobileCards.matches?islandPanel:header).getBoundingClientRect().bottom-r.top+22;
   const bottom=Math.max(top+12,h-(mobileCards.matches?116:72)),midY=(top+bottom)/2;
@@ -531,7 +541,15 @@ function init(){
    if(x-half<p.right-r.left+7&&x+half>p.left-r.left-7&&y>p.top-r.top-19)y=Math.max(top,p.top-r.top-19);
   }
   islandCue.style.left=x.toFixed(1)+"px";islandCue.style.top=y.toFixed(1)+"px";
-  cueArrow.style.transform="rotate("+bearing.toFixed(4)+"rad)";
+  cueProjection.copy(cueTarget).applyMatrix4(view.matrixWorldInverse);
+  const facing=cueProjection.z<-.15;
+  if(facing)cueProjection.copy(cueTarget).project(view);
+  else cueProjection.set(cueProjection.x/Math.max(Math.abs(cueProjection.x),1)*1.25,-1.25,0);
+  const cueBox=cueArrow.getBoundingClientRect();
+  const dx=(cueProjection.x+1)*w/2-(cueBox.left+cueBox.width/2-r.left);
+  const dy=(1-cueProjection.y)*h/2-(cueBox.top+cueBox.height/2-r.top);
+  const angle=Math.hypot(dx,dy)>2?Math.atan2(dx,-dy):bearing;
+  cueArrow.style.transform="rotate("+angle.toFixed(4)+"rad)";
  }
  function loop(now){
   requestAnimationFrame(loop);
@@ -564,11 +582,11 @@ function init(){
    }else{
     const turn=(Number(down("ArrowLeft","KeyA"))-Number(down("ArrowRight","KeyD")))-(drag?.steer??0)-stickSteer;
     const throttle=Number(down("ArrowUp","KeyW"))-Number(down("ArrowDown","KeyS"))+(drag?.drive??0)+stickDrive;
-    const steer=stepSteering(yawRate,T.MathUtils.clamp(turn,-1,1)*2.23,dt);yawRate=steer.rate;heading+=steer.delta;speed=T.MathUtils.damp(speed,Math.max(-.52,Math.min(1,throttle))*(down("Space")?22:13),throttle?4:3,dt);
-    pos.addScaledVector(nose(heading,move),speed*dt);
+    const steer=stepSteering(yawRate,T.MathUtils.clamp(turn,-1,1)*2.23,dt);yawRate=steer.rate;speed=T.MathUtils.damp(speed,Math.max(-.52,Math.min(1,throttle))*(down("Space")?22:13),throttle?4:3,dt);
+    const hull=moveHull(pos,heading,heading+steer.delta,speed*dt,shores);
+    heading=hull.heading;if(hull.blocked)speed*=.3;
    }
    if(constrainToLagoon(pos)&&target===null)speed*=.62;
-   for(const a of land)if(pos.distanceToSquared(a.center)<7.65**2){const v=pos.clone().sub(a.center).setLength(7.66);pos.copy(a.center).add(v);if(target===null)speed*=.62;}
    if(mode==="sail"&&target===null){
     if(departed>=0&&pos.distanceToSquared(land[departed].center)>13**2)departed=-1;
     const next=nearbyIslandIndex(land,pos,nearby,departed);

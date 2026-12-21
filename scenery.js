@@ -949,6 +949,85 @@ function designHouse(p){
  }
  return house;
 }
+// Compact etched lettering, built as one architectural inlay instead of a font download.
+const labGlyphs={
+ L:["100","100","100","100","111"],A:["010","101","111","101","101"],
+ B:["110","101","110","101","110"],U:["101","101","101","101","111"],
+ P:["110","101","110","100","100"],I:["111","010","010","010","111"]
+};
+function labStamp(p,label,x,y,z,unit,color){
+ const geo=new T.BufferGeometry(),verts=[],left=x-(label.length*4-2)*unit/2,r=unit*.43;
+ for(const [i,ch] of [...label].entries())labGlyphs[ch].forEach((row,j)=>[...row].forEach((n,k)=>{
+  if(n==="0")return;
+  const a=left+(4*i+k)*unit,b=y+(2-j)*unit;
+  verts.push(a-r,b-r,0,a+r,b-r,0,a+r,b+r,0,a-r,b-r,0,a+r,b+r,0,a-r,b+r,0);
+ }));
+ geo.setAttribute("position",new T.Float32BufferAttribute(verts,3));geo.computeVertexNormals();
+ return luminous(mesh(p,geo,color,0,0,z),color);
+}
+const labColors={ink:0x293747,metal:0x53697d,edge:0x98a4a4,panel:0x697c8b,steel:0xb9c5bc,
+ glass:0x3b6271,cyan:0x97ded9,warm:0xe3bc91,paper:0xf7e4bd};
+function fieldLab(town){
+ const c=labColors,lab=group(town,0,0,-.72);
+ lab.userData.facet="case-studies-lab";lab.userData.batchBoundary=true;
+ inkBox(lab,0,.127,0,5.86,.25,3.61,c.ink);
+ inkBox(lab,0,.269,.04,5.76,.10,3.55,c.edge);
+ for(const side of [-1,1]){
+  const x=side*2.46;
+  inkBox(lab,x,.347,1.89,1.04,.086,.45,c.metal);
+  for(const z of [1.732,1.868,2.004])box(lab,x,.402,z,.88,.022,.025,c.edge);
+ }
+ const hatch=group(lab,0,.327,-1.67);hatch.name="case-lab-hatch";hatch.userData.batchBoundary=true;
+ const shroud=group(hatch,0,-.327,1.67);
+ lab.labHatch=hatch;
+ const profile=new T.Shape().moveTo(-1.729,.323).lineTo(1.729,.323).lineTo(1.729,1.64)
+  .bezierCurveTo(1.65,2.31,.98,2.90,0,2.90).bezierCurveTo(-.98,2.90,-1.65,2.31,-1.729,1.64).closePath();
+ const vault=mesh(shroud,new T.ExtrudeGeometry(profile,{depth:3.09,bevelEnabled:false,curveSegments:10}),c.metal,0,0,-1.52);
+ vault.name="case-lab-barrel-vault";vault.userData.draftedEdge=true;
+ const front=1.581;
+ const pane=new T.Shape().moveTo(-1.48,.578).lineTo(1.48,.578).lineTo(1.48,1.60)
+  .bezierCurveTo(1.38,2.22,.78,2.623,0,2.623).bezierCurveTo(-.78,2.623,-1.38,2.22,-1.48,1.60).closePath();
+ mesh(shroud,new T.ShapeGeometry(pane,14),c.glass,0,0,front);
+ const insidePane=new T.Shape().moveTo(-1.35,.64).lineTo(1.35,.64).lineTo(1.35,1.57)
+  .bezierCurveTo(1.28,2.14,.72,2.488,0,2.488).bezierCurveTo(-.72,2.488,-1.28,2.14,-1.35,1.57).closePath();
+ mesh(shroud,new T.ShapeGeometry(insidePane,14),0x547f89,0,0,front+.008);
+ for(const [x,h] of [[-1.266,1.21],[-.856,1.51],[-.423,1.76],[0,1.84],[.423,1.76],[.856,1.51],[1.266,1.21]]){
+  box(shroud,x,.626+h*.5,front+.021,.039,h,.027,c.ink);
+ }
+ for(const y of [.63,1.16,1.73])box(shroud,0,y,front+.024,y>1.7?2.71:2.93,.052,.043,c.ink);
+ inkBox(shroud,0,2.186,front+.044,1.23,.39,.105,c.ink);
+ labStamp(shroud,"LAB",0,2.194,front+.100,.052,c.cyan);
+ for(const z of [-1.22,-.49,.24,.98]){
+  // Contiguous ribs mark the curved barrel in the same ink as the island art.
+  const edge=profile.getPoints(12).filter(v=>v.y>1.63);
+  for(let i=1;i<edge.length;i++){
+   const a=edge[i-1],b=edge[i];if(Math.abs(a.x-b.x)>.62)continue;
+   bough(shroud,[a.x*1.007,a.y+.012,z],[b.x*1.007,b.y+.012,z],.028,c.edge);
+  }
+ }
+ for(const sign of [-1,1]){
+  const x=sign*2.249;
+  inkBox(shroud,x,1.026,-.072,1.25,1.40,3.19,c.panel);
+  inkBox(shroud,x,1.766,-.095,1.38,.137,3.23,c.ink);
+  inkBox(shroud,x,1.863,-.124,1.28,.068,3.17,c.edge);
+  inkBox(shroud,x,1.112,1.571,1.04,.780,.081,c.ink);
+  for(let j=0;j<4;j++){
+   box(shroud,x,1.365-j*.142,1.627,.91,.043,.049,c.edge);
+   if(j<2)luminous(box(shroud,x,1.408-j*.142,1.624,.775,.019,.021,c.cyan),c.cyan);
+  }
+  for(let j=0;j<3;j++)inkBox(shroud,sign*2.91,.961,-.94+j*.91,.18,.54,.64,c.ink);
+  for(const z of [-1.44,1.40])box(shroud,x,1.849,z,1.27,.04,.071,c.warm);
+ }
+ inkBox(shroud,0,1.141,-1.554,2.96,.626,.090,c.ink);
+ for(let j=0;j<8;j++)box(shroud,(j-3.5)*.338,1.124,-1.615,.207,.49,.092,c.edge);
+ // Radio mast sits at the rear end of the shroud, away from the door and viewing angle.
+ const mast=group(shroud,1.012,2.31,-1.012);
+ cyl(mast,0,.29,0,.035,.051,.72,c.ink,8);
+ for(const y of [.36,.49,.61])box(mast,0,y,0,.38,.026,.027,c.edge);
+ luminous(sphere(mast,0,.674,0,.052,c.warm),c.warm);
+ return lab;
+}
+
 function landmark(p,i){
  if(i===0)return casinoHall(p);
  if(i===3)return designHouse(p);
@@ -970,9 +1049,7 @@ function landmark(p,i){
   for(const x of [-2.54,2.46])paperLantern(g,x,1.71,1.85,.19);
   return g;
  }else if(i===4){
-  const g=machiya(p,-1.56,-.71,3.14,2.55,1.73,0xbfb29e,3);
-  pagoda(p,1.44,.03,-.75,1.97,3.87,0x985044,3);
-  torii(p,-.63,.01,1.68,.91);return g;
+  return fieldLab(p);
  }else{
   const g=machiya(p,0,-1.32,3.72,2.07,1.89,0xd3c4a3,1);
   const grid=group(p,0,.12,1.68);inkBox(grid,0,0,0,3.22,.16,2.38,0x664959);
@@ -981,9 +1058,22 @@ function landmark(p,i){
   return g;
  }
 }
+// Collision shares the actual rendered rock outline, not a smaller circle.
+const rockLayers=[[7.95,-.65],[8.22,-.16],[8.25,.025],[8.16,.15],[7.85,.31]];
+export function islandCollision(i){
+ const [x,z]=points[i];
+ // The shallow underwater lip is solid too; use both contours where
+ // the above-water boardwalk cutout diverges from the submerged shore.
+ const contours=rockLayers.slice(1,3).map(([r,y])=>Array.from({length:96},(_,k)=>{
+  const p=islandPoint(i,k/96*Math.PI*2,r,y);
+  return [p[0]+x,p[2]+z];
+ }));
+ contours.push([[-.88,2.92],[.88,2.92],[.88,5.55],[.56,5.55],[.56,7.38],[-.56,7.38],[-.56,7.05],[-.71,7.05],[-.71,6.80],[-.56,6.80],[-.56,5.55],[-.88,5.55]].map(([a,b])=>[x+a,z+b]));
+ return {x,z,contours};
+}
 export function island(scene,i,preset){
  const [x,z]=points[i];const p=group(scene,x,0,z);p.userData.index=i;
- terrain(p,i,[[7.95,-.65],[8.22,-.16],[8.25,.025],[8.16,.15],[7.85,.31]],0x8c8477,"rock");
+ terrain(p,i,rockLayers,0x8c8477,"rock");
  terrain(p,i,[[7.92,.29],[7.81,.393],[7.65,.502],[7.55,.54]],0xcbb591,"sand");
  terrain(p,i,[[7.14,.537],[6.99,.62],[6.83,.696],[6.66,.73],[6.42,.73]],tones[i],"ground");
  inkRim(p,i,7.55,.54,0x74645f,true);
@@ -1924,7 +2014,77 @@ function studioFoldout(town,house){
  }
  return {walls,roof,focus,prepare,furnish,setOpen,setArt};
 }
+function caseLabFoldout(lab){
+ const c=labColors,hinge=lab.labHatch,focus=group(lab,0,.98,.33);
+ let inside,props=[];
+ function furnish(count){
+  if(!count||inside)return props;
+  inside=group(lab,0,0,0);inside.name="case-lab-interior";inside.visible=false;inside.userData.batchBoundary=true;
+  const floor=group(inside);
+  inkBox(floor,0,.363,.025,5.59,.086,3.38,c.ink);
+  box(floor,0,.415,.025,5.43,.025,3.28,c.edge);
+  for(let j=1;j<8;j++)box(floor,0,.432,-1.59+j*.406,5.35,.011,.016,c.metal);
+  for(const x of [-2.56,2.56])luminous(box(floor,x,.438,.027,.038,.016,3.18,c.cyan),c.cyan);
+  // Workstations and the instrument wall dress the room without becoming additional exhibits.
+  inkBox(floor,0,.574,-1.410,5.29,.291,.463,c.ink);
+  inkBox(floor,0,.761,-1.409,5.45,.102,.50,c.metal);
+  for(const s of [-1,1]){
+   const x=s*1.887;
+   inkBox(floor,x,.648,-.270,.908,.448,1.09,c.metal);
+   inkBox(floor,x,.905,-.242,1.103,.087,1.128,c.ink);
+   box(floor,x,.958,-.061,.881,.031,.55,c.edge);
+   const instrument=group(floor,x,1.113,-.556);instrument.rotation.x=-.18;
+   inkBox(instrument,0,0,0,.727,.306,.073,c.ink);
+   box(instrument,0,0,.043,.618,.206,.026,c.glass);
+   for(const [i,w] of [.37,.228,.29].entries()){
+    luminous(box(instrument,-.24+w*.5,.051-i*.051,.063,w,.013,.015,i===0?c.cyan:c.warm),i===0?c.cyan:c.warm);
+   }
+   for(let j=0;j<4;j++)box(floor,x+(j-1.5)*.191,.656,.286,.137,.029,.024,c.edge);
+  }
+  for(const [i,x] of [-.53,0,.53].entries()){
+   inkBox(floor,x,.968,-1.404,.392,.275,.162,c.ink);
+   luminous(box(floor,x,.976,-1.314,.32,.138,.020,i===1?c.warm:c.cyan),i===1?c.warm:c.cyan);
+   for(const dx of [-.093,0,.093])box(floor,x+dx,.975,-1.292,.016,.144,.011,c.glass);
+  }
+  batchStatic(floor);
+  const object=group(inside,0,.443,.65);object.name="case-lab-upi-paper";object.userData.exhibitIndex=0;
+  const trimColor=new T.MeshBasicMaterial({color:0x71adab,toneMapped:false});
+  inkBox(object,0,.047,0,1.20,.09,1.109,c.ink);
+  inkBox(object,0,.251,-.071,.675,.35,.771,c.metal);
+  inkBox(object,0,.450,-.071,1.239,.12,1.072,c.ink);
+  for(const x of [-.513,.513]){
+   const line=box(object,x,.503,.410,.110,.024,.042,c.cyan);line.material=trimColor;
+  }
+  // A stylized title page, not a reproduction or a chart of study findings.
+  const page=group(object,0,.940,.161);page.rotation.x=-.70;
+  inkBox(page,0,-.022,-.060,1.063,1.234,.115,c.metal);
+  box(page,.032,-.013,.012,.894,1.069,.036,0xc4af99);
+  box(page,.001,0,.039,.904,1.070,.033,c.paper);
+  box(page,.001,.344,.062,.784,.247,.017,0x446b74);
+  labStamp(page,"UPI",0,.350,.077,.041,0xece3bd);
+  box(page,-.16,.138,.069,.413,.026,.014,0x42666d);
+  for(const [i,w] of [.708,.641,.687,.431,.708,.601,.311].entries()){
+   box(page,-.353+w/2,.026-i*.063,.068,w,.016,.016,i===3?0xa87a67:0x8d948a);
+  }
+  box(page,.285,-.423,.067,.128,.026,.016,0x447179);
+  const anchor=group(page,0,-.585,.092);
+  const setHighlighted=active=>trimColor.color.setHex(active?0xc5ffff:0x71adab);
+  batchStatic(object);props=[{object,anchor,setHighlighted}];
+  return props;
+ }
+ function prepare(){batchStatic(hinge);batchStatic(lab);}
+ function setOpen(amount){
+  const u=T.MathUtils.clamp(amount,0,1),t=u*u*(3-2*u);
+  hinge.rotation.x=-1.37*t;
+  if(!inside)return;
+  inside.visible=u>.14;
+  const p=T.MathUtils.smoothstep(u,.42,.95),object=props[0].object;
+  object.visible=p>.004;object.position.y=.443-.62*(1-p);
+ }
+ return {hinge,focus,prepare,furnish,setOpen};
+}
 function openingBuilding(town,shell,i){
+ if(i===4)return caseLabFoldout(shell);
  if(i===0)return casinoFoldout(town,shell);
  if(i===3)return studioFoldout(town,shell);
  const [w,d]=[[5.95,3.38],[4.23,2.67],[3.43,2.54],[4.43,2.59],[3.15,2.54],[3.74,2.09],[2.17,1.98]][i];

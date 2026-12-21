@@ -724,7 +724,7 @@ body:has(#world[data-lighting="day"]) #details[data-view]{
 #island-cue{
  position:absolute;z-index:2;display:inline-flex;gap:6px;align-items:center;
  transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap;
- color:#f7f7fa;font:720 14px/1.25 system-ui,sans-serif;
+ color:#f7f7fa;font:720 16px/1.25 system-ui,sans-serif;
  text-shadow:0 1px 3px #111827,0 1px 9px #111827bd;
 }
 #island-cue[hidden]{display:none}
@@ -748,42 +748,47 @@ body:has(#world[data-lighting="day"]) #details[data-view]{
 }
 
 @media(max-width:660px),(pointer:coarse){
- #world[data-lighting] #island-panel[data-spot]{
-  --mobile-card-padding:10px;
-  width:min(430px,calc(100% - 24px));left:50%;translate:-50% 0;
-  border-radius:16px;
- }
+ #world[data-lighting] #island-panel[data-spot],
  #world[data-lighting] #island-panel[data-wide][data-spot="room"]{
-  width:min(430px,calc(100% - 24px));
+  width:min(440px,calc(100% - 28px));left:50%;translate:-50% 0;
+  border-radius:17px;
+  background:color-mix(in srgb,var(--button-bg) 63%,transparent);
+  border-color:color-mix(in srgb,var(--button-ink) 15%,transparent);
+  box-shadow:0 5px 18px #12192620;
+  -webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);
  }
- #world[data-lighting] #island-panel[data-spot] #arrival,
- #world[data-lighting] #island-panel[data-spot] #exhibit-controls:not([hidden]){
-  display:block;padding:var(--mobile-card-padding) 12px;
+ #world[data-lighting] #island-panel[data-spot] :is(#arrival,#exhibit-controls):not([hidden]){
+  display:flex;align-items:center;gap:6px;padding:4px 5px 4px 11px;
+  min-height:48px;
  }
  #world[data-lighting] #island-panel[data-spot] :is(#arrival,#exhibit-controls)[hidden]{display:none}
  #world[data-lighting] #island-panel :is(#arr-title,#exhibit-title){
-  margin:0;font-size:clamp(19px,5vw,24px);line-height:1.12;letter-spacing:-.036em;
+  flex:1;min-width:0;margin:0;font-size:clamp(14px,4.1vw,18px);line-height:1.1;letter-spacing:-.027em;
+  overflow-wrap:normal;
+ }
+ #world[data-lighting] #island-panel[data-spot="room"] #exhibit-title[data-mobile-title]{font-size:0}
+ #world[data-lighting] #island-panel[data-spot="room"] #exhibit-title[data-mobile-title]::before{
+  content:attr(data-mobile-title);font-size:clamp(14px,4.1vw,18px);
  }
  #world[data-lighting] #island-panel :is(#arr-type,#exhibit-controls>.eyebrow),
  #world[data-lighting] #island-panel :is(#arr-description,#arr-hook,#tour-scroll-hint),
  #world[data-lighting] #island-panel :is(#exhibit-hint,#exhibit-instruction,#studio-story,#exhibits){
   display:none;
  }
- #world[data-lighting] #island-panel #arrival-primary-actions,
- #world[data-lighting] #island-panel #room-actions{
-  display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0 0;align-items:stretch;
+ #world[data-lighting] #island-panel :is(#arrival-primary-actions,#room-actions){
+  display:flex;flex:none;gap:3px;margin:0;align-items:center;
  }
  #world[data-lighting] #island-panel :is(#arrival,#exhibit-controls) :is(#card,#inside,#browse-exhibits,#out){
-  width:100%;min-height:40px;padding:6px 9px;margin:0;justify-content:center;
-  display:inline-flex;align-items:center;gap:5px;font-size:12px;
+  width:auto;min-height:42px;padding:5px 9px;margin:0;justify-content:center;
+  display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:690;white-space:nowrap;
  }
- #world[data-lighting] #island-panel #exhibit-controls #browse-exhibits{
-  background:transparent;color:var(--button-ink);border-color:color-mix(in srgb,var(--button-ink) 25%,transparent);
+ #world[data-lighting] #island-panel #exhibit-controls #browse-exhibits,
+ #world[data-lighting] #island-panel #arrival #card{
+  background:transparent;color:var(--button-ink);border-color:transparent;
  }
- #world[data-lighting] #island-panel #exhibit-controls #out svg{width:13px;height:13px}
+ #world[data-lighting] #island-panel #exhibit-controls #out svg,
+ #world[data-lighting] #island-panel #inside .enter-arrow{display:none}
  .desktop-detail-label{display:none}
  .mobile-detail-label{display:inline}
- #inside .enter-arrow{width:22px;height:22px}
- #inside .enter-arrow svg{width:13px;height:13px}
- #island-cue{font-size:13px}
+ #island-cue{font-size:15px}
 }
