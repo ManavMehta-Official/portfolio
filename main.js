@@ -170,6 +170,9 @@ function init(){
  }
  function syncIslandCard(){
   const preview=mode==="sail",i=mode==="land"?docked:preview?nearby:-1;
+  const notice=preview&&i>=0?"Near "+projects[i][1]+". Press Enter to step inside.":"";
+  const status=el("approach-announcement");
+  if(status.textContent!==notice)status.textContent=notice;
   arrival.hidden=i<0;
   islandPanel.hidden=i<0&&mode!=="room";
   islandPanel.toggleAttribute("data-wide",[0,3].includes(mode==="room"?docked:i));
@@ -280,7 +283,11 @@ function init(){
   const story=el("studio-story");story.hidden=!isStudio;
   const leaders=document.createElementNS("http://www.w3.org/2000/svg","svg");
   leaders.classList.add("exhibit-leaders");leaders.setAttribute("aria-hidden","true");exhibitPins.append(leaders);
-  el("exhibit-hint").textContent=isPlayroom?'I built this browser arcade so game night could start with one link, without app installs or accounts. Pick a game to see it in action.':isStudio?'Six projects, one approach: make the next step obvious.':'Pick an object to explore.';
+  el("exhibit-hint").textContent=isPlayroom
+   ?"I built Playroom so friends could start game night with a single link. It runs right in the browser, with no app or account needed."
+   :isStudio?"Six projects, one approach: make the next step obvious.":"Pick an object to explore.";
+  const instruction=el("exhibit-instruction");instruction.hidden=!(isPlayroom||isStudio);
+  instruction.textContent=isPlayroom?"Choose a game to see it in action.":isStudio?"Choose a project to see the design.":"";
   el("exhibit-title").textContent=docked===6?"Inside the keeper’s cottage":"Inside "+p[1];
   names.forEach((label,i)=>{
    const control=document.createElement("button");
@@ -413,6 +420,10 @@ function init(){
    const linkKey=e.target.closest("a,button")&&(e.key==="Enter"||e.key===" ");
    if(!e.repeat&&!linkKey&&!["Tab","Shift","Control","Alt","Meta","Escape"].includes(e.key)){e.preventDefault();enterHarbor()}
    return;
+  }
+  if(e.key==="Enter"&&!e.repeat&&(mode==="land"||mode==="sail"&&nearby>=0)&&
+    !e.target.closest("a,button,input,textarea,select,summary,[role=button],[role=link],[contenteditable]")){
+   e.preventDefault();enterIsland();return;
   }
   if(mode==="room"&&e.key==="Escape"){e.preventDefault();leaveBuilding();return;}
   if(!codes.has(e.code)||!["chart","sail"].includes(mode)||(e.code==="Space"&&e.target.matches("a,button")))return;

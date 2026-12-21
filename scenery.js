@@ -568,6 +568,72 @@ function casinoHall(p){
  const backFace=group(back);backFace.rotation.y=Math.PI;
  wallLining(backFace,0,0,6.08,2.50,shell);
  wallLining(backFace,0,2.50,2.60,1.06,plum);
+ // The service court repeats the front's gilded plum palette at a quieter scale.
+ // Keep all relief on the outside of the rear hinge, below the wing and tower eaves.
+ const court=group(backFace);
+ court.name="playroom-rear-court";
+ const bronze=0x89604f,amber=0xf5c489,pool=0x876067;
+ function rearArch(x,y,w,h,z,color,lit=false){
+  const r=w/2,q=new T.Shape().moveTo(-r,0).lineTo(r,0).lineTo(r,h-r);
+  q.absarc(0,h-r,r,0,Math.PI,false);
+  q.lineTo(-r,0).closePath();
+  const o=mesh(court,new T.ShapeGeometry(q,12),color,x,y,z);
+  if(lit)luminous(o,color);
+ }
+ // Wing cornices and plinth carry the same horizontal lines across the court.
+ inkBox(court,0,.148,.119,5.92,.215,.070,plum);
+ box(court,0,.282,.125,5.90,.026,.068,gold);
+ for(const x of [-2.14,2.14]){
+  inkBox(court,x,2.354,.125,1.68,.178,.087,plum);
+  box(court,x,2.434,.169,1.68,.036,.044,cream);
+  box(court,x,2.273,.151,1.68,.027,.055,gold);
+  for(const dx of [-.40,.40]){
+   const v=x+dx;
+   rearArch(v,.47,.67,1.62,.108,bronze);
+   rearArch(v,.515,.559,1.49,.116,ink);
+   rearArch(v,.574,.453,1.36,.123,amber,true);
+   for(const t of [-1,1])box(court,v+t*.082,1.194,.137,.022,1.24,.033,plum);
+   box(court,v,1.666,.138,.449,.031,.032,plum);
+   inkBox(court,v,.466,.158,.73,.094,.132,cream);
+   box(court,v,.400,.144,.65,.043,.097,gold);
+  }
+ }
+ // Stepped vertical bands frame the quiet rear entrance and tie into the setback tower.
+ inkBox(court,0,1.37,.115,2.44,2.24,.041,pool);
+ for(const x of [-2.891,-1.205,1.205,2.891]){
+  inkBox(court,x,1.338,.142,.153,1.99,.085,cream);
+  for(const dx of [-.043,0,.043])box(court,x+dx,1.345,.194,.012,1.79,.025,bronze);
+  for(const y of [.344,2.331])inkBox(court,x,y,.156,.222,.108,.118,gold);
+ }
+ rearArch(0,.28,1.55,1.97,.144,cream);
+ rearArch(0,.33,1.36,1.84,.150,gold);
+ rearArch(0,.39,1.18,1.68,.158,plum);
+ rearArch(0,1.494,.92,.482,.166,amber,true);
+ box(court,0,1.477,.185,1.016,.059,.063,ink);
+ for(const sign of [-1,1]){
+  const x=sign*.282;
+  inkBox(court,x,.924,.177,.525,1.047,.035,ink);
+  inkBox(court,x,.974,.205,.405,.799,.026,red);
+  for(const dx of [-.105,0,.105])box(court,x+dx,.974,.222,.014,.682,.019,bronze);
+  box(court,sign*.084,.932,.237,.026,.186,.042,gold);
+  inkBox(court,sign*.918,1.365,.179,.152,.45,.093,ink);
+  luminous(box(court,sign*.918,1.385,.233,.080,.267,.057,amber),amber);
+  for(const y of [1.223,1.548])box(court,sign*.918,y,.239,.139,.040,.082,gold);
+ }
+ inkBox(court,0,.245,.183,1.63,.102,.154,gold);
+ inkBox(court,0,2.505,.146,2.58,.184,.125,plum);
+ box(court,0,2.602,.206,2.59,.043,.074,gold);
+ box(court,0,2.411,.191,2.38,.034,.088,cream);
+ // A small brass-lettered plaque, recess, and diamond-shaped fan vent.
+ inkBox(court,0,2.939,.135,2.20,.42,.091,bronze);
+ inkBox(court,0,2.939,.186,2.10,.324,.056,ink);
+ marqueeWord(court,"PLAYROOM",2.939,.225,.047);
+ const medallion=inkBox(court,0,3.302,.140,.265,.265,.077,gold);
+ medallion.rotation.z=Math.PI/4;
+ const detail=inkBox(court,0,3.302,.190,.165,.165,.034,plum);
+ detail.rotation.z=Math.PI/4;
+ for(const x of [-.039,0,.039])box(court,x,3.302,.211,.012,x===0?.131:.080,.021,cream);
+ box(court,0,3.506,.142,2.49,.052,.076,gold);
  for(const [wall,turn] of [[left,-1],[right,1]]){
   const wallFace=group(wall);wallFace.rotation.y=turn*Math.PI/2;
   wallLining(wallFace,0,0,2.98,2.49,shell);
