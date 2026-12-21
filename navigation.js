@@ -151,9 +151,14 @@ export function planTourLeg(start,dock,centers,heading){
   const mooring=sidewaysMooring(dock,side);
   const arrivalLane=mooring.position.clone().add(new Vector3(side*9.4,0,0));
   if(!waterLeg(arrivalLane,mooring.position,centers))continue;
-  const lead=start.clone().add(new Vector3(Math.sin(heading)*4.1,0,Math.cos(heading)*4.1));
-  const leads=[start];
-  if(start.distanceTo(arrivalLane)>9&&lead.distanceTo(arrivalLane)<start.distanceTo(arrivalLane)+.5&&waterLeg(start,lead,centers))leads.push(lead);
+  // A moored boat must sail along the jetty before turning away from it.
+  const moored=centers[0]?.contours&&Math.abs(Math.cos(heading))<.22&&centers.some(c=>
+   Math.abs(start.x-c.x)<1.2&&Math.abs(start.z-c.z-8.53)<.48);
+  const leadDistance=moored?9.85:4.1;
+  const lead=start.clone().add(new Vector3(Math.sin(heading)*leadDistance,0,Math.cos(heading)*leadDistance));
+  const leadClear=waterLeg(start,lead,centers);
+  const leads=moored&&leadClear?[lead]:[start];
+  if(!moored&&start.distanceTo(arrivalLane)>9&&lead.distanceTo(arrivalLane)<start.distanceTo(arrivalLane)+.5&&leadClear)leads.push(lead);
   for(const from of leads){
    const points=routeAround(from,arrivalLane,centers,11.8);
    if(!points.length)continue;

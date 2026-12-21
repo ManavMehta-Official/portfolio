@@ -2,7 +2,7 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {Vector3} from "three";
 import {islandCollision,points} from "../scenery.js";
-import {hullClearance,moveHull,planTourLeg,sidewaysMooring} from "../navigation.js";
+import {hullClearance,moveHull,planTourLeg,advanceTourLeg} from "../navigation.js";
 
 const shores=points.map((_,i)=>islandCollision(i));
 test("boost cannot cross the rendered rocks of any island, from any side",()=>{
@@ -18,14 +18,15 @@ test("boost cannot cross the rendered rocks of any island, from any side",()=>{
 });
 test("all docks are reachable with the shoreline-aware guided router",()=>{
  const docks=points.map(([x,z])=>new Vector3(x,0,z+8.3));
+ let position=new Vector3(11,0,47),heading=-2.73;
  for(const [i,dock] of docks.entries()){
-  const start=i===0?{position:new Vector3(11,0,47),heading:-2.73}:sidewaysMooring(docks[i-1],1);
-  const route=planTourLeg(start.position,dock,shores,start.heading);
+  const route=planTourLeg(position,dock,shores,heading);
   assert.ok(route?.samples.length,`guided leg ${i}`);
-  for(let j=1;j<route.samples.length;j++){
-   const {pos}=route.samples[j],last=route.samples[j-1].pos;
-   const h=Math.atan2(pos.x-last.x,pos.z-last.z);
-   assert.ok(hullClearance(pos.x,pos.z,h,shores)>0,`leg ${i}, sample ${j}`);
+  let speed=0,yawRate=0,done=false;
+  for(let tick=0;tick<2400&&!done;tick++){
+   ({speed,heading,yawRate,done}=advanceTourLeg(route,1/60,speed,heading,yawRate,position));
+   assert.ok(hullClearance(position.x,position.z,heading,shores)>0,`leg ${i}, frame ${tick}`);
   }
+  assert.ok(done,`guided leg ${i} arrived`);
  }
 });

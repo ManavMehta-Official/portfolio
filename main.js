@@ -273,6 +273,7 @@ function init(){
   el("tips").textContent=tourLeg?"Sailing to "+projects[i][1]+" · steer to take over":"WASD or arrows · Space to boost";
  }
  function arrive(i,focusTitle=true,mooring=null){
+  mooring??=sidewaysMooring(land[i].dock,Math.sign(pos.x-land[i].dock.x)||1);
   tourScrollAt=performance.now()+600;docked=i;seen.add(i);nearby=-1;departed=-1;
   target=null;speed=0;drag=null;keys.clear();pos.copy(mooring?.position??land[i].dock);
   if(mooring){heading=mooring.heading;yawRate=0}
@@ -433,11 +434,7 @@ function init(){
  el("card").onclick=()=>{const i=mode==="land"?docked:nearby;if(i>=0)showCard(i);};
  el("prev").onclick=()=>route(docked-1);el("next").onclick=()=>route(docked+1);
  function resumeSailing(keepBuilding=false){
-  if(docked>=0){
-   departed=docked;
-   const {center}=land[docked];
-   heading=Math.atan2(pos.x-center.x,pos.z-center.z);
-  }
+  if(docked>=0)departed=docked;
   sail(keepBuilding);
   el("tips").textContent="WASD or arrows · Space to boost";
   world.focus({preventScroll:true});
