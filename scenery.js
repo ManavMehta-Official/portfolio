@@ -1486,72 +1486,84 @@ function skyClubFoldout(hangar){
  return {prepare,furnish,setOpen,focus,hinge};
 }
 
-// MIT Food Court 1: the pale concrete bands fold out from the glass and roll
+// MIT Food Court 1: the peach concrete bands fold out from the glass and roll
 // over the low roof. The plaza and institute plaque stay down during cutaway.
-const foodCourtPaint={cream:0xead2ad,stone:0xc0aa96,sand:0xcdb9a3,rail:0x8b8e89,glass:0x344c63,
- glassLight:0x586e83,glassDark:0x283b51,shadow:0x4e525b,planter:0xb3816a};
+const foodCourtPaint={cream:0xe1ac91,stone:0x979388,sand:0xb8ad9c,rail:0x575c5c,glass:0x263948,
+ glassLight:0x456174,glassDark:0x172630,shadow:0x394145,planter:0xb3816a};
 function foodCourtRib(width){
+ // In side profile the front swells out like a C, then curls back into
+ // the plinth. Separate pale reveals make the thick edges visible head-on.
  const p=new T.Shape();
- p.moveTo(-1.178,.263)
-  .bezierCurveTo(-1.645,.466,-2.096,1.039,-1.929,1.847)
-  .bezierCurveTo(-1.875,2.178,-1.545,2.635,-1.136,2.707)
-  .quadraticCurveTo(-1.027,2.729,-.856,2.735)
-  .lineTo(1.215,2.705).lineTo(1.215,2.572).lineTo(-.843,2.608)
-  .quadraticCurveTo(-1.025,2.600,-1.131,2.574)
-  .bezierCurveTo(-1.468,2.497,-1.733,2.126,-1.802,1.820)
-  .bezierCurveTo(-1.959,1.071,-1.550,.551,-1.139,.371)
-  .lineTo(-1.178,.263).closePath();
+ p.moveTo(-1.160,.315)
+  .bezierCurveTo(-1.826,.346,-2.081,1.058,-2.062,1.666)
+  .bezierCurveTo(-2.051,2.109,-1.858,2.577,-1.460,2.696)
+  .quadraticCurveTo(-1.346,2.731,-1.174,2.739)
+  .lineTo(1.215,2.705).lineTo(1.215,2.575).lineTo(-1.158,2.603)
+  .quadraticCurveTo(-1.352,2.598,-1.444,2.558)
+  .bezierCurveTo(-1.758,2.468,-1.904,2.066,-1.907,1.658)
+  .bezierCurveTo(-1.928,1.106,-1.710,.490,-1.160,.441)
+  .closePath();
  const g=new T.ExtrudeGeometry(p,{depth:width,bevelEnabled:true,bevelSize:.016,bevelThickness:.012,bevelSegments:2,curveSegments:12});
  g.rotateY(Math.PI/2);g.translate(-width*.5,0,0);return g;
 }
 function mitFoodCourt(town){
- const c=foodCourtPaint,site=group(town,0,0,-.59);site.name="bitepay-food-court-site";site.rotation.y=-.25;
+ const c=foodCourtPaint,site=group(town,0,0,-.59);site.name="bitepay-food-court-site";site.rotation.y=.12;
  const g=group(site);g.name="bitepay-food-court-1";g.userData.facet="mit-food-court-1";
  const base=group(site);base.name="bitepay-entry-terrace";
  inkBox(base,0,.012,-.075,6.29,.196,2.949,c.stone);
- inkBox(base,0,.173,1.421,6.39,.176,1.914,c.stone);
- box(base,0,.272,1.421,6.345,.035,1.881,c.sand);
- for(let j=0;j<13;j++){
-  const x=(j-6)*.481;
-  box(base,x,.293,1.413,.015,.011,1.839,0xa69688);
-  box(base,x,.292,1.497,.458,.011,.013,0xb29f90);
+ // Blue tiled base and low side terraces frame the broad central steps.
+ const stairs=group(base);stairs.name="food-court-center-stairs";
+ for(const dir of [-1,1]){
+  inkBox(base,dir*2.04,.109,1.634,2.30,.181,1.421,0x727776);
+  box(base,dir*2.04,.205,1.630,2.28,.026,1.40,0x7f8c98);
+  inkBox(base,dir*2.025,.213,1.278,2.17,.275,.194,0x546d84);
+  for(let j=0;j<12;j++)box(base,dir*(.990+j*.183),.223,1.379,.012,.255,.009,0x708599);
  }
- for(let j=0;j<4;j++){
-  const y=.221-j*.072,z=2.390+j*.147;
-  inkBox(base,1.278,y-.054,z,2.067,.111,.207,j%2?c.sand:c.stone);
-  box(base,1.278,y+.007,z+.052,2.027,.017,.095,c.cream);
+ box(stairs,0,.234,1.506,1.57,.098,.939,c.sand);
+ for(let j=0;j<7;j++){
+  const y=.276-j*.049,z=1.964+j*.123;
+  box(stairs,0,y-.060,z,1.57+j*.036,.110,.171,j%2?c.sand:c.stone);
+  box(stairs,0,y-.004,z+.045,1.574+j*.036,.014,.095,c.sand);
+ }
+ box(stairs,0,-.042,2.912,1.985,.105,.446,c.sand);
+ for(const dir of [-1,1]){
+  for(const x of [1.03,2.94]){
+   for(let j=0;j<4;j++)box(base,dir*(x+(2-x)*j/4),.357,1.426,.021,.318,.022,c.rail);
+  }
+  for(let j=0;j<3;j++)box(base,dir*2.02,.327+j*.075,1.426,2.02,.018,.018,c.rail);
+  for(let j=0;j<3;j++)box(base,dir*(.80+j*.045),.374-j*.10,1.917+j*.249,.022,.247,.024,c.rail);
+  const rail=box(base,dir*.844,.405,2.168,.022,.027,.584,c.rail);rail.rotation.x=.379;
+  const lamp=group(base,dir*2.43,.20,2.194);lamp.name="food-court-forecourt-lamp";
+  cyl(lamp,0,.54,0,.025,.039,1.08,c.rail,8);
+  cyl(lamp,0,1.101,0,.198,.038,.123,c.shadow,12);
+  luminous(cyl(lamp,0,1.170,0,.210,.199,.019,0xccc7b1,12),0xb5a67c);
+  for(const [x,z] of [[1.56,2.37],[2.96,2.18]]){
+   const pot=group(base,dir*x,.191,z);
+   cyl(pot,0,.087,0,.101,.074,.174,c.planter,9);
+   cyl(pot,0,.171,0,.106,.103,.022,0xaa7761,9);
+   for(let j=0;j<5;j++){
+    const f=j*Math.PI*.4,leaf=sphere(pot,Math.cos(f)*.061,.223+(j%2)*.031,Math.sin(f)*.062,.074,j%2?0x788455:0x697346);
+    leaf.scale.set(.60,1.29,.67);
+   }
+  }
  }
  // Short stone screen wall with a clean, upright mount for the actual institute artwork.
- const sign=group(base,2.052,.731,2.180);
+ const sign=group(base,1.375,.430,2.210);
  sign.name="bitepay-mit-logo-sign";sign.userData.batchBoundary=true;
  sign.userData.logoSurface={width:.76,height:.52,z:.056};
  inkBox(sign,0,-.023,-.020,.869,.654,.123,c.stone);
  box(sign,0,0,.021,.812,.572,.055,c.cream);
  box(sign,0,-.314,.005,.925,.072,.142,0x918782);
- for(const x of [-.306,.306])inkBox(sign,x,-.410,-.023,.126,.159,.128,c.stone);
- for(const [x,z,w] of [[-2.48,2.107,1.10],[-.972,2.10,1.016],[2.774,1.585,.595]]){
-  const bed=group(base,x,.290,z);
-  inkBox(bed,0,.071,0,w,.146,.414,c.stone);
-  box(bed,0,.158,0,w-.062,.030,.352,0x90725c);
-  const n=Math.max(3,Math.round(w*6));
-  for(let j=0;j<n;j++){
-   const u=(j/(n-1)-.5)*(w-.093),r=.139+.026*Math.sin(j*1.9+x),y=.151+r*.35;
-   const shrub=sphere(bed,u,y,(-1)**j*.064,r,j%2?0x7d8d60:0x566b53);
-   shrub.scale.set(.85,.82,.74);
-   if(j%2===1)sphere(bed,u-.03,y+r*.75,.088,.038,j%3?0xc58982:0xe2bf8c);
-  }
- }
- for(let j=0;j<7;j++){
-  const x=-2.76+j*.295;
-  box(base,x,.412,2.239,.033,.245,.033,c.rail);
- }
- box(base,-1.875,.541,2.24,1.82,.030,.035,c.rail);
+ 
  // Simple curtain walls, never a Japanese roof. Two sets of blue reflection
  // panels vary by course, like broad flat washes in the rest of the island.
  inkBox(g,0,1.361,-.012,5.835,2.16,2.302,c.glassDark);
  inkBox(g,0,2.477,-.024,6.069,.179,2.722,c.shadow);
- inkBox(g,0,2.576,-.049,6.138,.140,2.806,c.cream);
- const glassTones=[c.glass,0x41596d,0x3a5267,0x4d6579,c.glassLight,0x455d72];
+ inkBox(g,0,2.576,.017,6.252,.166,2.949,c.cream);
+ const fascia=box(g,0,2.568,1.505,6.285,.199,.116,c.cream);
+ fascia.name="food-court-continuous-fascia";
+ box(g,0,2.459,1.498,6.259,.034,.10,0xb08068);
+ const glassTones=[c.glass,0x374f64,0x2e4357,0x415c71,c.glassLight,0x3a5267];
  for(let j=0;j<12;j++){
   const x=(j-5.5)*.474;
   for(let k=0;k<5;k++){
@@ -1573,20 +1585,33 @@ function mitFoodCourt(town){
   for(let j=0;j<6;j++)box(g,dir*2.961,.299+j*.382,0,.041,.022,2.303,c.glassDark);
   box(g,dir*2.969,.318,-.017,.061,.100,2.336,c.stone);
  }
- for(const x of [-2.78,2.78])inkBox(g,x,.239,.979,.280,.199,.771,c.stone);
- for(let j=0;j<9;j++){
-  const x=(j-4)*.670;
-  const rib=mesh(g,foodCourtRib(j===8?.370:.304),[0xe4c9a5,c.cream,0xe8cfab][j%3],x,0,0);
+ for(const dir of [-1,1])for(let j=0;j<4;j++){
+  const x=dir*[.855,1.632,2.415,3.061][j],w=[.415,.470,.455,.254][j];
+  const rib=mesh(g,foodCourtRib(w),[0xe1ac91,0xdfa98d,0xe3af94,0xe1ac91][j],x,0,0);
   rib.name="food-court-concrete-rib";rib.userData.draftedEdge=true;
-  inkBox(g,x,.228,1.181,j===8?.399:.338,.153,.408,c.stone);
+  const reveal=mesh(g,foodCourtRib(.036),0xbcc0bc,x-dir*(w*.5+.022),0,-.015);
+  reveal.name="food-court-pale-reveal";
+  box(g,x,.297,1.175,.056,.231,.057,0xa47d68);
  }
- // Two modest leaf doors and illuminated lintel, nestled behind the ribs.
- for(const x of [-.341,.341]){
-  box(g,x,.720,1.213,.514,.845,.052,c.glassDark);
-  box(g,x,.743,1.247,.443,.739,.021,0x506777);
-  box(g,x-Math.sign(x)*.134,.700,1.276,.036,.187,.027,c.rail);
-  luminous(box(g,x,1.209,1.274,.349,.040,.059,c.cream),0xe9c89c);
+ // A double entry sits in a wider recessed bay, not behind a center rib.
+ const entry=group(g,0,0,1.212);entry.name="food-court-entry-bay";
+ box(entry,0,1.377,.004,1.295,2.088,.092,0x172229);
+ box(entry,0,1.704,.064,1.200,.068,.057,0x243238);
+ for(const x of [-.333,.333]){
+  box(entry,x,.744,.063,.527,.877,.050,0x899496);
+  box(entry,x,.746,.094,.491,.836,.033,0x293d48);
+  box(entry,x-Math.sign(x)*.123,.732,.121,.022,.128,.034,c.rail);
  }
+ // Small dimensional wayfinding lettering, painted white like the photo.
+ const letters={F:[7,4,6,4,4],O:[7,5,5,5,7],D:[6,5,5,5,6],
+  C:[7,4,4,4,7],U:[5,5,5,5,7],R:[6,5,6,5,5],T:[7,2,2,2,2]};
+ for(const [i,ch] of [..."FOOD COURT"].entries())(letters[ch]||[]).forEach((row,y)=>{
+  for(let x=0;x<3;x++)if(row&(4>>x))box(entry,(i*4+x-19)*.019,1.473-y*.022,.069,.018,.020,.009,0xe0ded2);
+ });
+ const numeral=group(entry,0,1.255,.069);
+ const badge=cyl(numeral,0,0,0,.060,.060,.010,0xb77852,12);badge.rotation.x=Math.PI/2;
+ box(numeral,.004,0,.010,.014,.068,.008,0xe8e0cd);
+ box(numeral,-.010,.021,.010,.020,.012,.008,0xe8e0cd);
  return g;
 }
 

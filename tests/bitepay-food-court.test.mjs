@@ -7,7 +7,12 @@ test('the Food Court facade, emblem sign, and existing BitePay exhibit stay visi
  const scene=new Scene(),a=S.island(scene,2),c=a.cabinet;
  const shell=scene.getObjectByName('bitepay-food-court-1'), sign=scene.getObjectByName('bitepay-mit-logo-sign');
  assert(shell&&sign&&sign.parent.name==='bitepay-entry-terrace');
- assert.equal(shell.children.filter(o=>o.name==='food-court-concrete-rib').length,9);
+ const ribs=shell.children.filter(o=>o.name==='food-court-concrete-rib');
+ assert.equal(ribs.length,8);
+ assert.equal(shell.children.filter(o=>o.name==='food-court-pale-reveal').length,8);
+ assert(ribs.every(r=>ribs.some(mirror=>r.position.x===-mirror.position.x)));
+ assert(shell.getObjectByName('food-court-continuous-fascia'));
+ assert(scene.getObjectByName('food-court-center-stairs'));
  let facets=[];a.object.traverse(o=>{if(o.userData.facet)facets.push(o.userData.facet)});
  assert(facets.includes('mit-food-court-1')&&!facets.includes('machiya')&&!facets.includes('torii'));
  const logo=new Mesh(new PlaneGeometry(.735,.49),new MeshBasicMaterial({color:0x884d37}));
@@ -34,17 +39,15 @@ test('the Food Court facade, emblem sign, and existing BitePay exhibit stay visi
   const mobile=w<661,camera=new PerspectiveCamera(55,w/h,.2,340),view=new Vector3(),look=new Vector3();
   arrivalPose(a.center,a.dock,mobile,view,look);
   c.setOpen(0);scene.updateMatrixWorld(true);
-  let colors=new Map();
   for(const x of [-.25,0,.25])for(const y of [-.16,0,.16]){
    const hit=pick(view,sign.localToWorld(new Vector3(x,y,.056)));
    assert(hit?.object===logo,`sign at ${w} x ${h} ${x} ${y}`);
   }
-  for(let j=0;j<9;j++){
-   const hit=pick(view,shell.localToWorld(new Vector3((j-4)*.67,1.61,1.878)));
-   const col=hit?.object.material.color?.getHex();
-   colors.set(j,col);
+  const front=(x,y)=>pick(shell.localToWorld(new Vector3(x,y,12)),shell.localToWorld(new Vector3(x,y,0)));
+  assert.equal(front(0,1.91)?.object.material.color?.getHex(),0x172229,'wide dark center is not blocked by a rib');
+  for(const x of [-.855,-1.632,-2.415,-3.061,.855,1.632,2.415,3.061]){
+   assert([0xe1ac91,0xdfa98d,0xe3af94].includes(front(x,1.61)?.object.material.color?.getHex()),`peach rib at ${x}`);
   }
-  assert([...colors.values()].every(n=>[0xe4c9a5,0xead2ad,0xe8cfab].includes(n)));
   c.setOpen(1);scene.updateMatrixWorld(true);
   exhibitPose(view,look,c.focus.getWorldPosition(new Vector3()),1,mobile);
   camera.position.copy(view);camera.lookAt(look);camera.updateMatrixWorld();
