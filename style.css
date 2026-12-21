@@ -230,3 +230,22 @@
 #world #startTour svg,.control-icon{color:currentColor;flex:none}
 #world:not([data-lighting="day"]) .sun-mark,#world[data-lighting="day"] .moon-mark{display:none}
 @media(max-width:480px){.control-icon{width:13px;height:13px}}
+
+/* Harbor controls share one treatment per lighting mode, including the progress pill. */
+#world{--hud-ink:#f4f4f4;--hud-hover:rgba(69,69,69,.84)}
+#world[data-lighting="day"]{
+ --hud-glass:rgba(248,249,248,.74);--hud-edge:rgba(255,255,255,.62);
+ --hud-ink:#232b36;--hud-hover:rgba(255,255,255,.93);
+}
+#world[data-lighting] :is(#chart,#day-night,header .actions a,#dock,#tips,#progress),
+#world[data-lighting] :is(#statusbar,#beacons,#touch,#arrival,#exhibit-controls) button{
+ background:var(--hud-glass);border-color:var(--hud-edge);color:var(--hud-ink);box-shadow:none;
+}
+#world[data-lighting] :is(#chart,#day-night,header .actions a,#dock):hover,
+#world[data-lighting] :is(#statusbar,#beacons,#touch,#arrival,#exhibit-controls) button:hover:not(:disabled){
+ background:var(--hud-hover);color:var(--hud-ink);
+}
+#world[data-lighting="day"] :is(#chart,#day-night,header .actions a,#dock):focus-visible,
+#world[data-lighting="day"] :is(#statusbar,#beacons,#touch,#arrival,#exhibit-controls) button:focus-visible{outline-color:#263542}
+#world #progress{display:inline-flex;align-items:baseline;gap:7px;white-space:nowrap;padding:7px 12px;font:600 11px/1.1 system-ui,sans-serif}
+#island-count{font-size:clamp(17px,2vw,22px);font-variant-numeric:tabular-nums;letter-spacing:-.045em;font-weight:800}

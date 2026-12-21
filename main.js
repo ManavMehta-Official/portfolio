@@ -2,7 +2,7 @@ import * as T from "three";
 import {nightSky,waterShader,seaVertexShader,waveGLSL,waterHeight} from "./night.js";
 import {routeAround,newCameraRig,updateCameraRig,arrivalPose,stepSteering,startDeparture,departureFrame} from "./navigation.js";
 import {projects} from "./projects.js";
-import {island,illum,boat,interior,batchStatic,distantShore,lighthouseLamp,lighthouseAngle,bankAngle,waterWake,cherryFall,constrainToLagoon,setIslandDaylight} from "./scenery.js";
+import {island,illum,boat,interior,batchStatic,distantShore,lighthouseLamp,lighthouseAngle,bankAngle,waterWake,cherryFall,harborWildlife,constrainToLagoon,setIslandDaylight} from "./scenery.js";
 const el=id=>document.getElementById(id);
 const themeKey="portfolio-daylight";
 const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -58,12 +58,13 @@ function init(){
  sea.rotation.x=-Math.PI/2;sea.position.y=-.045;scene.add(sea);
  const islands=new T.Group();scene.add(islands);const land=projects.map((_,i)=>island(islands,i)), rooms=new Map();distantShore(islands);batchStatic(islands);const lanternHalos=[],lamps=[],shorelines=[];islands.traverse(o=>{if(o.userData.billboard)lanternHalos.push(o);if(o.userData.duskOpacity!==undefined)lamps.push(o);if(o.userData.shorelineOpacity!==undefined)shorelines.push(o)});
  const petals=reduced?null:cherryFall(scene,islands,{compact:portrait()});
+ const wildlife=harborWildlife(scene,waterHeight);
  const beacon=lighthouseLamp(land[6]);
  seaUniforms.beaconOrigin.value.set(land[6].center.x,land[6].center.z);
  const vessel=boat(scene),wake=waterWake(scene,waveGLSL);
  let mode=location.hash==="#world"?"sail":"intro",previousChart="sail",last=performance.now(),speed=0,heading=-2.73, target=null,docked=-1,drag=null,waypoints=[],bank=0,yawRate=0,lastRender=0,renderKey="",layout=0;
  const spawn=new T.Vector3(9.6,0,43), pos=spawn.clone(), pivot=new T.Vector3(0,0,5), camPos=new T.Vector3(12,11.5,60), focus=new T.Vector3(-.8,2.1,24), keys=new Set(), seen=new Set();
- const pins=projects.map((p,i)=>{const b=document.createElement("button");b.innerHTML='<span>'+String(i+1).padStart(2,"0")+'</span>'+p[1];b.addEventListener("click",()=>route(i));markers.append(b);return b});
+ const pins=projects.map((p,i)=>{const b=document.createElement("button");b.textContent=p[1];b.addEventListener("click",()=>route(i));markers.append(b);return b});
  let chase=newCameraRig(heading), lastView=null, departure=null, approach=null, releaseDock=null;
  let touring=false,tourScrollAt=0,touchStart=null,wheelSum=0,lastWheel=0;
  const opening=el("opening"), header=world.querySelector("header"), controls=header.querySelector(".actions");
@@ -77,7 +78,7 @@ function init(){
   el("statusbar").hidden=!["sail","chart"].includes(mode);el("touch").hidden=mode!=="sail";el("arrival").hidden=mode!=="land";el("exhibit-controls").hidden=mode!=="room";el("dock").hidden=true;
   el("chart-label").textContent=mode==="chart"?"Back to sea":"Chart";
   markers.hidden=!["sail","chart"].includes(mode);
-  el("progress").textContent=seen.size+" of "+projects.length+" islands visited";
+  el("island-count").textContent=seen.size+"/"+projects.length;
  }
  function enterHarbor(withTour=false){
   if(mode!=="intro")return;
@@ -131,7 +132,7 @@ function init(){
   waypoints=routeAround(pos,land[i].dock,centers);
   mode="sail";target=waypoints.length?i:null;ui();el("tips").textContent="Sailing to "+projects[i][1]+" · steer to take over";
  }
- function arrive(i){tourScrollAt=performance.now()+600;el("tour-scroll-hint").hidden=!touring||i>=land.length-1;docked=i;seen.add(i);target=null;speed=0;drag=null;keys.clear();pos.copy(land[i].dock);mode="land";ui();const p=projects[i];el("arr-type").textContent=String(i+1).padStart(2,"0")+" / "+p[2];el("arr-title").textContent=p[1];el("arr-hook").textContent=p[3];el("prev").disabled=i===0;el("next").disabled=i===projects.length-1;el("arr-title").focus({preventScroll:true})}
+ function arrive(i){tourScrollAt=performance.now()+600;el("tour-scroll-hint").hidden=!touring||i>=land.length-1;docked=i;seen.add(i);target=null;speed=0;drag=null;keys.clear();pos.copy(land[i].dock);mode="land";ui();const p=projects[i];el("arr-type").textContent=p[2];el("arr-title").textContent=p[1];el("arr-hook").textContent=p[3];el("prev").disabled=i===0;el("next").disabled=i===projects.length-1;el("arr-title").focus({preventScroll:true})}
  function goInside(){
   const p=projects[docked];mode="room";ui();el("exhibit-title").textContent=p[1]+" workshop";el("exhibits").replaceChildren();
   if(!rooms.has(docked)){const room=interior(docked);batchStatic(room);rooms.set(docked,room)}
@@ -279,6 +280,7 @@ function init(){
   }
   lastView=mode;
   if(view===camera&&Math.abs(camera.fov-frameFov)>.001){camera.fov=frameFov;camera.updateProjectionMatrix()}
+  wildlife.update(time,mode!=="chart",!reduced);
   petals?.update(time,view.position,mode==="sail"||mode==="land"||mode==="intro",blendDay);
   for(const halo of lanternHalos)halo.quaternion.copy(view.quaternion);sky.visible=mode!=="chart";sky.position.copy(view.position);renderer.render(scene,view);
   if(!markers.hidden){
@@ -287,7 +289,7 @@ function init(){
     work.copy(center).add(new T.Vector3(0,i===6?5.5:3.35,0)).project(view);
     if(work.z>=1||Math.abs(work.x)>=.92||Math.abs(work.y)>=.79){pins[i].hidden=true;return;}
     const x=(work.x+1)*.5,y=(1-work.y)*.5;
-    labels.push({i,x,y,r:((projects[i][1].length*(portrait()?6.2:7.2)+38)/2)/world.clientWidth,d:center.distanceTo(pos)-(i===6?7:0)});
+    labels.push({i,x,y,r:((projects[i][1].length*(portrait()?6.2:7.2)+22)/2)/world.clientWidth,d:center.distanceTo(pos)-(i===6?7:0)});
    });
    // Overlapping signs obscure both the islands and their tap targets.
    // The chart still lists all stops, independent of sailing distance.
