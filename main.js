@@ -115,12 +115,13 @@ function init(){
  function syncIslandCard(){
   const preview=mode==="sail",i=mode==="land"?docked:preview?nearby:-1;
   arrival.hidden=i<0;
+  el("arr-navigation").hidden=mode!=="land";
   if(i<0)return;
   arrival.toggleAttribute("data-nearby",preview);
   const p=projects[i];
   el("arr-type").textContent=p[2];el("arr-title").textContent=p[1];el("arr-hook").textContent=p[3];
   el("arr-description").textContent=p[4];
-  el("arr-navigation").hidden=preview;
+  el("arrival-depart").hidden=preview;
   el("tour-scroll-hint").hidden=preview||!touring||i>=land.length-1;
   el("prev").disabled=i===0;el("next").disabled=i===projects.length-1;
  }
@@ -166,7 +167,7 @@ function init(){
   world.dataset.opening="open";
   opening.hidden=false;controls.inert=true;
  }
- function sail(){clearBuilding();touring=false;if(mode==="intro"){pos.copy(spawn);heading=-2.73}mode="sail";target=null;speed=0;drag=null;ui()}
+ function sail(keepBuilding=false){if(!keepBuilding)clearBuilding();touring=false;if(mode==="intro"){pos.copy(spawn);heading=-2.73}mode="sail";target=null;speed=0;drag=null;ui()}
  function route(i){
   if(!land[i])return;clearBuilding();if(reduced){arrive(i);return}
   if(mode==="land"||mode==="room")pos.copy(land[docked].dock);
@@ -229,15 +230,19 @@ function init(){
  }
  function leaveBuilding(){
   if(!openBuilding||openBuilding.closing)return;
-  if(reduced){clearBuilding();mode="land";ui();el("inside").focus({preventScroll:true});}
-  else{openBuilding.closing=true;openBuilding.buttons.forEach(b=>b.hidden=true);}
+  const folding=!reduced&&openBuilding.progress>0;
+  if(folding){
+   openBuilding.closing=true;highlightExhibit(null);
+   openBuilding.buttons.forEach(b=>b.hidden=true);
+  }
+  resumeSailing(folding);
  }
  function updateBuilding(dt){
   if(!openBuilding)return;
   const o=openBuilding;
   o.progress=T.MathUtils.clamp(o.progress+(o.closing?-dt/.66:dt/.93),0,1);
   o.cabinet.setOpen(o.progress);
-  if(o.closing&&o.progress===0){clearBuilding();mode="land";ui();el("inside").focus({preventScroll:true});}
+  if(o.closing&&o.progress===0)clearBuilding();
  }
  function positionExhibits(view){
   const o=openBuilding;
@@ -272,10 +277,17 @@ function init(){
  el("inside").onclick=enterIsland;
  el("card").onclick=()=>{const i=mode==="land"?docked:nearby;if(i>=0)showCard(i);};
  el("prev").onclick=()=>route(docked-1);el("next").onclick=()=>route(docked+1);
- el("depart").onclick=()=>{
-  if(docked>=0){departed=docked;pos.copy(land[docked].dock).add(new T.Vector3(0,0,1.8));}
-  sail();world.focus({preventScroll:true});
- };
+ function resumeSailing(keepBuilding=false){
+  if(docked>=0){
+   departed=docked;
+   const {center}=land[docked];
+   heading=Math.atan2(pos.x-center.x,pos.z-center.z);
+  }
+  sail(keepBuilding);
+  el("tips").textContent="WASD or arrows · Space to boost";
+  world.focus({preventScroll:true});
+ }
+ el("depart").onclick=()=>resumeSailing();
  el("out").onclick=leaveBuilding;
 
  function steerStart(){touring=false;if(mode==="chart"){mode="sail";ui()}target=null;el("tips").textContent="WASD or arrows · Space to boost"}
