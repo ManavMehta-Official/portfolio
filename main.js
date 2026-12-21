@@ -121,7 +121,6 @@ function init(){
   const p=projects[i];
   el("arr-type").textContent=p[2];el("arr-title").textContent=p[1];el("arr-hook").textContent=p[3];
   el("arr-description").textContent=p[4];
-  el("arrival-depart").hidden=preview;
   el("tour-scroll-hint").hidden=preview||!touring||i>=land.length-1;
   el("prev").disabled=i===0;el("next").disabled=i===projects.length-1;
  }

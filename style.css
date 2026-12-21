@@ -433,15 +433,16 @@
 /* Island switching is world navigation, not part of the project card. */
 #world #arr-navigation{
  position:absolute;right:clamp(16px,4vw,56px);bottom:clamp(24px,4.5vh,52px);
- display:flex;align-items:center;gap:7px;
+ display:grid;grid-template-columns:max-content max-content;gap:7px;
 }
 #world #arr-navigation[hidden]{display:none}
 #world #arr-navigation button{
  min-height:40px;padding:8px 13px;white-space:nowrap;
  font-size:13px;font-weight:650;
 }
+#world #arr-navigation #depart{grid-column:1 / -1;width:100%}
 #world #arr-navigation button:focus-visible{outline:2px solid var(--button-ink);outline-offset:2px}
 @media(max-width:690px){
- #world #arrival:not([data-nearby]){bottom:74px}
+ #world #arrival:not([data-nearby]){bottom:118px}
  #world #arr-navigation{right:16px;bottom:16px}
 }
