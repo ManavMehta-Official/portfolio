@@ -2,7 +2,7 @@ import * as T from "three";
 import {nightSky,waterShader,seaVertexShader,waveGLSL,waterHeight} from "./night.js";
 import {planTourLeg,advanceTourLeg,sidewaysMooring,newCameraRig,updateCameraRig,arrivalPose,stepSteering,startDeparture,departureFrame,closestCameraShore,nearbyIslandIndex,exhibitPose,placeExhibitPills,joystickInput,islandCueIndex,islandCueBearing,placeIslandCue,moveHull} from "./navigation.js";
 import {projects} from "./projects.js";
-import {island,illum,boat,batchStatic,distantShore,lighthouseLamp,playroomSearchlights,lighthouseAngle,bankAngle,waterWake,cherryFall,harborWildlife,constrainToLagoon,setIslandDaylight,playroomLogo,islandCollision} from "./scenery.js";
+import {island,illum,boat,batchStatic,distantShore,lighthouseLamp,lighthouseAngle,bankAngle,waterWake,cherryFall,harborWildlife,constrainToLagoon,setIslandDaylight,playroomLogo,islandCollision} from "./scenery.js";
 const el=id=>document.getElementById(id);
 const themeKey="portfolio-daylight";
 const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -153,7 +153,7 @@ function init(){
  land.forEach(a=>a.cabinet.prepare());const shores=land.map((_,i)=>islandCollision(i));distantShore(islands);batchStatic(islands);const lanternHalos=[],lamps=[],shorelines=[];islands.traverse(o=>{if(o.userData.billboard)lanternHalos.push(o);if(o.userData.duskOpacity!==undefined)lamps.push(o);if(o.userData.shorelineOpacity!==undefined)shorelines.push(o)});
  const petals=reduced?null:cherryFall(scene,islands,{compact:portrait()});
  const wildlife=harborWildlife(scene,waterHeight);
- const beacon=lighthouseLamp(land[6]),premiere=playroomSearchlights(land[0]);
+ const beacon=lighthouseLamp(land[6]);
  seaUniforms.beaconOrigin.value.set(land[6].center.x,land[6].center.z);
  const vessel=boat(scene),wake=waterWake(scene,waveGLSL);
  let mode=location.hash==="#world"?"sail":"intro",previousChart="sail",last=performance.now(),speed=0,heading=-2.73, target=null,docked=-1,drag=null,tourLeg=null,bank=0,yawRate=0,lastRender=0,renderKey="",layout=0;
@@ -614,7 +614,7 @@ function init(){
   vessel.position.set(pos.x,.036+(head+tail)*.5,pos.z);
   vessel.rotation.set(pitch,heading,bank+waveRoll,"YXZ");
   vessel.userData.updateDriver?.(time,{reduced,speed,turnRate});
-  premiere.update(time,dusk,reduced,mode!=="chart"&&mode!=="room");
+  land[0].casinoLighting.update(time,dusk,reduced);
   const sweep=lighthouseAngle(time);
   beacon.rotation.y=sweep;beacon.visible=mode!=="chart"&&dusk>.006;
   beacon.userData.shaft.material.uniforms.brightness.value=dusk;beacon.userData.spot.intensity=168*dusk;

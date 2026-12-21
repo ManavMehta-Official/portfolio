@@ -318,73 +318,30 @@ function useSoft(o,col){
  if(!soft.has(col))soft.set(col,celPaint(new T.MeshLambertMaterial({color:col})));
  o.material=soft.get(col);return o;
 }
-// The casino's film-premiere searchlights are atmosphere meshes, not costly
-// shadow-casting lights. Their bases stay hinged independently of the casino.
-export function playroomSearchlights(island){
- const rig=group(island.object,0,0,0);
- rig.name="playroom-premiere-searchlights";rig.userData.batchBoundary=true;
- const strength={value:0};
- const length=33;
- const beamMaterial=new T.ShaderMaterial({
-  transparent:true,depthWrite:false,side:T.BackSide,blending:T.AdditiveBlending,
-  uniforms:{strength},
+export function lighthouseLamp(island){
+ const rotor=group(island.object,0,.73+4.36*1.22,0), bulb=group(rotor,0,0,0);
+ bulb.rotation.x=.135;
+ const length=34,wide=5.28;
+ const shaft=new T.Mesh(new T.CylinderGeometry(wide,.14,length,28,1,true),new T.ShaderMaterial({
+  transparent:true,depthWrite:false,side:T.BackSide,blending:T.AdditiveBlending,uniforms:{brightness:{value:1}},
   vertexShader:`
    varying vec2 vUv;varying vec3 eyePoint;varying vec3 eyeNormal;
    void main(){
-    vUv=uv; vec4 p=modelViewMatrix*vec4(position,1.);
+    vUv=uv;vec4 p=modelViewMatrix*vec4(position,1.);
     eyePoint=p.xyz;eyeNormal=normalize(normalMatrix*normal);
     gl_Position=projectionMatrix*p;
    }`,
   fragmentShader:`
-   uniform float strength;varying vec2 vUv;varying vec3 eyePoint;varying vec3 eyeNormal;
+   uniform float brightness;varying vec2 vUv;varying vec3 eyePoint;varying vec3 eyeNormal;
    void main(){
-    float rim=abs(dot(normalize(eyeNormal),normalize(-eyePoint)));
-    float soft=smoothstep(0.,.61,rim);
-    float longitudinal=smoothstep(0.,.035,vUv.y)*(1.-smoothstep(.35,1.,vUv.y));
-    gl_FragColor=vec4(.94,.97,1.,.34*strength*soft*longitudinal);
+    float soft=smoothstep(0.,.62,abs(dot(normalize(eyeNormal),normalize(-eyePoint))));
+    float falloff=smoothstep(0.,.038,vUv.y)*(1.-smoothstep(.29,1.,vUv.y));
+    gl_FragColor=vec4(1.,.80,.34,.36*brightness*soft*falloff);
    }`
- });
- const stations=[[-4.16,-1.30,.46,.47,0], [4.19,-1.58,-.44,.47,2.21], [1.38,-3.64,.035,.32,4.58]];
- const lamps=stations.map(([x,z,yaw,reach,phase],index)=>{
-  const base=group(rig,x,.73,z);
-  cyl(base,0,.095,0,.37,.43,.18,0x302f3e,12);
-  cyl(base,0,.24,0,.21,.27,.16,0x61687a,12);
-  const head=group(base,0,.62,0);
-  head.name="premiere-searchlight-head-"+index;
-  cyl(head,0,0,0,.224,.17,.33,0x4d4b5d,16);
-  cyl(head,0,.164,0,.258,.235,.075,0x26303e,18);
-  const lens=new T.Mesh(new T.CylinderGeometry(.207,.207,.012,18),new T.MeshBasicMaterial({color:0xbcc4c9,toneMapped:false}));
-  lens.position.y=.207;head.add(lens);
-  const beam=new T.Mesh(new T.CylinderGeometry(index===2?4.30:4.72,.19,length,26,1,true),beamMaterial);
-  beam.position.y=length*.5+.21;beam.renderOrder=4;beam.name="premiere-white-beam-"+index;head.add(beam);
-  return {head,beam,lens,yaw,reach,phase};
- });
- const up=new T.Vector3(0,1,0),dir=new T.Vector3(),quiet=new T.Color(0x63727f),lit=new T.Color(0xf7fbff);
- function update(time,dusk,reduced=false,visible=true){
-  strength.value=visible?dusk:0;
-  const t=reduced?0:time;
-  for(const {head,beam,lens,yaw,reach,phase} of lamps){
-   beam.visible=strength.value>.008;
-   lens.material.color.copy(quiet).lerp(lit,strength.value);
-   dir.set(yaw+reach*Math.sin(t*.46+phase),1,.16+.27*Math.cos(t*.34+phase)).normalize();
-   head.quaternion.setFromUnitVectors(up,dir);
-  }
- }
- update(0,0);
- return {rig,update};
-}
-
-export function lighthouseLamp(island){
- const rotor=group(island.object,0,.73+4.36*1.22,0), bulb=group(rotor,0,0,0);
- bulb.rotation.x=.135;
- const length=27, wide=4.25;
- const shaft=new T.Mesh(new T.CylinderGeometry(wide,.115,length,24,1,true),new T.ShaderMaterial({
-  transparent:true,depthWrite:false,side:T.BackSide,blending:T.AdditiveBlending,uniforms:{brightness:{value:1}},
-  vertexShader:"varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-  fragmentShader:"uniform float brightness;varying vec2 v;void main(){float a=pow(max(0.,1.-v.y),1.5)*smoothstep(0.,.04,v.y);gl_FragColor=vec4(1.,.77,.39,.165*a*brightness);}"
  }));
+ shaft.name="lighthouse-golden-beam";
  shaft.rotation.x=Math.PI/2;shaft.position.z=length*.5;shaft.renderOrder=4;bulb.add(shaft);
- const spot=new T.SpotLight(0xffd891,168,34,.193,.74,1.5);spot.position.z=.19;spot.target.position.z=18;bulb.add(spot,spot.target);
+ const spot=new T.SpotLight(0xffda74,168,37,.193,.74,1.5);spot.position.z=.19;spot.target.position.z=18;bulb.add(spot,spot.target);
  luminous(box(rotor,0,0,.48,.29,.28,.15,0xffe3a5),0xffe3a5);
  rotor.userData.shaft=shaft;rotor.userData.spot=spot;
  return rotor;
@@ -592,8 +549,81 @@ function playroomMark(p,y,z,size){
  face(roundedRect(14.15,29.65,2.7,9.7,1.35),.13,0x266044,-.192,26,35);
  return plate;
 }
+function casinoLighting(){
+ const phases=Array.from({length:4},()=>new T.MeshBasicMaterial({toneMapped:false}));
+ const cream=new T.Color(0xffe9b2),amber=new T.Color(0xffab43),day=new T.Color(0xd4a26e);
+ function bulb(p,x,y,z,r,i){
+  const o=sphere(p,x,y,z,r,0xffce80);
+  o.material=phases[(i+16)%4];return o;
+ }
+ function update(time,dusk,reduced=false){
+  for(const [i,mat] of phases.entries()){
+   const shimmer=reduced?.61:.55+.34*Math.sin(time*1.85-i*Math.PI/2);
+   mat.color.copy(day).lerp(amber,dusk*.78).lerp(cream,dusk*shimmer);
+  }
+ }
+ update(0,0);return {bulb,update};
+}
+
+function playroomIslandDecor(island,hall){
+ const root=group(island);
+ root.name="playroom-casino-grounds";root.userData.batchBoundary=true;
+ const {bulb}=hall.casinoLighting,brass=0xd1a06b,plum=0x5b334e,wine=0x992f4c,cream=0xf5d8a3;
+ const carpet=group(root,0,1.102,2.57);
+ carpet.name="playroom-red-carpet";
+ inkBox(carpet,0,0,0,1.51,.016,1.28,wine);
+ for(const side of [-1,1]){
+  box(carpet,side*.652,.012,0,.033,.008,1.26,brass);
+  for(const [k,z] of [1.97,2.49,3.015].entries()){
+   const x=side*.96;
+   cyl(root,x,1.135,z,.115,.125,.070,plum,10);
+   cyl(root,x,1.279,z,.026,.041,.27,brass,10);
+   bulb(root,x,1.429,z,.052,k);
+   if(k!==2){
+    const end=[2.49,3.015][k],mid=(z+end)*.5;
+    bough(root,[x,1.371,z],[x,1.254,mid],.025,wine);
+    bough(root,[x,1.254,mid],[x,1.371,end],.025,wine);
+   }
+  }
+ }
+ // Art Deco route markers light the garden all the way around the hall.
+ const markers=group(root);markers.name="playroom-deco-garden-lights";
+ for(const [i,[x,z]] of [[-4.56,1.63],[4.56,1.63],[-4.6,-1.2],[4.6,-1.2],[-3.65,-2.94],[3.65,-2.94]].entries()){
+  cyl(markers,x,.803,z,.235,.278,.152,plum,8);
+  cyl(markers,x,.997,z,.071,.138,.250,brass,8);
+  cyl(markers,x,1.167,z,.071,.105,.090,cream,8);
+  const diamond=inkBox(markers,x,1.409,z,.314,.314,.085,plum);diamond.rotation.z=Math.PI/4;
+  const rim=box(markers,x,1.409,z+.051,.239,.239,.027,brass);rim.rotation.z=Math.PI/4;
+  bulb(markers,x,1.405,z+.078,.079,i);
+ }
+ // Oversized dice and a poker-chip plinth give each side its own silhouette.
+ const dice=group(root,-4.14,.73,.12);dice.name="playroom-dice-sculpture";
+ cyl(dice,0,.10,0,.53,.59,.19,plum,16);
+ cyl(dice,0,.205,0,.49,.49,.036,brass,16);
+ for(const [k,[x,y,z,size,angle]] of [[-.205,.49,.1,.55,-.20],[.20,.65,-.14,.65,.26]].entries()){
+  const die=group(dice,x,y,z);die.rotation.y=angle;
+  rounded(die,0,0,0,size,size,size,k?cream:wine,.062);
+  const pips=k?[[-1,1],[1,-1],[0,0],[-1,-1],[1,1]]:[[-1,1],[1,-1]];
+  for(const [u,v] of pips)cyl(die,u*size*.22,v*size*.22,size*.504,.036,.036,.013,k?plum:cream,10).rotation.x=Math.PI/2;
+ }
+ const tokens=group(root,4.16,.73,.19);tokens.name="playroom-chip-sculpture";
+ cyl(tokens,0,.10,0,.53,.59,.19,plum,16);
+ for(const [k,[x,y,z,paint]] of [[-.16,.23,-.12,wine],[.09,.36,-.04,0x558e79],[.18,.49,.083,0xac5365]].entries()){
+  const chip=group(tokens,x,y,z);chip.rotation.z=(k-1)*.09;
+  cyl(chip,0,0,0,.38,.38,.127,paint,24);
+  cyl(chip,0,.059,0,.315,.315,.028,cream,24);
+  cyl(chip,0,.073,0,.282,.282,.026,paint,24);
+  for(let n=0;n<8;n++){
+   const a=n*Math.PI/4,mark=box(chip,Math.sin(a)*.362,.047,Math.cos(a)*.362,.067,.053,.061,cream);
+   mark.rotation.y=a;
+  }
+ }
+ batchStatic(root);
+}
+
 function casinoHall(p){
  const g=group(p,0,0,-.72);g.userData.facet="playroom-casino";g.userData.batchBoundary=true;
+ const lights=casinoLighting(),{bulb}=lights;g.casinoLighting=lights;
  const shell=0xd9b890, gold=0xd7a768, cream=0xf5d6a4, plum=0x56405d, ink=0x30263f, red=0xa04f59;
  // Symmetrical stepped wings flank a tall, projecting entrance.
  inkBox(g,0,.18,-.10,6.22,.38,3.69,ink);
@@ -783,8 +813,19 @@ function casinoHall(p){
  inkBox(face,0,1.75,2.151,3.42,.54,.07,ink);
  marqueeWord(face,"PLAYROOM",1.75,2.194,.081);
  for(let j=0;j<17;j++)for(const y of [1.426,2.054]){
-  luminous(sphere(face,(j-8)*.207,y,2.153,.031,cream),0xffcf8d);
+  bulb(face,(j-8)*.207,y,2.171,.043,j);
  }
+ // Three stepped strands follow the Art Deco silhouette, on both faces.
+ for(const sign of [-1,1]){
+  const z=sign===1?1.794:-1.687;
+  for(const [row,[h,w]] of [[0,[3.135,6.18]],[1,[3.518,3.08]],[2,[4.121,2.42]]]){
+   const n=Math.floor(w/.212);
+   const strand=group(cap);strand.name="playroom-deco-bulb-strand";
+   for(let j=0;j<=n;j++)bulb(strand,(j/n-.5)*w,h,z,.036+(row===2?.007:0),j+row);
+  }
+ }
+ // Warm pools make the marquee look lit without casting extra shadows.
+ for(const side of [-1,1])glow(face,side*1.14,1.286,2.25,.52).material.depthTest=true;
  return g;
 }
 function wallLining(p,x,y,w,h,paint){
@@ -1190,6 +1231,7 @@ export function island(scene,i,preset){
   const a=random(j+5,i)*Math.PI*2,r=4.05+2.25*random(j+22,i);const x=Math.cos(a)*r,z=Math.sin(a)*r*.74;
   if(z>2.8&&Math.abs(x)<3.83)continue;
   if(i===4&&Math.abs(Math.abs(x)-3.95)<1.44&&Math.abs(z-.82)<1.95)continue;
+  if(i===0&&Math.abs(Math.abs(x)-4.25)<.77&&Math.abs(z)<1.83)continue;
   if(j<13){
    const h=.9+1.12*random(j+11,i);
    if([2,3,4,5].includes(i)&&j%4===1)cherry(p,x,.72,z,h*1.17,j+i*29);
@@ -1205,11 +1247,12 @@ export function island(scene,i,preset){
   box(p,x,.93,z,.708,.32,.421,sandstone[(i+row*2+j)%5]);
  }
  if(i!==6)box(p,0,.91,-.80,6.53,.53,4.25,0x945e58);
- const cabinet=openingBuilding(town,landmark(town,i),i);
+ const hall=landmark(town,i),cabinet=openingBuilding(town,hall,i);
+ if(i===0)playroomIslandDecor(p,hall);
  if(i===4)caseLabEquipment(p);
  if(i===2||i===3)torii(p,i===3?1.85:-2.7,.73,2.22,.73);
  timberLanding(p,i);
- for(let n=0;n<5;n++){
+ if(i!==0)for(let n=0;n<5;n++){
   const z=1.69+n*.241,x=.096*Math.sin(n*.8);
   const stone=cyl(p,x,1.098,z,.201,.211,.026,n%2?0xcbb597:0xb29b87,8);stone.scale.z=.70;
  }
@@ -1228,7 +1271,7 @@ export function island(scene,i,preset){
   }
  }
  
- return {object:p,center:new T.Vector3(x,0,z),dock:new T.Vector3(x,0,z+8.3),cabinet};
+ return {object:p,center:new T.Vector3(x,0,z),dock:new T.Vector3(x,0,z+8.3),cabinet,casinoLighting:hall.casinoLighting};
 }
 // Keep the wooded terraces continuous, even around corners. The navigable
 // boundary follows the same rounded-rectangle shape just before the rocks.
