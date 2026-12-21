@@ -664,7 +664,8 @@ body:has(#world[data-lighting="day"]) #details[data-view]{
 /* One thumbstick replaces the mobile D-pad and boost control. */
 #touch[hidden]{display:none}
 #touch{
- left:clamp(14px,4vw,26px);right:auto;bottom:max(66px,calc(58px + env(safe-area-inset-bottom,0px)));
+ left:auto;right:max(clamp(14px,4vw,26px),calc(env(safe-area-inset-right,0px) + 12px));
+ bottom:calc(76px + env(safe-area-inset-bottom,0px));
  z-index:3;pointer-events:none;
 }
 #boat-joystick{
