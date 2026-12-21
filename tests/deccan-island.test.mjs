@@ -1,10 +1,10 @@
 import {readFileSync} from "node:fs";
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {Scene, Vector3, PerspectiveCamera, Raycaster} from "three";
+import {Scene, Vector3, PerspectiveCamera, OrthographicCamera, Raycaster} from "three";
 import {points,island,islandCollision,batchStatic} from "../scenery.js";
 import {projects} from "../projects.js";
-import {arrivalPose, exhibitPose, hullClearance, planTourLeg, sidewaysMooring} from "../navigation.js";
+import {arrivalPose, fitIslandChart, exhibitPose, hullClearance, planTourLeg, sidewaysMooring} from "../navigation.js";
 
 test("Deccan is a new, navigable stop with its own real project link",()=>{
  const i=projects.findIndex(([id])=>id==="deccan");
@@ -49,5 +49,17 @@ test("Deccan’s headquarters folds open to a selectable dashboard on phone and 
   let hit=ray.intersectObject(land.object,true).find(h=>shown(h.object))?.object;
   while(hit&&hit!==dashboard.object)hit=hit.parent;
   assert(hit,`dashboard unobstructed at ${w} × ${h}`);
+ }
+});
+
+test("all eight Chart destinations fit above the controls on mobile and desktop",()=>{
+ const stops=points.map(([x,z])=>({center:new Vector3(x,0,z)}));
+ for(const [w,h] of [[320,568],[390,844],[1440,900],[1920,700]]){
+  const camera=new OrthographicCamera(-1,1,1,-1,.1,340);
+  fitIslandChart(camera,stops,w/h);
+  for(const {center} of stops){
+   const point=new Vector3(center.x,5,center.z).project(camera);
+   assert(Math.abs(point.x)<.80&&Math.abs(point.y)<.76&&point.z<1);
+  }
  }
 });
