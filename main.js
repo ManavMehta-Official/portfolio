@@ -1,8 +1,8 @@
 import * as T from "three";
 import {nightSky,waterShader,seaVertexShader,waveGLSL,waterHeight} from "./night.js";
-import {planTourLeg,advanceTourLeg,sidewaysMooring,newCameraRig,updateCameraRig,arrivalPose,stepSteering,startDeparture,departureFrame,closestCameraShore,nearbyIslandIndex,exhibitPose,placeExhibitPills,joystickInput,islandCueIndex,islandCueBearing,moveHull} from "./navigation.js";
+import {planTourLeg,advanceTourLeg,sidewaysMooring,newCameraRig,updateCameraRig,arrivalPose,stepSteering,startDeparture,departureFrame,closestCameraShore,nearbyIslandIndex,exhibitPose,placeExhibitPills,joystickInput,islandCueIndex,islandCueBearing,placeIslandCue,moveHull} from "./navigation.js";
 import {projects} from "./projects.js";
-import {island,illum,boat,batchStatic,distantShore,lighthouseLamp,lighthouseAngle,bankAngle,waterWake,cherryFall,harborWildlife,constrainToLagoon,setIslandDaylight,playroomLogo,islandCollision} from "./scenery.js";
+import {island,illum,boat,batchStatic,distantShore,lighthouseLamp,playroomSearchlights,lighthouseAngle,bankAngle,waterWake,cherryFall,harborWildlife,constrainToLagoon,setIslandDaylight,playroomLogo,islandCollision} from "./scenery.js";
 const el=id=>document.getElementById(id);
 const themeKey="portfolio-daylight";
 const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -142,10 +142,18 @@ function init(){
  vertexShader:seaVertexShader,
  fragmentShader:waterShader}));
  sea.rotation.x=-Math.PI/2;sea.position.y=-.045;scene.add(sea);
- const islands=new T.Group();scene.add(islands);const land=projects.map((_,i)=>island(islands,i));land.forEach(a=>a.cabinet.prepare());const shores=land.map((_,i)=>islandCollision(i));distantShore(islands);batchStatic(islands);const lanternHalos=[],lamps=[],shorelines=[];islands.traverse(o=>{if(o.userData.billboard)lanternHalos.push(o);if(o.userData.duskOpacity!==undefined)lamps.push(o);if(o.userData.shorelineOpacity!==undefined)shorelines.push(o)});
+ const islands=new T.Group();scene.add(islands);const land=projects.map((_,i)=>island(islands,i));const roofBox=new T.Box3();
+ const cueLandmarks=land.map((a,i)=>{
+  const center=a.cabinet.focus.getWorldPosition(new T.Vector3());
+  const roof=center.clone();
+  if(i===6){center.set(a.center.x,4.0,a.center.z);roof.set(a.center.x,0,a.center.z);}
+  roof.y=roofBox.setFromObject(a.cabinet.focus.parent).max.y;
+  return {center,roof};
+ });
+ land.forEach(a=>a.cabinet.prepare());const shores=land.map((_,i)=>islandCollision(i));distantShore(islands);batchStatic(islands);const lanternHalos=[],lamps=[],shorelines=[];islands.traverse(o=>{if(o.userData.billboard)lanternHalos.push(o);if(o.userData.duskOpacity!==undefined)lamps.push(o);if(o.userData.shorelineOpacity!==undefined)shorelines.push(o)});
  const petals=reduced?null:cherryFall(scene,islands,{compact:portrait()});
  const wildlife=harborWildlife(scene,waterHeight);
- const beacon=lighthouseLamp(land[6]);
+ const beacon=lighthouseLamp(land[6]),premiere=playroomSearchlights(land[0]);
  seaUniforms.beaconOrigin.value.set(land[6].center.x,land[6].center.z);
  const vessel=boat(scene),wake=waterWake(scene,waveGLSL);
  let mode=location.hash==="#world"?"sail":"intro",previousChart="sail",last=performance.now(),speed=0,heading=-2.73, target=null,docked=-1,drag=null,tourLeg=null,bank=0,yawRate=0,lastRender=0,renderKey="",layout=0;
@@ -158,7 +166,7 @@ function init(){
  const arrival=el("arrival"),islandPanel=el("island-panel"),stick=el("boat-joystick");
  const mobileCards=matchMedia("(max-width: 660px), (pointer: coarse)");
  let stickPointer=null,stickSteer=0,stickDrive=0;
- const islandCue=el("island-cue"),cueName=el("island-cue-name"),cueArrow=islandCue.querySelector("svg"),cueForward=new T.Vector3(),cueTarget=new T.Vector3(),cueProjection=new T.Vector3();
+ const islandCue=el("island-cue"),cueName=el("island-cue-name"),cueArrow=islandCue.querySelector("svg"),cueForward=new T.Vector3(),cueProjection=new T.Vector3(),cueRoof=new T.Vector3();
  let cueIndex=-1;
  let panelMotion=null;
  const exhibitPins=el("exhibit-pins");
@@ -524,25 +532,25 @@ function init(){
   if(next!==cueIndex){cueIndex=next;cueName.textContent=projects[next][1];}
   islandCue.hidden=false;
   view.getWorldDirection(cueForward);
-  const stop=land[next];
-  // The same landmark focus the island room uses, projected through the
-  // active camera. Unlike a boat bearing, this includes screen perspective.
-  stop.cabinet.focus.getWorldPosition(cueTarget);
-  const bearing=islandCueBearing(pos,cueTarget,cueForward);
-  const w=world.clientWidth,h=world.clientHeight,r=world.getBoundingClientRect(),half=islandCue.offsetWidth/2;
-  const top=(!islandPanel.hidden&&mobileCards.matches?islandPanel:header).getBoundingClientRect().bottom-r.top+22;
-  const bottom=Math.max(top+12,h-(mobileCards.matches?116:72)),midY=(top+bottom)/2;
-  const x=w/2+Math.sin(bearing)*Math.max(0,w/2-half-18);
-  let y=midY-Math.cos(bearing)*(bottom-top)/2;
-  if(!islandPanel.hidden&&!mobileCards.matches){
-   const p=islandPanel.getBoundingClientRect();
-   if(x-half<p.right-r.left+7&&x+half>p.left-r.left-7&&y>p.top-r.top-19)y=Math.max(top,p.top-r.top-19);
+  const {center,roof}=cueLandmarks[next],bearing=islandCueBearing(pos,center,cueForward);
+  const w=world.clientWidth,h=world.clientHeight,r=world.getBoundingClientRect();
+  const compact=mobileCards.matches;
+  const top=(!islandPanel.hidden&&compact?islandPanel:header).getBoundingClientRect().bottom-r.top+8;
+  const bottom=h-(compact?106:34);
+  const panel=!islandPanel.hidden&&!compact?islandPanel.getBoundingClientRect():null;
+  const blocker=panel&&{left:panel.left-r.left,right:panel.right-r.left,top:panel.top-r.top,bottom:panel.bottom-r.top};
+  const facing=cueProjection.copy(center).applyMatrix4(view.matrixWorldInverse).z<-.15;
+  if(facing){
+   cueRoof.copy(roof).project(view);
+   cueProjection.copy(center).project(view);
+  }else{
+   cueProjection.set(cueProjection.x/Math.max(Math.abs(cueProjection.x),1)*1.25,-1.25,0);
   }
+  const {x,y}=placeIslandCue({
+   facing,bearing,width:w,height:h,labelWidth:islandCue.offsetWidth,labelHeight:islandCue.offsetHeight,
+   roofX:(cueRoof.x+1)*w/2,roofY:(1-cueRoof.y)*h/2,top,bottom,blocker
+  });
   islandCue.style.left=x.toFixed(1)+"px";islandCue.style.top=y.toFixed(1)+"px";
-  cueProjection.copy(cueTarget).applyMatrix4(view.matrixWorldInverse);
-  const facing=cueProjection.z<-.15;
-  if(facing)cueProjection.copy(cueTarget).project(view);
-  else cueProjection.set(cueProjection.x/Math.max(Math.abs(cueProjection.x),1)*1.25,-1.25,0);
   const cueBox=cueArrow.getBoundingClientRect();
   const dx=(cueProjection.x+1)*w/2-(cueBox.left+cueBox.width/2-r.left);
   const dy=(1-cueProjection.y)*h/2-(cueBox.top+cueBox.height/2-r.top);
@@ -606,6 +614,7 @@ function init(){
   vessel.position.set(pos.x,.036+(head+tail)*.5,pos.z);
   vessel.rotation.set(pitch,heading,bank+waveRoll,"YXZ");
   vessel.userData.updateDriver?.(time,{reduced,speed,turnRate});
+  premiere.update(time,dusk,reduced,mode!=="chart"&&mode!=="room");
   const sweep=lighthouseAngle(time);
   beacon.rotation.y=sweep;beacon.visible=mode!=="chart"&&dusk>.006;
   beacon.userData.shaft.material.uniforms.brightness.value=dusk;beacon.userData.spot.intensity=168*dusk;

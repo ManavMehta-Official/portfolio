@@ -366,3 +366,18 @@ export function islandCueBearing(boat,center,forward){
  const right=-forward.z*dx+forward.x*dz,depth=forward.x*dx+forward.z*dz;
  return Math.atan2(right,depth);
 }
+
+// Follow the projected roof, with a compass-style fallback only for an island
+// behind the camera. Clamp to the usable viewport and avoid the island card.
+export function placeIslandCue({facing,bearing,width,height,labelWidth,labelHeight,roofX,roofY,top,bottom,blocker}){
+ const half=labelWidth/2,padY=labelHeight/2;
+ const left=Math.min(width/2,half+12),right=width-left;
+ const minY=Math.min(top+padY,height-padY),maxY=Math.max(minY,bottom-padY);
+ const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
+ const x=clamp(facing?roofX:width/2+Math.sin(bearing)*(width/2-left),left,right);
+ let y=clamp(facing?roofY-padY-12:(minY+maxY)/2-Math.cos(bearing)*(maxY-minY)/2,minY,maxY);
+ if(blocker&&x+half>blocker.left-7&&x-half<blocker.right+7&&y+padY>blocker.top-7&&y-padY<blocker.bottom+7){
+  y=clamp(blocker.top-padY-8,minY,maxY);
+ }
+ return {x,y};
+}

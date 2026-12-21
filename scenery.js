@@ -318,6 +318,62 @@ function useSoft(o,col){
  if(!soft.has(col))soft.set(col,celPaint(new T.MeshLambertMaterial({color:col})));
  o.material=soft.get(col);return o;
 }
+// The casino's film-premiere searchlights are atmosphere meshes, not costly
+// shadow-casting lights. Their bases stay hinged independently of the casino.
+export function playroomSearchlights(island){
+ const rig=group(island.object,0,0,0);
+ rig.name="playroom-premiere-searchlights";rig.userData.batchBoundary=true;
+ const strength={value:0};
+ const length=33;
+ const beamMaterial=new T.ShaderMaterial({
+  transparent:true,depthWrite:false,side:T.BackSide,blending:T.AdditiveBlending,
+  uniforms:{strength},
+  vertexShader:`
+   varying vec2 vUv;varying vec3 eyePoint;varying vec3 eyeNormal;
+   void main(){
+    vUv=uv; vec4 p=modelViewMatrix*vec4(position,1.);
+    eyePoint=p.xyz;eyeNormal=normalize(normalMatrix*normal);
+    gl_Position=projectionMatrix*p;
+   }`,
+  fragmentShader:`
+   uniform float strength;varying vec2 vUv;varying vec3 eyePoint;varying vec3 eyeNormal;
+   void main(){
+    float rim=abs(dot(normalize(eyeNormal),normalize(-eyePoint)));
+    float soft=smoothstep(0.,.61,rim);
+    float longitudinal=smoothstep(0.,.035,vUv.y)*(1.-smoothstep(.35,1.,vUv.y));
+    gl_FragColor=vec4(.94,.97,1.,.34*strength*soft*longitudinal);
+   }`
+ });
+ const stations=[[-4.16,-1.30,.46,.47,0], [4.19,-1.58,-.44,.47,2.21], [1.38,-3.64,.035,.32,4.58]];
+ const lamps=stations.map(([x,z,yaw,reach,phase],index)=>{
+  const base=group(rig,x,.73,z);
+  cyl(base,0,.095,0,.37,.43,.18,0x302f3e,12);
+  cyl(base,0,.24,0,.21,.27,.16,0x61687a,12);
+  const head=group(base,0,.62,0);
+  head.name="premiere-searchlight-head-"+index;
+  cyl(head,0,0,0,.224,.17,.33,0x4d4b5d,16);
+  cyl(head,0,.164,0,.258,.235,.075,0x26303e,18);
+  const lens=new T.Mesh(new T.CylinderGeometry(.207,.207,.012,18),new T.MeshBasicMaterial({color:0xbcc4c9,toneMapped:false}));
+  lens.position.y=.207;head.add(lens);
+  const beam=new T.Mesh(new T.CylinderGeometry(index===2?4.30:4.72,.19,length,26,1,true),beamMaterial);
+  beam.position.y=length*.5+.21;beam.renderOrder=4;beam.name="premiere-white-beam-"+index;head.add(beam);
+  return {head,beam,lens,yaw,reach,phase};
+ });
+ const up=new T.Vector3(0,1,0),dir=new T.Vector3(),quiet=new T.Color(0x63727f),lit=new T.Color(0xf7fbff);
+ function update(time,dusk,reduced=false,visible=true){
+  strength.value=visible?dusk:0;
+  const t=reduced?0:time;
+  for(const {head,beam,lens,yaw,reach,phase} of lamps){
+   beam.visible=strength.value>.008;
+   lens.material.color.copy(quiet).lerp(lit,strength.value);
+   dir.set(yaw+reach*Math.sin(t*.46+phase),1,.16+.27*Math.cos(t*.34+phase)).normalize();
+   head.quaternion.setFromUnitVectors(up,dir);
+  }
+ }
+ update(0,0);
+ return {rig,update};
+}
+
 export function lighthouseLamp(island){
  const rotor=group(island.object,0,.73+4.36*1.22,0), bulb=group(rotor,0,0,0);
  bulb.rotation.x=.135;
