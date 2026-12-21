@@ -1486,6 +1486,110 @@ function skyClubFoldout(hangar){
  return {prepare,furnish,setOpen,focus,hinge};
 }
 
+// MIT Food Court 1: the pale concrete bands fold out from the glass and roll
+// over the low roof. The plaza and institute plaque stay down during cutaway.
+const foodCourtPaint={cream:0xead2ad,stone:0xc0aa96,sand:0xcdb9a3,rail:0x8b8e89,glass:0x344c63,
+ glassLight:0x586e83,glassDark:0x283b51,shadow:0x4e525b,planter:0xb3816a};
+function foodCourtRib(width){
+ const p=new T.Shape();
+ p.moveTo(-1.178,.263)
+  .bezierCurveTo(-1.645,.466,-2.096,1.039,-1.929,1.847)
+  .bezierCurveTo(-1.875,2.178,-1.545,2.635,-1.136,2.707)
+  .quadraticCurveTo(-1.027,2.729,-.856,2.735)
+  .lineTo(1.215,2.705).lineTo(1.215,2.572).lineTo(-.843,2.608)
+  .quadraticCurveTo(-1.025,2.600,-1.131,2.574)
+  .bezierCurveTo(-1.468,2.497,-1.733,2.126,-1.802,1.820)
+  .bezierCurveTo(-1.959,1.071,-1.550,.551,-1.139,.371)
+  .lineTo(-1.178,.263).closePath();
+ const g=new T.ExtrudeGeometry(p,{depth:width,bevelEnabled:true,bevelSize:.016,bevelThickness:.012,bevelSegments:2,curveSegments:12});
+ g.rotateY(Math.PI/2);g.translate(-width*.5,0,0);return g;
+}
+function mitFoodCourt(town){
+ const c=foodCourtPaint,site=group(town,0,0,-.59);site.name="bitepay-food-court-site";site.rotation.y=-.25;
+ const g=group(site);g.name="bitepay-food-court-1";g.userData.facet="mit-food-court-1";
+ const base=group(site);base.name="bitepay-entry-terrace";
+ inkBox(base,0,.012,-.075,6.29,.196,2.949,c.stone);
+ inkBox(base,0,.173,1.421,6.39,.176,1.914,c.stone);
+ box(base,0,.272,1.421,6.345,.035,1.881,c.sand);
+ for(let j=0;j<13;j++){
+  const x=(j-6)*.481;
+  box(base,x,.293,1.413,.015,.011,1.839,0xa69688);
+  box(base,x,.292,1.497,.458,.011,.013,0xb29f90);
+ }
+ for(let j=0;j<4;j++){
+  const y=.221-j*.072,z=2.390+j*.147;
+  inkBox(base,1.278,y-.054,z,2.067,.111,.207,j%2?c.sand:c.stone);
+  box(base,1.278,y+.007,z+.052,2.027,.017,.095,c.cream);
+ }
+ // Short stone screen wall with a clean, upright mount for the actual institute artwork.
+ const sign=group(base,2.052,.731,2.180);
+ sign.name="bitepay-mit-logo-sign";sign.userData.batchBoundary=true;
+ sign.userData.logoSurface={width:.76,height:.52,z:.056};
+ inkBox(sign,0,-.023,-.020,.869,.654,.123,c.stone);
+ box(sign,0,0,.021,.812,.572,.055,c.cream);
+ box(sign,0,-.314,.005,.925,.072,.142,0x918782);
+ for(const x of [-.306,.306])inkBox(sign,x,-.410,-.023,.126,.159,.128,c.stone);
+ for(const [x,z,w] of [[-2.48,2.107,1.10],[-.972,2.10,1.016],[2.774,1.585,.595]]){
+  const bed=group(base,x,.290,z);
+  inkBox(bed,0,.071,0,w,.146,.414,c.stone);
+  box(bed,0,.158,0,w-.062,.030,.352,0x90725c);
+  const n=Math.max(3,Math.round(w*6));
+  for(let j=0;j<n;j++){
+   const u=(j/(n-1)-.5)*(w-.093),r=.139+.026*Math.sin(j*1.9+x),y=.151+r*.35;
+   const shrub=sphere(bed,u,y,(-1)**j*.064,r,j%2?0x7d8d60:0x566b53);
+   shrub.scale.set(.85,.82,.74);
+   if(j%2===1)sphere(bed,u-.03,y+r*.75,.088,.038,j%3?0xc58982:0xe2bf8c);
+  }
+ }
+ for(let j=0;j<7;j++){
+  const x=-2.76+j*.295;
+  box(base,x,.412,2.239,.033,.245,.033,c.rail);
+ }
+ box(base,-1.875,.541,2.24,1.82,.030,.035,c.rail);
+ // Simple curtain walls, never a Japanese roof. Two sets of blue reflection
+ // panels vary by course, like broad flat washes in the rest of the island.
+ inkBox(g,0,1.361,-.012,5.835,2.16,2.302,c.glassDark);
+ inkBox(g,0,2.477,-.024,6.069,.179,2.722,c.shadow);
+ inkBox(g,0,2.576,-.049,6.138,.140,2.806,c.cream);
+ const glassTones=[c.glass,0x41596d,0x3a5267,0x4d6579,c.glassLight,0x455d72];
+ for(let j=0;j<12;j++){
+  const x=(j-5.5)*.474;
+  for(let k=0;k<5;k++){
+   const y=.50+k*.381;
+   box(g,x,y,1.158,.447,.360,.035,glassTones[(j*5+k)%glassTones.length]);
+  }
+ }
+ for(let j=0;j<13;j++)box(g,(j-6)*.474,1.346,1.185,.021,2.094,.027,c.glassDark);
+ for(let j=0;j<6;j++)box(g,0,.296+j*.383,1.188,5.755,.023,.035,c.glassDark);
+ for(const dir of [-1,1]){
+  for(let j=0;j<6;j++){
+   const z=(j-2.5)*.379;
+   for(let k=0;k<5;k++){
+    const y=.493+k*.387;
+    box(g,dir*2.933,y,z,.044,.362,.350,glassTones[(j+k*2+Number(dir<0))%glassTones.length]);
+   }
+  }
+  for(let j=0;j<7;j++)box(g,dir*2.963,1.335,(j-3)*.379,.039,2.088,.018,c.glassDark);
+  for(let j=0;j<6;j++)box(g,dir*2.961,.299+j*.382,0,.041,.022,2.303,c.glassDark);
+  box(g,dir*2.969,.318,-.017,.061,.100,2.336,c.stone);
+ }
+ for(const x of [-2.78,2.78])inkBox(g,x,.239,.979,.280,.199,.771,c.stone);
+ for(let j=0;j<9;j++){
+  const x=(j-4)*.670;
+  const rib=mesh(g,foodCourtRib(j===8?.370:.304),[0xe4c9a5,c.cream,0xe8cfab][j%3],x,0,0);
+  rib.name="food-court-concrete-rib";rib.userData.draftedEdge=true;
+  inkBox(g,x,.228,1.181,j===8?.399:.338,.153,.408,c.stone);
+ }
+ // Two modest leaf doors and illuminated lintel, nestled behind the ribs.
+ for(const x of [-.341,.341]){
+  box(g,x,.720,1.213,.514,.845,.052,c.glassDark);
+  box(g,x,.743,1.247,.443,.739,.021,0x506777);
+  box(g,x-Math.sign(x)*.134,.700,1.276,.036,.187,.027,c.rail);
+  luminous(box(g,x,1.209,1.274,.349,.040,.059,c.cream),0xe9c89c);
+ }
+ return g;
+}
+
 function landmark(p,i){
  if(i===0)return casinoHall(p);
  if(i===3)return designHouse(p);
@@ -1497,9 +1601,7 @@ function landmark(p,i){
   const crest=group(g,0,2.05,1.424);waveEmblem(crest,0,0,0,.36,0x9f5547);
   pagoda(p,2.49,.04,-1.10,1.19,2.72,0x684f62,2);return g;
  }else if(i===2){
-  const workshop=machiya(p,-1.35,-.48,3.38,2.55,2.0,0xd2bea0,0);
-  const g=machiya(p,1.8,.26,1.69,1.75,1.39,0x93a795,2);
-  noren(g,0,1.20,1.53,1.22,.53,0x627a6c);return workshop;
+  return mitFoodCourt(p);
  }else if(i===3){
   const g=machiya(p,-.31,-.40,4.47,2.62,2.35,0xe2c7a1,2);
   noren(g,0,1.69,2.22,3.04,.49,0x9f514c);
@@ -1577,6 +1679,7 @@ export function island(scene,i,preset){
   if(z>2.8&&Math.abs(x)<3.83)continue;
   if(i===4&&Math.abs(Math.abs(x)-3.95)<1.44&&Math.abs(z-.82)<1.95)continue;
   if(i===0&&Math.abs(Math.abs(x)-4.25)<.77&&Math.abs(z)<1.83)continue;
+  if(i===2&&Math.abs(x)<3.63&&z>-2.74&&z<2.97)continue;
   if(i===5&&((x>-.18&&x<4.32&&Math.abs(z)<4.2)||(x>-4.46&&x<.20&&z> -3.80&&z<1.84)))continue;
   if(i===6){
    const dxBoat=x-keeperBoatSite.x,dzBoat=z-keeperBoatSite.z;
@@ -1606,7 +1709,7 @@ export function island(scene,i,preset){
  if(i===0)playroomIslandDecor(p,hall);
  if(i===4)caseLabEquipment(p);
  if(i===6)keeperParkedMotorboat(p);
- if(i===2||i===3)torii(p,i===3?1.85:-2.7,.73,2.22,.73);
+ if(i===3)torii(p,1.85,.73,2.22,.73);
  timberLanding(p,i);
  if(i!==0&&i!==5)for(let n=0;n<5;n++){
   const z=1.69+n*.241,x=.096*Math.sin(n*.8);
@@ -2897,7 +3000,8 @@ function openingBuilding(town,shell,i){
  if(i===4)return caseLabFoldout(shell);
  if(i===0)return casinoFoldout(town,shell);
  if(i===3)return studioFoldout(town,shell);
- const [w,d]=[[5.95,3.38],[4.23,2.67],[3.43,2.54],[4.43,2.59],[3.15,2.54],[3.74,2.09],[2.17,1.98]][i];
+ if(i===2)town=shell.parent; // The original cabinet opens around the rotated Food Court site.
+ const [w,d]=[[5.95,3.38],[4.23,2.67],[5.82,2.52],[4.43,2.59],[3.15,2.54],[3.74,2.09],[2.17,1.98]][i];
  const x=shell.position.x,z=shell.position.z;
  const focus=group(town,x,.72,z);
  const hinge=group(town,x,.10,z-d*.52);hinge.userData.batchBoundary=true;

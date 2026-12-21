@@ -157,6 +157,15 @@ function init(){
   return {center,roof};
  });
  land.forEach(a=>a.cabinet.prepare());const shores=land.map((_,i)=>islandCollision(i));distantShore(islands);batchStatic(islands);const lanternHalos=[],lamps=[],shorelines=[];islands.traverse(o=>{if(o.userData.billboard)lanternHalos.push(o);if(o.userData.duskOpacity!==undefined)lamps.push(o);if(o.userData.shorelineOpacity!==undefined)shorelines.push(o)});
+ const foodCourtSign=land[2].object.getObjectByName("bitepay-mit-logo-sign");
+ if(foodCourtSign){
+  new T.TextureLoader().load(new URL("./assets/mit-food-court-sign.webp",import.meta.url),texture=>{
+   texture.colorSpace=T.SRGBColorSpace;
+   texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+   const sign=new T.Mesh(new T.PlaneGeometry(.735,.49),new T.MeshBasicMaterial({map:texture,toneMapped:false}));
+   sign.name="bitepay-mit-emblem-plate";sign.position.z=.056;foodCourtSign.add(sign);
+  });
+ }
  const petals=reduced?null:cherryFall(scene,islands,{compact:portrait()});
  const wildlife=harborWildlife(scene,waterHeight);
  const beacon=lighthouseLamp(land[6]);
