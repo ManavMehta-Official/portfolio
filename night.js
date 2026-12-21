@@ -194,8 +194,8 @@ export const waterShader=`
   float seaDepth=clamp(.48+.31*broad+.17*crease+.06*current.y,0.,1.);
   vec3 night=mix(vec3(.080,.107,.189),vec3(.193,.253,.353),seaDepth);
   night=mix(night,vec3(.256,.316,.418),fresnel*.39);
-  vec3 day=mix(vec3(.118,.278,.402),vec3(.317,.527,.552),tone);
-  day=mix(day,vec3(.721,.748,.660),fresnel*.49);
+  vec3 day=mix(vec3(.090,.225,.338),vec3(.244,.453,.499),tone);
+  day=mix(day,vec3(.621,.697,.655),fresnel*.42);
   vec3 ocean=mix(night,day,daylight);
   float paint=smoothstep(.22,.36,broad)+.54*smoothstep(.58,.67,broad);
   ocean+=mix(vec3(.013,.009,.020),vec3(.031,.014,.016),daylight)*(paint-.64);
@@ -205,8 +205,8 @@ export const waterShader=`
   vec2 horizon=normalize(sunAngle.xz),rayXZ=normalize(q-cameraPosition.xz+vec2(.0007));
   float towardSun=max(0.,dot(horizon,rayXZ));
   float path=pow(towardSun,12.)*smoothstep(2.,22.,dist);
-  ocean+=vec3(.36,.203,.083)*path*fresnel*daylight;
-  ocean+=mix(vec3(.82,.83,.65)*moonshine*.73,vec3(1.,.79,.484)*sunshine*1.23,daylight);
+  ocean+=vec3(.43,.262,.115)*path*fresnel*daylight;
+  ocean+=mix(vec3(.82,.83,.65)*moonshine*.73,vec3(1.,.82,.53)*sunshine*1.42,daylight);
 
 
   float shore=pow(abs(q.x)/56.3,4.)+pow(abs(q.y-4.)/61.7,4.);
