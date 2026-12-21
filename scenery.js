@@ -1325,53 +1325,120 @@ function mountSternHardware(b){
  for(const part of [rails,drive])batchStatic(part);
  return stern;
 }
+function sculptedDriverShape(p,profile,col,x,y,z,sides=20){
+ const g=new T.LatheGeometry(profile.map(([r,h])=>new T.Vector2(r,h)),sides);
+ return useSoft(mesh(p,g,col,x,y,z),col);
+}
+function driverOval(p,x,y,z,xr,yr,zr,col){
+ const o=useSoft(mesh(p,new T.SphereGeometry(1,16,10),col,x,y,z),col);
+ o.scale.set(xr,yr,zr);return o;
+}
+function driverSleeve(parent,side,color){
+ const rings=12,sides=12,indices=[];
+ const geometry=new T.BufferGeometry();
+ const position=new T.BufferAttribute(new Float32Array((rings+1)*sides*3),3).setUsage(T.DynamicDrawUsage);
+ const normal=new T.BufferAttribute(new Float32Array(position.count*3),3).setUsage(T.DynamicDrawUsage);
+ for(let j=0;j<rings;j++)for(let i=0;i<sides;i++){
+  const a=j*sides+i,n=j*sides+(i+1)%sides,b=a+sides;
+  indices.push(a,n,b,n,n+sides,b);
+ }
+ geometry.setIndex(indices);geometry.setAttribute("position",position);geometry.setAttribute("normal",normal);
+ geometry.boundingSphere=new T.Sphere(new T.Vector3(0,.38,.16),.63);
+ const sleeve=useSoft(mesh(parent,geometry,color,0,0,0),color);
+ sleeve.name=side<0?"driver-port-sleeve":"driver-starboard-sleeve";
+ sleeve.userData.ringSize=sides;
+ const shoulder=new T.Vector3(side*.174,.145,.053),wrist=new T.Vector3(side*.108,.31,.385);
+ const from=new T.Vector3(),elbow=new T.Vector3(),p=new T.Vector3(),tangent=new T.Vector3();
+ const across=new T.Vector3(),around=new T.Vector3(),rawNormal=new T.Vector3();
+ const cos=Array.from({length:sides},(_,i)=>Math.cos(i/sides*Math.PI*2));
+ const sin=Array.from({length:sides},(_,i)=>Math.sin(i/sides*Math.PI*2));
+ function pose(body,steer,breath){
+  from.copy(shoulder).applyQuaternion(body.quaternion).add(body.position);
+  elbow.lerpVectors(from,wrist,.53);
+  elbow.x+=side*(.083+.016*side*steer);
+  elbow.y-=.076+.006*breath;
+  elbow.z+=.018;
+  for(let j=0;j<=rings;j++){
+   const t=j/rings,u=1-t;
+   p.copy(from).multiplyScalar(u*u).addScaledVector(elbow,2*u*t).addScaledVector(wrist,t*t);
+   tangent.copy(elbow).sub(from).multiplyScalar(u).addScaledVector(wrist,t).addScaledVector(elbow,-t).normalize();
+   across.set(1,0,0).addScaledVector(tangent,-tangent.x).normalize();
+   around.crossVectors(tangent,across).normalize();
+   const r=T.MathUtils.lerp(.074,.041,t)+Math.sin(t*Math.PI)*.003;
+   for(let i=0;i<sides;i++){
+    const k=j*sides+i,c=cos[i],s=sin[i];
+    position.setXYZ(k,p.x+r*(c*across.x+.84*s*around.x),p.y+r*(c*across.y+.84*s*around.y),p.z+r*(c*across.z+.84*s*around.z));
+    rawNormal.copy(across).multiplyScalar(c).addScaledVector(around,s/.84).normalize();
+    normal.setXYZ(k,rawNormal.x,rawNormal.y,rawNormal.z);
+   }
+  }
+  position.needsUpdate=true;normal.needsUpdate=true;
+ }
+ return {pose};
+}
 export function boat(scene){
  const b=group(scene);b.userData.facet="burgundy-inboard-runabout";
  retroRunabout(b);
- // Keep the original sailor, with a seated hip pivot, an independent look,
- // and anchored hands so steering never makes the character float or slide.
+ const coat=0xa85c43,collar=0xc58d5d,skin=0xc89976;
+ // Rounded tailoring, articulated fabric and the same saffron outfit/hat.
  const driver=group(b,0,.52,-.26);driver.userData.facet="original-saffron-driver";driver.userData.batchBoundary=true;
- box(driver,0,.035,-.03,.47,.10,.46,0x463f52);box(driver,0,.171,-.24,.49,.33,.075,0x4e495b);
+ rounded(driver,0,.035,-.03,.47,.10,.46,0x463f52,.035);
+ rounded(driver,0,.171,-.24,.49,.33,.075,0x4e495b,.034);
  for(const k of [-1,1]){
-  box(driver,k*.121,.18,.16,.17,.158,.35,0x30425b);
-  box(driver,k*.12,.113,.29,.15,.11,.25,0x25384f);
+  const thigh=driverOval(driver,k*.121,.177,.135,.103,.097,.210,0x30425b);thigh.rotation.x=.105;
+  driverOval(driver,k*.12,.136,.266,.085,.089,.134,0x30425b);
+  driverOval(driver,k*.12,.099,.326,.078,.058,.139,0x25384f);
  }
  const body=group(driver,0,.24,-.11);body.name="driver-torso-pivot";body.userData.batchBoundary=true;
- const torso=box(body,0,.113,.075,.384,.44,.23,0xa85c43);torso.rotation.x=.10;
- box(body,0,.168,-.05,.372,.075,.024,0xc58d5d);
- box(body,0,.277,.07,.24,.078,.23,0xc49469);
- cyl(body,0,.344,.085,.078,.088,.12,0xc89976,7);
+ const torso=sculptedDriverShape(body,[
+  [0,-.125],[.102,-.125],[.142,-.107],[.156,-.073],[.163,-.01],
+  [.178,.061],[.188,.122],[.186,.171],[.166,.203],[.129,.226],[.08,.238],[0,.238],
+ ],coat,0,.065,.079);
+ torso.scale.z=.67;torso.rotation.x=.09;
+ const lapel=useSoft(mesh(body,new T.TorusGeometry(.085,.020,8,24),collar,0,.298,.067),collar);
+ lapel.rotation.x=Math.PI*.5-.1;lapel.scale.set(1.19,1.03,1);
+ driverOval(body,0,.344,.085,.071,.060,.069,skin);
  const look=group(body,0,.383,.085);look.name="driver-head-pivot";look.userData.batchBoundary=true;
- const head=mesh(look,new T.SphereGeometry(.153,8,6),0xc89674,0,.089,.017);head.scale.z=.89;
- const hair=mesh(look,new T.SphereGeometry(.159,8,5),0x3b3541,0,.115,-.015);hair.scale.set(1,.81,.77);
- const brim=cyl(look,0,.179,-.007,.223,.213,.037,0xcead74,10);brim.scale.z=1.10;
- cyl(look,0,.232,-.003,.126,.159,.10,0xc8a16b,9);
- cyl(look,0,.204,-.003,.16,.168,.034,0x72544c,9);
+ driverOval(look,0,.085,.017,.145,.156,.139,0xc89674);
+ driverOval(look,0,.117,-.034,.151,.129,.106,0x3b3541);
+ for(const k of [-1,1]){
+  driverOval(look,k*.138,.069,.018,.025,.038,.025,skin);
+  driverOval(look,k*.043,.087,.151,.008,.011,.004,0x46373a);
+ }
+ driverOval(look,0,.068,.150,.027,.028,.031,skin);
+ const brim=sculptedDriverShape(look,[
+  [0,-.015],[.139,-.017],[.203,-.018],[.221,-.011],[.224,0],
+  [.218,.008],[.193,.013],[.145,.018],[0,.018],
+ ],0xcead74,0,.181,-.032);
+ brim.scale.z=1.11;brim.rotation.z=.04;
+ const crown=sculptedDriverShape(look,[
+  [0,-.040],[.159,-.040],[.160,-.024],[.153,-.007],[.140,.025],
+  [.121,.055],[.093,.067],[0,.067],
+ ],0xc8a16b,0,.229,-.031);
+ crown.scale.z=1.04;crown.rotation.z=.035;
+ const hatBand=sculptedDriverShape(look,[
+  [.157,-.011],[.163,-.008],[.161,.009],[.155,.013],
+ ],0x72544c,0,.199,-.031);
+ hatBand.scale.z=1.04;hatBand.rotation.z=.035;
  const arms=group(driver);arms.name="driver-anchored-sleeves";arms.userData.batchBoundary=true;
  const sleeves=[-1,1].map(k=>{
-  const shoulder=new T.Vector3(k*.17,.145,.052),wrist=new T.Vector3(k*.108,.31,.385);
-  const sleeve=box(arms,0,0,0,.117,.115,1,0xa85c43);
-  box(driver,k*.108,.31,.409,.102,.091,.114,0xc89976);
-  return {shoulder,wrist,sleeve};
+  const hand=driverOval(driver,k*.108,.31,.406,.052,.043,.066,skin);
+  hand.rotation.y=-k*.29;hand.rotation.z=k*.14;
+  driverOval(driver,k*.078,.329,.420,.024,.023,.034,skin);
+  return driverSleeve(arms,k,coat);
  });
- const origin=new T.Vector3(),direction=new T.Vector3(),zAxis=new T.Vector3(0,0,1);
  const restY=body.position.y;
  b.userData.updateDriver=(time,{reduced=false,speed=0,turnRate=0}={})=>{
   const t=Number.isFinite(time)?time:0;
   const steering=reduced?0:T.MathUtils.clamp(turnRate/2.23,-1,1);
   const pace=reduced?0:Math.min(1,Math.abs(speed)/16);
-  const idle=reduced?0:Math.sin(t*1.6);
-  const sway=reduced?0:Math.sin(t*.96+.43);
-  body.position.y=restY+idle*.009;
-  body.rotation.set(idle*.021+pace*.013,sway*.013+steering*.028,sway*.015-steering*.065);
-  look.rotation.set(-idle*.019,steering*.12+sway*.034,steering*.020-sway*.011);
-  for(const {shoulder,wrist,sleeve} of sleeves){
-   origin.copy(shoulder).applyQuaternion(body.quaternion).add(body.position);
-   direction.subVectors(wrist,origin);
-   sleeve.position.copy(origin).addScaledVector(direction,.5);
-   sleeve.scale.z=direction.length()+.066;
-   sleeve.quaternion.setFromUnitVectors(zAxis,direction.normalize());
-  }
+  const idle=reduced?0:Math.sin(t*1.62)*.84+Math.sin(t*2.4+.43)*.16;
+  const sway=reduced?0:Math.sin(t*.93+.43);
+  const lookAhead=reduced?0:Math.sin(t*.37+.75);
+  body.position.y=restY+idle*.012;
+  body.rotation.set(idle*.027+pace*.014,sway*.017+steering*.039,sway*.021-steering*.080);
+  look.rotation.set(-idle*.028+lookAhead*.015,steering*.135+lookAhead*.058+sway*.021,steering*.022-sway*.019);
+  for(const sleeve of sleeves)sleeve.pose(body,steering,idle);
  };
  b.userData.updateDriver(0,{reduced:true});
  batchStatic(look);batchStatic(body);batchStatic(driver);

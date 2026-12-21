@@ -8,12 +8,12 @@ export function waterLeg(a,b,centers){
  });
 }
 // Visibility graph: each island gets an outer ring of safe waypoints.
-export function routeAround(start,end,centers){
+export function routeAround(start,end,centers,ringRadius=9.75){
  if(waterLeg(start,end,centers))return [end.clone()];
  const nodes=[start.clone(),end.clone()];
  for(const c of centers)for(let j=0;j<14;j++){
   const a=2*Math.PI*j/14;
-  const n=new Vector3(c.x+Math.cos(a)*9.75,0,c.z+Math.sin(a)*9.75);
+  const n=new Vector3(c.x+Math.cos(a)*ringRadius,0,c.z+Math.sin(a)*ringRadius);
   if(waterLeg(n,n,centers))nodes.push(n)
  }
  const dist=nodes.map((_,i)=>i?Infinity:0),parent=nodes.map(()=>-1),seen=new Set();
@@ -51,50 +51,69 @@ export function stepSteering(rate, goal, dt) {
  return {rate:rate+(goal-rate)*settled,delta:goal*dt+(rate-goal)*settled/response};
 }
 
-// Round the visibility graph's corners only where the whole curve stays in water.
-// Distances along the rounded polyline are used for steering, not frame counts.
-export function planTourLeg(start,dock,centers,heading){
- const outward=dock.clone().add(new Vector3(0,0,4.6));
- let end=outward;
- let points=routeAround(start,end,centers);
- if(!points.length||start.distanceTo(dock)<4.8||!waterLeg(outward,dock,centers)){
-  end=dock;points=routeAround(start,dock,centers);
- }
- if(!points.length)return null;
- const lead=start.clone().add(new Vector3(Math.sin(heading)*2.9,0,Math.cos(heading)*2.9));
- // Give the throttle a straight runway where the current heading permits it.
- if(start.distanceTo(end)>9&&lead.distanceTo(end)<start.distanceTo(end)+1.2&&waterLeg(start,lead,centers)){
-  const fromLead=routeAround(lead,end,centers);
-  if(fromLead.length)points=[lead,...fromLead];
- }
- const knots=[start.clone(),...points,...(end===dock?[]:[dock.clone()])].filter((p,i,a)=>!i||p.distanceToSquared(a[i-1])>1e-6);
- if(knots.length<2)return null;
- const samples=[{pos:knots[0],distance:0}];
- const push=(p)=>{
-  const prev=samples.at(-1),d=prev.pos.distanceTo(p);
-  if(d>1e-5)samples.push({pos:p,distance:prev.distance+d});
- };
- for(let i=1;i<knots.length-1;i++){
-  const a=knots[i-1],b=knots[i],c=knots[i+1];
-  const incoming=a.clone().sub(b),outgoing=c.clone().sub(b);
-  let r=Math.min(4.65,incoming.length()*.43,outgoing.length()*.43),rounded=false;
-  incoming.normalize();outgoing.normalize();
-  while(r>.17){
-   const entry=b.clone().addScaledVector(incoming,r),exit=b.clone().addScaledVector(outgoing,r);
-   const arc=[entry];
-   for(let k=1;k<=20;k++){
-    const t=k/20,s=1-t;
-    arc.push(entry.clone().multiplyScalar(s*s).addScaledVector(b,2*s*t).addScaledVector(exit,t*t));
-   }
-   if(arc.every((p,k)=>!k||waterLeg(arc[k-1],p,centers))){
-    arc.forEach(push);rounded=true;break;
-   }
-   r*=.55;
+// Moor across the tip of the jetty: the bow points left or right, not ashore.
+export function sidewaysMooring(dock,side){
+ return {position:dock.clone().add(new Vector3(side*.49,0,.23)),heading:-side*Math.PI/2};
+}
+
+// True circular fillets preserve a tangent through every rounded waypoint.
+function fillet(a,b,c,centers){
+ const u=b.clone().sub(a),v=c.clone().sub(b);
+ let cut=Math.min(8.9,u.length()*.43,v.length()*.43);
+ u.normalize();v.normalize();
+ const cross=u.x*v.z-u.z*v.x,theta=Math.atan2(cross,u.dot(v));
+ if(Math.abs(theta)<.025||Math.abs(theta)>Math.PI-.02)return null;
+ const sign=Math.sign(theta);
+ for(;cut>.16;cut*=.63){
+  const radius=cut/Math.tan(Math.abs(theta)/2);
+  const entry=b.clone().addScaledVector(u,-cut);
+  const center=entry.clone().addScaledVector(new Vector3(-u.z,0,u.x),radius*sign);
+  const delta=entry.clone().sub(center),count=Math.max(12,Math.ceil(radius*Math.abs(theta)/.30));
+  const arc=[entry];
+  for(let j=1;j<=count;j++){
+   const t=theta*j/count;
+   arc.push(new Vector3(center.x+delta.x*Math.cos(t)-delta.z*Math.sin(t),b.y,center.z+delta.x*Math.sin(t)+delta.z*Math.cos(t)));
   }
-  if(!rounded)push(b);
+  if(arc.every((p,j)=>!j||waterLeg(arc[j-1],p,centers)))return {arc,radius};
  }
- push(knots.at(-1));
- return {samples,length:samples.at(-1).distance,distance:0};
+ return null;
+}
+export function planTourLeg(start,dock,centers,heading){
+ const preps=[];
+ for(const side of [-1,1]){
+  const mooring=sidewaysMooring(dock,side);
+  const arrivalLane=mooring.position.clone().add(new Vector3(side*9.4,0,0));
+  if(!waterLeg(arrivalLane,mooring.position,centers))continue;
+  const lead=start.clone().add(new Vector3(Math.sin(heading)*4.1,0,Math.cos(heading)*4.1));
+  const leads=[start];
+  if(start.distanceTo(arrivalLane)>9&&lead.distanceTo(arrivalLane)<start.distanceTo(arrivalLane)+.5&&waterLeg(start,lead,centers))leads.push(lead);
+  for(const from of leads){
+   const points=routeAround(from,arrivalLane,centers,11.8);
+   if(!points.length)continue;
+   const knots=[start.clone(),...(from===start?[]:[from]),...points,mooring.position];
+   const spaced=knots.filter((p,i)=>!i||p.distanceToSquared(knots[i-1])>1e-6);
+   const samples=[{pos:spaced[0],distance:0}];
+   const push=(p)=>{
+    const prev=samples.at(-1),d=prev.pos.distanceTo(p);
+    if(d>1e-5)samples.push({pos:p,distance:prev.distance+d});
+   };
+   let penalty=0;
+   for(let i=1;i<spaced.length-1;i++){
+    const a=spaced[i-1],b=spaced[i],c=spaced[i+1],turn=angularDelta(bearing(a,b),bearing(b,c));
+    const curve=fillet(a,b,c,centers);
+    if(curve){curve.arc.forEach(push);penalty+=Math.abs(turn)*Math.max(0,5-curve.radius)*1.8}
+    else{push(b);penalty+=Math.abs(turn)*6;}
+   }
+   push(mooring.position);
+   const length=samples.at(-1).distance;
+   if(length>0){
+    const launch=Math.abs(angularDelta(heading,bearing(samples[0].pos,samples[1].pos)));
+    preps.push({samples,length,distance:0,mooring,score:length+penalty+launch*4.2});
+   }
+  }
+ }
+ preps.sort((a,b)=>a.score-b.score);
+ return preps[0]??null;
 }
 function alongTour(route,distance,out){
  const a=route.samples,target=Math.max(0,Math.min(route.length,distance));
@@ -113,16 +132,16 @@ export function advanceTourLeg(route,dt,speed,heading,yawRate,out){
  const tangent=bearing(tourBehind,tourFront);
  const next=left>.89?bearing(tourFront,tourNext):tangent;
  const turn=angularDelta(heading,tangent),bend=Math.abs(angularDelta(tangent,next));
- const dockLimit=Math.sqrt(Math.max(0,left)*6.3);
- const curveLimit=14.4/(1+bend*2.6);
+ const dockLimit=Math.min(Math.sqrt(Math.max(0,left-speed*dt*.42)*16.8),.58+2.8*left);
+ const curveLimit=18.1-Math.min(4.1,bend*4.8);
  const alignment=1-smooth(.30,1.14,Math.abs(turn));
- const targetSpeed=Math.min(14.4,curveLimit,dockLimit)*alignment;
- speed=Math.max(0,speed+Math.max(-8.1*dt,Math.min(3.85*dt,targetSpeed-speed)));
- const steer=stepSteering(yawRate,Math.max(-1.95,Math.min(1.95,turn*5.0)),dt);
+ const targetSpeed=Math.min(18.1,curveLimit,dockLimit)*alignment;
+ speed=Math.max(0,speed+Math.max(-10.4*dt,Math.min(5.3*dt,targetSpeed-speed)));
+ const steer=stepSteering(yawRate,Math.max(-2.16,Math.min(2.16,turn*5.6)),dt);
  heading+=steer.delta;
  route.distance=Math.min(route.length,at+speed*dt);
  const done=route.length-route.distance<.048;
- if(done){route.distance=route.length;speed=0}
+ if(done){route.distance=route.length;speed=0;heading+=angularDelta(heading,route.mooring.heading)}
  alongTour(route,route.distance,out);
  return {speed,heading,yawRate:steer.rate,done};
 }

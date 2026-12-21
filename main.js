@@ -1,6 +1,6 @@
 import * as T from "three";
 import {nightSky,waterShader,seaVertexShader,waveGLSL,waterHeight} from "./night.js";
-import {planTourLeg,advanceTourLeg,newCameraRig,updateCameraRig,arrivalPose,stepSteering,startDeparture,departureFrame,closestCameraShore,nearbyIslandIndex,exhibitPose} from "./navigation.js";
+import {planTourLeg,advanceTourLeg,sidewaysMooring,newCameraRig,updateCameraRig,arrivalPose,stepSteering,startDeparture,departureFrame,closestCameraShore,nearbyIslandIndex,exhibitPose} from "./navigation.js";
 import {projects} from "./projects.js";
 import {island,illum,boat,batchStatic,distantShore,lighthouseLamp,lighthouseAngle,bankAngle,waterWake,cherryFall,harborWildlife,constrainToLagoon,setIslandDaylight,playroomLogo} from "./scenery.js";
 const el=id=>document.getElementById(id);
@@ -188,19 +188,24 @@ function init(){
  }
  function sail(keepBuilding=false){if(!keepBuilding)clearBuilding();touring=false;if(mode==="intro"){pos.copy(spawn);heading=-2.73}mode="sail";target=null;speed=0;drag=null;ui()}
  function route(i){
-  if(!land[i])return;clearBuilding();if(reduced){arrive(i);return}
-  if(mode==="land"||mode==="room")pos.copy(land[docked].dock);
+  if(!land[i])return;
+  if(mode==="land"&&docked===i)return;
+  clearBuilding();
+  const dock=land[i].dock;
+  if(reduced){arrive(i,true,sidewaysMooring(dock,Math.sign(pos.x-dock.x)||1));return}
   if(mode==="intro")pos.copy(spawn);
   const centers=land.map(x=>x.center);
   for(const center of centers)if(pos.distanceTo(center)<8.0)pos.sub(center).setLength(8.05).add(center);
-  if(pos.distanceToSquared(land[i].dock)<.14**2){arrive(i);return;}
-  tourLeg=planTourLeg(pos,land[i].dock,centers,heading);
+  if(pos.distanceToSquared(dock)<1.05**2){arrive(i,true,sidewaysMooring(dock,Math.sign(pos.x-dock.x)||1));return}
+  tourLeg=planTourLeg(pos,dock,centers,heading);
   mode="sail";target=tourLeg?i:null;ui();
   el("tips").textContent=tourLeg?"Sailing to "+projects[i][1]+" · steer to take over":"WASD or arrows · Space to boost";
  }
- function arrive(i,focusTitle=true){
+ function arrive(i,focusTitle=true,mooring=null){
   tourScrollAt=performance.now()+600;docked=i;seen.add(i);nearby=-1;departed=-1;
-  target=null;speed=0;drag=null;keys.clear();pos.copy(land[i].dock);mode="land";ui();
+  target=null;speed=0;drag=null;keys.clear();pos.copy(mooring?.position??land[i].dock);
+  if(mooring){heading=mooring.heading;yawRate=0}
+  mode="land";ui();
   if(focusTitle)el("arr-title").focus({preventScroll:true});
  }
  function clearBuilding(){
@@ -380,7 +385,7 @@ function init(){
    if(target!==null&&tourLeg){
     const glide=advanceTourLeg(tourLeg,dt,speed,heading,yawRate,pos);
     ({speed,heading,yawRate}=glide);
-    if(glide.done)arrive(target);
+    if(glide.done)arrive(target,true,tourLeg.mooring);
    }else{
     const turn=(Number(down("ArrowLeft","KeyA"))-Number(down("ArrowRight","KeyD")))-(drag?.steer??0);
     const throttle=Number(down("ArrowUp","KeyW"))-Number(down("ArrowDown","KeyS"))+(drag?.drive??0);

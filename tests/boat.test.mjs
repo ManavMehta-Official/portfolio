@@ -38,25 +38,36 @@ test('cockpit sole is continuous, solid, and above the water in sampled steering
  assert.ok(clearance>.12,`Cockpit water clearance was ${clearance}`);
 });
 
-test('driver movement stays grounded, retains wheel grips, and fully honors reduced motion',()=>{
+test('rounded driver bends at the elbow, retains wheel grips, and honors reduced motion',()=>{
  const model=boat(new T.Scene()),update=model.userData.updateDriver;
  const body=model.getObjectByName('driver-torso-pivot'),head=model.getObjectByName('driver-head-pivot');
  const sleeves=model.getObjectByName('driver-anchored-sleeves').children;
  const base=body.position.y;
+ const center=(sleeve,ring)=>{
+  const p=sleeve.geometry.getAttribute('position'),n=sleeve.userData.ringSize;
+  let v=new T.Vector3(),q=new T.Vector3();
+  for(let i=0;i<n;i++)v.add(q.fromBufferAttribute(p,ring*n+i));
+  return v.multiplyScalar(1/n);
+ };
+ const rest=sleeves.map(sleeve=>center(sleeve,6));
  update(1.03,{speed:15,turnRate:2.23});
  const positive=head.rotation.y;
- assert.ok(positive>.075&&positive<.18);
- assert.ok(Math.abs(body.position.y-base)<.011);
- assert.ok(Math.abs(body.rotation.z)>.025&&Math.abs(body.rotation.z)<.1);
+ assert.ok(positive>.10&&positive<.22);
+ assert.ok(Math.abs(body.position.y-base)<.013);
+ assert.ok(Math.abs(body.rotation.z)>.025&&Math.abs(body.rotation.z)<.11);
  update(2.2,{speed:12,turnRate:-2.23});
- assert.ok(head.rotation.y<-.07);
+ assert.ok(head.rotation.y<-.045);
  sleeves.forEach((sleeve,i)=>{
-  const direction=new T.Vector3(0,0,1).applyQuaternion(sleeve.quaternion);
-  const center=sleeve.position.clone().addScaledVector(direction,(sleeve.scale.z-.066)/2);
-  assert.ok(center.distanceTo(new T.Vector3(i===0?-.108:.108,.31,.385))<1e-7);
+  const p=sleeve.geometry.getAttribute('position'),n=sleeve.userData.ringSize;
+  const start=center(sleeve,0),end=center(sleeve,p.count/n-1),mid=center(sleeve,6);
+  const chord=start.clone().lerp(end,.5);
+  assert.ok(mid.distanceTo(chord)>.025,'Expected a curved elbow, not a straight limb');
+  assert.ok(mid.distanceTo(rest[i])>.004,'Expected cloth to follow body movement');
+  assert.ok(end.distanceTo(new T.Vector3(i===0?-.108:.108,.31,.385))<1e-7);
  });
  update(53,{reduced:true,speed:16,turnRate:2.23});
  assert.deepEqual(body.rotation.toArray().slice(0,3).map(x=>Math.abs(x)),[0,0,0]);
  assert.deepEqual(head.rotation.toArray().slice(0,3).map(x=>Math.abs(x)),[0,0,0]);
  assert.equal(body.position.y,base);
+ sleeves.forEach((sleeve,i)=>assert.ok(center(sleeve,6).distanceTo(rest[i])<1e-8));
 });
