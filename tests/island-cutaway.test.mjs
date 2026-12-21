@@ -12,11 +12,11 @@ test("island cutaways hinge in world space, keep the same frame, and expose clic
  batchStatic(scene);
  let directlyVisible=0;
  for(const [i,a] of all.entries()){
-  assert.ok(a.cabinet.hinge.children.some(c=>c.isMesh),"animated shell kept its own meshes");
+  if(i!==0)assert.ok(a.cabinet.hinge.children.some(c=>c.isMesh),"animated shell kept its own meshes");
   const count=i===0?3:projects[i][6].length,exhibits=a.cabinet.furnish(count);
   assert.equal(exhibits.length,count);
   a.cabinet.setOpen(0);assert.equal(exhibits[0].object.parent.visible,false);
-  a.cabinet.setOpen(.5);assert.ok(a.cabinet.hinge.rotation.x<-.4&&a.cabinet.hinge.rotation.x>-1.4);
+  a.cabinet.setOpen(.5);if(i!==0)assert.ok(a.cabinet.hinge.rotation.x<-.4&&a.cabinet.hinge.rotation.x>-1.4);
   a.cabinet.setOpen(1);assert.equal(exhibits[0].object.parent.visible,true);
   scene.updateMatrixWorld(true);
   const cam=new PerspectiveCamera(55,390/844,.2,340),look=new Vector3();
@@ -32,7 +32,7 @@ test("island cutaways hinge in world space, keep the same frame, and expose clic
    const hit=ray.intersectObject(a.object,true)[0];
    for(let o=hit?.object;o;o=o.parent)if(o===object){directlyVisible++;break;}
   });
-  a.cabinet.setOpen(0);assert.ok(a.cabinet.hinge.rotation.x===0);
+  a.cabinet.setOpen(0);if(i!==0)assert.ok(a.cabinet.hinge.rotation.x===0);
   assert.equal(exhibits[0].object.parent.visible,false);
  }
  assert.ok(directlyVisible>=7,"at least one exposed prop per stop on average");
@@ -55,5 +55,31 @@ test("the in-world dolly brings all three Playroom objects closer without rotati
    return u.x;
   });
   assert.ok(x.every((v,i)=>!i||(v-x[i-1])*w/2>39));
+ }
+});
+
+test("all four Playroom walls open outward, become level floors, and close again",()=>{
+ const scene=new Scene(),{cabinet}=island(scene,0);
+ cabinet.prepare();batchStatic(scene);
+ assert.equal(cabinet.walls.length,4);assert.ok(cabinet.roof.children.some(c=>c.isMesh));
+ const exhibits=cabinet.furnish(3);
+ for(const [u,showRoof] of [[0,true],[.2,true],[.6,false],[1,false],[.6,false],[0,true]]){
+  cabinet.setOpen(u);scene.updateMatrixWorld(true);
+  assert.equal(cabinet.roof.visible,showRoof);
+  for(const wall of cabinet.walls){
+   const {axis,dir,start}=wall.userData.fold;
+   assert.ok(wall.children.some(c=>c.isMesh),"animated wall kept its own geometry");
+   const angle=wall.rotation[axis]*dir;
+   if(u<=start)assert.equal(Math.abs(angle),0);
+   else if(u===1)assert.ok(Math.abs(angle-Math.PI/2)<1e-9);
+   else assert.ok(angle>0&&angle<Math.PI/2);
+   if(u===1){
+    const pivot=wall.getWorldPosition(new Vector3());
+    const tip=wall.localToWorld(new Vector3(0,1,0));
+    assert.ok(Math.abs(tip.y-pivot.y)<1e-9);
+    assert.ok((tip.x-pivot.x)*Math.sign(wall.position.x)+(tip.z-pivot.z)*Math.sign(wall.position.z)>.99);
+   }
+  }
+  if(u===1)for(const {object} of exhibits)assert.ok(object.visible);
  }
 });

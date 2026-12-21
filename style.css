@@ -287,6 +287,10 @@
 #exhibit-controls #exhibits{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 #exhibit-controls p{font-size:12px}
 
-#world#world #exhibit-pins button.game-exhibit-hit{background:transparent;border-color:transparent;width:44px;height:44px;box-shadow:none}
-#world#world #exhibit-pins button.game-exhibit-hit:hover,#world#world #exhibit-pins button.game-exhibit-hit:focus-visible{background:transparent;border-color:#ffe3a4;outline:2px solid #28213980;box-shadow:0 0 14px #ffe3a470}
+#exhibit-title:focus:not(:focus-visible){outline:none}
+#world#world #exhibit-pins button.game-exhibit-hit{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:52px;width:max-content;height:26px;min-height:26px;padding:0 8px;border:1px solid #e6b774;border-radius:99px;background:#2b2237f2;color:#ffebc2;box-shadow:0 2px 8px #261b2d80;cursor:pointer;font:650 11px/1 system-ui,sans-serif;transition:background-color .18s,color .18s,box-shadow .18s}
+#world#world #exhibit-pins button.game-exhibit-hit[hidden]{display:none}
+#world#world #exhibit-pins button.game-exhibit-hit span{color:#f4bd71;font-size:11px}
+#world#world #exhibit-pins button.game-exhibit-hit:hover,#world#world #exhibit-pins button.game-exhibit-hit:focus-visible{background:#ffdc9d;color:#372238;border-color:#fff3c7;box-shadow:0 0 16px #ffe3a490}
+#world#world #exhibit-pins button.game-exhibit-hit:hover span,#world#world #exhibit-pins button.game-exhibit-hit:focus-visible span{color:inherit}
 .playroom-game-card figure{margin:16px 0}#dcontent .playroom-game-card img{display:block;width:100%;height:auto;max-height:none;margin:0;border-radius:12px}.playroom-game-card figcaption{font-size:12px;margin-top:6px;opacity:.78}

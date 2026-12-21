@@ -24,9 +24,9 @@ const playroomGames=[
  {name:"Chess",path:"chess",image:new URL("./assets/playroom-chess.webp",import.meta.url),alt:"A Playroom chess match underway with pieces developed from both sides",copy:"Play a friend online or take turns on one device. Select a piece to see its legal moves, then choose a highlighted square."},
  {name:"Ludo",path:"ludo",image:new URL("./assets/playroom-ludo.webp",import.meta.url),alt:"The Playroom Ludo board mid-match with pegs on the track and the die showing a roll",copy:"Start a room for two to four players. Roll the die, choose a peg, and race to bring all four home."}
 ];
-function showPlayroomGame(i){
+function showPlayroomGame(i,trigger=document.activeElement){
  const game=playroomGames[i];if(!game)return;
- focusBack=document.activeElement;
+ focusBack=trigger;
  const a=document.createElement("article");a.className="entry playroom-game-card";
  const label=document.createElement("p");label.className="eyebrow";label.textContent="Playroom · Browser games";
  const title=document.createElement("h3");title.id="dtitle";title.textContent=game.name+" on Playroom";
@@ -165,20 +165,24 @@ function init(){
   const p=projects[docked],cabinet=land[docked].cabinet,isPlayroom=docked===0;
   const names=isPlayroom?playroomGames.map(game=>game.name):p[6].map(([label])=>label);
   const props=cabinet.furnish(names.length);
-  const open={cabinet,props,isPlayroom,progress:reduced?1:0,closing:false,buttons:[],pickables:props.map(a=>a.object)};
+  const open={cabinet,props,isPlayroom,progress:reduced?1:0,closing:false,buttons:[],controls:[],pickables:props.map(a=>a.object)};
   openBuilding=open;mode="room";ui();exhibitPins.replaceChildren();el("exhibits").replaceChildren();
   el("exhibit-title").textContent=docked===6?"Inside the keeper’s cottage":"Inside "+p[1];
   names.forEach((label,i)=>{
-   const pick=()=>{if(openBuilding===open&&!open.closing){if(open.isPlayroom)showPlayroomGame(i);else showCard(docked,i)}};
    const control=document.createElement("button");
-   control.type="button";control.textContent=label+" ↗";control.onclick=pick;el("exhibits").append(control);
+   const pick=()=>{if(openBuilding===open&&!open.closing){if(open.isPlayroom)showPlayroomGame(i,control);else showCard(docked,i)}};
+   control.type="button";control.textContent=label+" ↗";control.onclick=pick;el("exhibits").append(control);open.controls.push(control);
    const pin=document.createElement("button");
-   pin.type="button";pin.title=label;pin.setAttribute("aria-label",label);if(open.isPlayroom)pin.className="game-exhibit-hit";else pin.textContent="+";
+   pin.type="button";pin.title=label;pin.setAttribute("aria-label",label);if(open.isPlayroom){
+    pin.className="game-exhibit-hit";pin.tabIndex=-1;
+    const arrow=document.createElement("span");arrow.textContent="↗";arrow.setAttribute("aria-hidden","true");
+    pin.append(label,arrow);
+   }else pin.textContent="+";
    pin.onclick=pick;pin.hidden=true;
    exhibitPins.append(pin);open.buttons.push(pin);
   });
   cabinet.setOpen(open.progress);
-  el("out").focus({preventScroll:true});
+  el("exhibit-title").focus({preventScroll:true});
  }
  function leaveBuilding(){
   if(!openBuilding||openBuilding.closing)return;
@@ -240,7 +244,7 @@ function init(){
   while(o&&o.userData.exhibitIndex===undefined)o=o.parent;
   return o?.userData.exhibitIndex??null;
  }
- c.addEventListener("click",e=>{const i=pickExhibit(e);if(i!==null){(openBuilding.buttons[i].hidden?el("exhibits").children[i]:openBuilding.buttons[i]).focus({preventScroll:true});if(openBuilding.isPlayroom)showPlayroomGame(i);else showCard(docked,i)}});
+ c.addEventListener("click",e=>{const i=pickExhibit(e);if(i!==null){(openBuilding.buttons[i].hidden?el("exhibits").children[i]:openBuilding.buttons[i]).focus({preventScroll:true});if(openBuilding.isPlayroom)showPlayroomGame(i,openBuilding.controls[i]);else showCard(docked,i)}});
  c.addEventListener("pointermove",e=>{if(mode==="room")c.style.cursor=pickExhibit(e)===null?"":"pointer";else if(c.style.cursor)c.style.cursor=""});
  c.onpointerdown=e=>{if(mode!=="sail"||e.button!==0)return;touring=false;c.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,steer:0,drive:0};target=null};
  c.onpointermove=e=>{if(!drag)return;drag.steer=T.MathUtils.clamp((e.clientX-drag.x)/50,-1,1);drag.drive=T.MathUtils.clamp((drag.y-e.clientY)/45,-1,1)};

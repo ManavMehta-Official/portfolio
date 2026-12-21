@@ -537,51 +537,95 @@ function playroomMark(p,y,z,size){
  return plate;
 }
 function casinoHall(p){
- const g=group(p,0,0,-.72);g.userData.facet="playroom-casino";
+ const g=group(p,0,0,-.72);g.userData.facet="playroom-casino";g.userData.batchBoundary=true;
  const shell=0xd9b890, gold=0xd7a768, cream=0xf5d6a4, plum=0x56405d, ink=0x30263f, red=0xa04f59;
  // Symmetrical stepped wings flank a tall, projecting entrance.
  inkBox(g,0,.18,-.10,6.22,.38,3.69,ink);
  inkBox(g,0,.39,.19,6.08,.13,3.40,gold);
+ const deckY=.48,frontZ=1.49,backZ=-1.54,halfX=3.03;
+ const front=panel("front",0,frontZ,"x",1,.13);
+ const back=panel("back",0,backZ,"x",-1,.28);
+ const left=panel("left",-halfX,0,"z",1,.21);
+ const right=panel("right",halfX,0,"z",-1,.24);
+ const roof=group(g,0,deckY,0),cap=group(roof,0,-deckY,0);
+ roof.userData.batchBoundary=true;
+ const face=group(front,0,-deckY,-frontZ),wings=group(face,0,0,.29);
+ function panel(name,x,z,axis,dir,start){
+  const hinge=group(g,x,deckY,z);
+  hinge.name="playroom-wall-"+name;hinge.userData.batchBoundary=true;
+  hinge.userData.fold={axis,dir,start};
+  return hinge;
+ }
+ g.foldout={roof,walls:[front,left,right,back]};
+ // The exterior faces become the undersides; only the lining faces up.
+ wallLining(front,0,0,2.88,3.37,plum);
+ inkBox(front,0,1.68,.18,2.87,3.36,.176,plum);
+ const crest=group(front,0,2.10,-.095);
+ for(const r of [.29,.40])mesh(crest,new T.TorusGeometry(r,.012,5,24),gold,0,0,0);
+ const jewel=mesh(crest,new T.CircleGeometry(.20,4),red,0,0,-.005);
+ jewel.rotation.y=Math.PI;
+ for(const x of [-2.11,2.11])wallLining(front,x,0,1.96,2.26,shell);
+ const backFace=group(back);backFace.rotation.y=Math.PI;
+ wallLining(backFace,0,0,6.08,2.50,shell);
+ wallLining(backFace,0,2.50,2.60,1.06,plum);
+ for(const [wall,turn] of [[left,-1],[right,1]]){
+  const wallFace=group(wall);wallFace.rotation.y=turn*Math.PI/2;
+  wallLining(wallFace,0,0,2.98,2.49,shell);
+  for(const u of [-.91,0,.91])shoji(wallFace,u,.52,.09,.57,1.35,true);
+ }
  for(const side of [-1,1]){
   const x=side*2.05;
-  inkBox(g,x,1.61,-.12,1.96,2.42,2.85,shell);
-  inkBox(g,x,2.86,-.12,2.02,.15,2.97,gold);
-  inkBox(g,x,3.03,-.28,1.79,.20,2.54,plum);
-  connectedRoof(group(g,x,0,-.28),1.62,2.36,3.12,tiles,.34);
+   inkBox(cap,x,2.86,-.12,2.02,.15,2.97,gold);
+  inkBox(cap,x,3.03,-.28,1.79,.20,2.54,plum);
+  connectedRoof(group(cap,x,0,-.28),1.62,2.36,3.12,tiles,.34);
   for(const dx of [-.71,0,.71]){
-   const col=cyl(g,x+dx,1.59,1.38,.087,.112,2.15,cream,10);
+   const col=cyl(wings,x+dx,1.59,1.38,.087,.112,2.15,cream,10);
    col.userData.draftedEdge=true;
-   for(const y of [.58,2.60])inkBox(g,x+dx,y,1.38,.25,.115,.29,gold);
+   for(const y of [.58,2.60])inkBox(wings,x+dx,y,1.38,.25,.115,.29,gold);
   }
   for(const dx of [-.36,.36]){
-   inkBox(g,x+dx,1.58,1.329,.52,1.62,.075,ink);
-   shoji(g,x+dx,.85,1.38,.42,1.43,true);
+   inkBox(wings,x+dx,1.58,1.329,.52,1.62,.075,ink);
+   shoji(wings,x+dx,.85,1.38,.42,1.43,true);
   }
-  inkBox(g,x,2.70,1.42,1.89,.15,.29,cream);
+  inkBox(wings,x,2.70,1.42,1.89,.15,.29,cream);
  }
- inkBox(g,0,2.12,.15,2.89,3.54,3.26,plum);
- inkBox(g,0,3.95,.02,2.64,.22,2.94,gold);
- inkBox(g,0,4.20,-.02,2.23,.32,2.60,ink);
- connectedRoof(group(g,0,0,-.02),2.17,2.53,4.35,tiles,.42);
+ inkBox(cap,0,3.95,.02,2.64,.22,2.94,gold);
+ inkBox(cap,0,4.20,-.02,2.23,.32,2.60,ink);
+ connectedRoof(group(cap,0,0,-.02),2.17,2.53,4.35,tiles,.42);
  for(const side of [-1,1]){
-  inkBox(g,side*1.24,2.31,1.82,.18,3.02,.21,cream);
-  inkBox(g,side*1.42,1.10,1.98,.28,1.42,.29,gold);
+  inkBox(face,side*1.24,2.31,1.82,.18,3.02,.21,cream);
+  inkBox(face,side*1.42,1.10,1.98,.28,1.42,.29,gold);
  }
  for(const x of [-.56,0,.56]){
-  inkBox(g,x,1.00,1.822,.52,1.23,.10,ink);
-  shoji(g,x,.46,1.89,.42,1.07,true);
+  inkBox(face,x,1.00,1.822,.52,1.23,.10,ink);
+  shoji(face,x,.46,1.89,.42,1.07,true);
  }
  for(let n=0;n<3;n++)inkBox(g,0,.128+n*.13,2.61-n*.19,2.40-n*.095,.15,.83,gold);
  inkBox(g,0,.427,2.57,1.04,.016,.43,red);
  // Set the small, unframed mark into the center of the facade panel.
- playroomMark(g,2.96,1.766,1.29);
- inkBox(g,0,1.74,1.945,3.66,.75,.38,gold);
- inkBox(g,0,1.75,2.151,3.42,.54,.07,ink);
- marqueeWord(g,"PLAYROOM",1.75,2.194,.081);
+ playroomMark(face,2.96,1.766,1.29);
+ inkBox(face,0,1.74,1.945,3.66,.75,.38,gold);
+ inkBox(face,0,1.75,2.151,3.42,.54,.07,ink);
+ marqueeWord(face,"PLAYROOM",1.75,2.194,.081);
  for(let j=0;j<17;j++)for(const y of [1.426,2.054]){
-  luminous(sphere(g,(j-8)*.207,y,2.153,.031,cream),0xffcf8d);
+  luminous(sphere(face,(j-8)*.207,y,2.153,.031,cream),0xffcf8d);
  }
  return g;
+}
+function wallLining(p,x,y,w,h,paint){
+ inkBox(p,x,y+h/2,.044,w,h,.114,paint);
+ // Thin parquet and an inset brass border become an extension of the room floor.
+ box(p,x,y+h/2,-.046,w-.018,h-.02,.066,0xa57858);
+ for(let r=1;r<Math.ceil(h/.28);r++){
+  const v=r*.28;if(v>h-.06)break;
+  box(p,x,y+v,-.080,w-.065,.011,.006,0x68463d);
+  const offset=(r%3-1)*w*.19;
+  box(p,x+offset,y+v-.14,-.080,.011,.27,.006,0x68463d);
+ }
+ for(const dx of [-1,1]){
+  box(p,x+dx*(w/2-.055),y+h/2,-.084,.018,h-.08,.010,0xe9bd81);
+  box(p,x,y+h/2+dx*(h/2-.044),-.084,w-.11,.018,.010,0xe9bd81);
+ }
 }
 function classicLighthouse(p){
  const g=group(p);g.userData.facet="lighthouse";
@@ -1276,7 +1320,90 @@ export function boat(scene){
  return b;
 }
 // This cutaway stays attached to its island, under the sailing camera.
+function casinoFoldout(town,hall){
+ const {roof,walls}=hall.foldout;
+ const focus=group(town,hall.position.x,.88,hall.position.z+.14);
+ const wood=0xa57858,trim=0xe9bd81,plum=0x563d5c,carpet=0x963f53,base=0x463244;
+ let interior,props=[];
+ const step=(a,b,u)=>{u=T.MathUtils.clamp((u-a)/(b-a),0,1);return u*u*(3-2*u)};
+ function furnish(){
+  if(interior)return props;
+  interior=group(hall);interior.visible=false;
+  const stage=group(interior);
+  inkBox(stage,0,.516,-.017,6.02,.098,3.02,base);
+  box(stage,0,.552,-.017,5.98,.046,2.99,wood);
+  for(let row=0;row<10;row++){
+   const z=(row-4.5)*.289;
+   box(stage,0,.577,z,5.91,.008,.015,0x733f3b);
+   for(let n=-2;n<=2;n++)box(stage,n*1.05+(row%2?.32:-.20),.577,z-.144,.014,.008,.275,0x733f3b);
+  }
+  inkBox(stage,0,.596,.15,2.14,.027,2.36,carpet);
+  for(const x of [-.96,.96])box(stage,x,.615,.15,.028,.008,2.20,trim);
+  for(const z of [-.89,1.19])box(stage,0,.615,z,1.90,.008,.028,trim);
+  for(const z of [-.61,.06,.73]){
+   const mark=box(stage,0,.617,z,.23,.008,.23,0xcd7b6c);mark.rotation.y=Math.PI/4;
+  }
+  inkBox(stage,0,.73,-1.27,1.74,.31,.29,base);
+  inkBox(stage,0,.912,-1.27,1.84,.086,.36,trim);
+  for(const x of [-.70,.70]){
+   cyl(stage,x,1.01,-1.26,.09,.115,.13,plum,12);
+   luminous(sphere(stage,x,1.14,-1.26,.113,0xffd895),0xffd895);
+  }
+  // Velvet banquettes and low planter rails dress the rear corners without hiding the exhibits.
+  for(const side of [-1,1]){
+   const x=side*2.15,z=-1.19;
+   inkBox(stage,x,.74,z,1.17,.32,.43,base);
+   inkBox(stage,x,.93,z+.059,1.14,.15,.33,plum);
+   inkBox(stage,x,1.01,z-.171,1.11,.36,.14,carpet);
+   for(const dx of [-.32,.32]){
+    const cushion=box(stage,x+dx,1.045,z-.07,.21,.19,.13,0xc27868);cushion.rotation.z=dx*.62;
+   }
+   cyl(stage,side*2.81,.76,-1.25,.14,.109,.34,plum,10);
+   for(let j=0;j<3;j++){
+    const leaf=sphere(stage,side*2.81+(j-1)*.075,.99+(j%2)*.07,-1.25,.11,j%2?0x78a076:0x577758);
+    leaf.scale.set(.72,1.39,.79);
+   }
+  }
+  batchStatic(stage);
+  for(const [j,[x,z]] of [[-3.54,.03],[0,-.03],[3.54,.03]].entries()){
+   const obj=group(interior,x,.58,z);
+   obj.scale.setScalar(1.20);obj.userData.exhibitIndex=j;
+   const suitColor=[0x9a4c5d,0x5b507b,0x45688b][j];
+   cyl(obj,0,.053,0,.48,.49,.106,base,24);
+   const light=mesh(obj,new T.TorusGeometry(.447,.021,7,30),trim,0,.112,0);
+   light.rotation.x=-Math.PI/2;luminous(light,0xffd092);
+   cyl(obj,0,.226,0,.368,.405,.24,suitColor,16);
+   cyl(obj,0,.355,0,.443,.446,.075,trim,24);
+   cyl(obj,0,.394,0,.391,.391,.016,plum,24);
+   addExhibit(obj,0,j,suitColor);
+   const anchor=group(obj,0,.31,.45); // Badge sits on the plinth, not over the model.
+   batchStatic(obj);props.push({object:obj,anchor});
+  }
+  return props;
+ }
+ function prepare(){for(const wall of walls)batchStatic(wall);batchStatic(roof);batchStatic(hall);}
+ function setOpen(u){
+  const shrink=step(.015,.39,u);
+  roof.visible=shrink<1;
+  roof.scale.set(1-.28*shrink,1-.997*shrink,1-.28*shrink);
+  roof.position.y=.48-.26*shrink;
+  for(const wall of walls){
+   const {axis,dir,start}=wall.userData.fold;
+   wall.rotation[axis]=dir*Math.PI/2*step(start,.92,u);
+  }
+  if(interior){
+   interior.visible=u>.19;
+   for(const {object} of props){
+    const reveal=step(.59,.95,u);
+    object.visible=reveal>.01;
+    object.position.y=.58-.81*(1-reveal);
+   }
+  }
+ }
+ return {walls,roof,focus,prepare,furnish,setOpen};
+}
 function openingBuilding(town,shell,i){
+ if(i===0)return casinoFoldout(town,shell);
  const [w,d]=[[5.95,3.38],[4.23,2.67],[3.43,2.54],[4.43,2.59],[3.15,2.54],[3.74,2.09],[2.17,1.98]][i];
  const x=shell.position.x,z=shell.position.z;
  const focus=group(town,x,.72,z);
@@ -1354,17 +1481,15 @@ function addExhibit(p,i,j,accent){
    }
   }
  }else if(i===0){
-  const board=group(p,0,.48,-.02);board.rotation.x=-.37;
-  inkBox(board,0,0,0,.77,.74,.08,0x49394f);
-  luminous(box(board,0,0,.051,.70,.67,.026,bone),bone);
-  const colors=[0xc24858,0x439b6b,0x4c83c3,0xdbaa47];
-  for(let q=0;q<4;q++){
-   const x=q%2?.21:-.21,y=q>1?.20:-.20;
-   luminous(box(board,x,y,.068,.215,.205,.025,colors[q]),colors[q]);
-   sphere(board,x,y,.119,.055,bone);
-  }
-  const die=box(p,.37,.74,.21,.20,.20,.20,bone);die.rotation.y=.24;
-  for(const [x,y] of [[-.05,-.05],[0,0],[.05,.05]])sphere(die,x,y,.105,.018,ink);
+  // One red player pawn, not a miniature board.
+  const vermilion=0xd84c57,lightRed=0xff847b,foot=0x8d313f;
+  cyl(p,0,.428,0,.192,.211,.059,foot,24);
+  cyl(p,0,.471,0,.178,.189,.048,vermilion,24);
+  cyl(p,0,.595,0,.095,.166,.211,vermilion,24);
+  cyl(p,0,.707,0,.112,.085,.049,lightRed,24);
+  const head=sphere(p,0,.819,0,.133,vermilion);
+  head.scale.set(.97,1.05,.97);
+  const spot=sphere(p,-.048,.856,.112,.036,lightRed);spot.scale.set(.77,1,.40);
  }
  else if(i===1){
   inkBox(p,0,.56,0,.68,.34,.15,ink);
