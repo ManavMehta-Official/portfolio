@@ -812,7 +812,7 @@ body:has(#world[data-lighting="day"]) #details[data-view]{
  #world[data-lighting] #island-panel #inside .enter-arrow{display:none}
  .desktop-detail-label{display:none}
  .mobile-detail-label{display:inline}
- #island-cue{font-size:17px}
+ #island-cue{flex-direction:column-reverse;gap:2px;font-size:17px}
 }
 
 /* One clear primary action for the lab's single exhibit. */

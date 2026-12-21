@@ -637,7 +637,7 @@ function init(){
   const id=stickPointer;stickPointer=null;stickOrigin=null;stickSteer=0;stickDrive=0;
   stick.removeAttribute("data-held");
   for(const name of ["--stick-x","--stick-y","--stick-base-x","--stick-base-y"])stick.style.removeProperty(name);
-  if(id!==null&&stick.hasPointerCapture(id))stick.releasePointerCapture(id);
+  if(id!==null&&world.hasPointerCapture(id))world.releasePointerCapture(id);
  }
  function startStick(e,fromWater=false){
   if(mode!=="sail"||stickPointer!==null||e.button!==0||dialog.open||directory.open)return false;
@@ -655,14 +655,18 @@ function init(){
   stick.setAttribute("data-held","");
   stick.style.setProperty("--stick-base-x",(centerX-home.left-radius)+"px");
   stick.style.setProperty("--stick-base-y",(centerY-home.top-radius)+"px");
-  stick.setPointerCapture(e.pointerId);applyStick(e);
+  world.setPointerCapture(e.pointerId);applyStick(e);
   return true;
  }
  stick.onpointerdown=e=>startStick(e);
- stick.onpointermove=e=>{if(e.pointerId===stickPointer)applyStick(e)};
- stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=e=>{if(e.pointerId===stickPointer)resetStick()};
+ // Keep capture on the world, independent of either footer and the movable stick.
+ world.addEventListener("pointermove",e=>{if(e.pointerId===stickPointer)applyStick(e);});
+ for(const event of ["pointerup","pointercancel","lostpointercapture"]){
+  world.addEventListener(event,e=>{
+   if(e.pointerId===stickPointer&&(event!=="lostpointercapture"||e.target===world))resetStick();
+  });
+ }
  addEventListener("blur",resetStick);
- addEventListener("resize",resetStick);
  document.addEventListener("visibilitychange",()=>{if(document.hidden)resetStick()});
  mobileCards.addEventListener("change",resetStick);
  const c=renderer.domElement,ray=new T.Raycaster(),pointer=new T.Vector2();
@@ -709,8 +713,9 @@ function init(){
   const {center,roof}=cueLandmarks[next],bearing=islandCueBearing(pos,center,cueForward);
   const w=world.clientWidth,h=world.clientHeight,r=world.getBoundingClientRect();
   const compact=mobileCards.matches;
-  const top=(!islandPanel.hidden&&compact?islandPanel:header).getBoundingClientRect().bottom-r.top+8;
-  const bottom=h-(compact?106:34);
+  // The mobile approach controls moved to the footer; only the header sets the upper boundary.
+  const top=header.getBoundingClientRect().bottom-r.top+8;
+  const bottom=h-(compact?80:34);
   const panel=!islandPanel.hidden&&!compact?islandPanel.getBoundingClientRect():null;
   const blocker=panel&&{left:panel.left-r.left,right:panel.right-r.left,top:panel.top-r.top,bottom:panel.bottom-r.top};
   const facing=cueProjection.copy(center).applyMatrix4(view.matrixWorldInverse).z<-.15;
