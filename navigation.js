@@ -40,6 +40,42 @@ export function moveHull(pos,heading,requestedHeading,distance,shores){
  return {heading:angle,blocked};
 }
 
+// Push gently into the nearest open water, rather than reversing the boat's
+// heading or freezing the rudder against an irregular shoreline.
+export function planHullRecoil(pos,heading,shores){
+ const delta=.12,clear=hullClearance(pos.x,pos.z,heading,shores);
+ if(!Number.isFinite(clear))return null;
+ const dx=hullClearance(pos.x+delta,pos.z,heading,shores)-hullClearance(pos.x-delta,pos.z,heading,shores);
+ const dz=hullClearance(pos.x,pos.z+delta,heading,shores)-hullClearance(pos.x,pos.z-delta,heading,shores);
+ const normal=Math.atan2(dx,dz);
+ let best=null,score=0;
+ for(const turn of [0,-.48,.48,-.96,.96,-1.48,1.48,Math.PI]){
+  const angle=normal+turn,x=Math.sin(angle),z=Math.cos(angle);
+  let travel=0,previous=clear;
+  for(let i=1;i<=8;i++){
+   const d=i*.15,value=hullClearance(pos.x+x*d,pos.z+z*d,heading,shores);
+   if(value<Math.min(.035,previous)-1e-5)break;
+   travel=d;previous=value;
+  }
+  if(travel<.3)continue;
+  const merit=Math.min(1.27,previous-clear)+travel*.21-Math.abs(turn)*.075;
+  if(merit>score){score=merit;best={x,z,travel,progress:0,elapsed:0};}
+ }
+ return best;
+}
+export function advanceHullRecoil(pos,heading,recoil,dt,shores){
+ recoil.elapsed=Math.min(.29,recoil.elapsed+dt);
+ const t=recoil.elapsed/.29,wanted=recoil.travel*(1-(1-t)**3);
+ const remaining=wanted-recoil.progress,steps=Math.max(1,Math.ceil(remaining/.12));
+ const step=remaining/steps;
+ let clearance=hullClearance(pos.x,pos.z,heading,shores);
+ for(let i=0;i<steps;i++){
+  const x=pos.x+recoil.x*step,z=pos.z+recoil.z*step,next=hullClearance(x,z,heading,shores);
+  if(next<Math.min(.03,clearance)-1e-5)return true;
+  pos.x=x;pos.z=z;clearance=next;recoil.progress+=step;
+ }
+ return t>=1;
+}
 export function waterLeg(a,b,centers){
  if(centers[0]?.contours){
   const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);

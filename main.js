@@ -1,6 +1,6 @@
 import * as T from "three";
 import {nightSky,waterShader,seaVertexShader,waveGLSL,waterHeight} from "./night.js";
-import {planTourLeg,advanceTourLeg,sidewaysMooring,newCameraRig,updateCameraRig,arrivalPose,stepSteering,startDeparture,departureFrame,closestCameraShore,nearbyIslandIndex,exhibitPose,placeExhibitPills,joystickInput,islandCueIndex,islandCueBearing,placeIslandCue,moveHull} from "./navigation.js";
+import {planTourLeg,advanceTourLeg,sidewaysMooring,newCameraRig,updateCameraRig,arrivalPose,stepSteering,startDeparture,departureFrame,closestCameraShore,nearbyIslandIndex,exhibitPose,placeExhibitPills,joystickInput,islandCueIndex,islandCueBearing,placeIslandCue,moveHull,planHullRecoil,advanceHullRecoil} from "./navigation.js";
 import {projects} from "./projects.js";
 import {island,illum,boat,batchStatic,distantShore,lighthouseLamp,lighthouseAngle,bankAngle,waterWake,cherryFall,harborWildlife,constrainToLagoon,setIslandDaylight,playroomLogo,islandCollision} from "./scenery.js";
 const el=id=>document.getElementById(id);
@@ -156,7 +156,7 @@ function init(){
  const beacon=lighthouseLamp(land[6]);
  seaUniforms.beaconOrigin.value.set(land[6].center.x,land[6].center.z);
  const vessel=boat(scene),wake=waterWake(scene,waveGLSL);
- let mode=location.hash==="#world"?"sail":"intro",previousChart="sail",last=performance.now(),speed=0,heading=-2.73, target=null,docked=-1,drag=null,tourLeg=null,bank=0,yawRate=0,lastRender=0,renderKey="",layout=0;
+ let mode=location.hash==="#world"?"sail":"intro",previousChart="sail",last=performance.now(),speed=0,heading=-2.73, target=null,docked=-1,drag=null,tourLeg=null,bank=0,yawRate=0,recoil=null,lastRender=0,renderKey="",layout=0;
  const spawn=new T.Vector3(11,0,47), pos=spawn.clone(), pivot=new T.Vector3(0,0,5), camPos=new T.Vector3(12,11.5,60), focus=new T.Vector3(-.8,2.1,24), keys=new Set(), seen=new Set();
  const pins=projects.map((p,i)=>{const b=document.createElement("button");b.textContent=p[1];if(i===0){b.classList.add("playroom-pin");b.insertAdjacentHTML("afterbegin",playroomLogo);}b.addEventListener("click",()=>route(i));markers.append(b);return b});
  let chase=newCameraRig(heading), lastView=null, departure=null, approach=null;
@@ -267,11 +267,11 @@ function init(){
   world.dataset.opening="open";
   opening.hidden=false;controls.inert=true;
  }
- function sail(keepBuilding=false){if(!keepBuilding)clearBuilding();touring=false;if(mode==="intro"){pos.copy(spawn);heading=-2.73}mode="sail";target=null;speed=0;drag=null;ui()}
+ function sail(keepBuilding=false){recoil=null;if(!keepBuilding)clearBuilding();touring=false;if(mode==="intro"){pos.copy(spawn);heading=-2.73}mode="sail";target=null;speed=0;drag=null;ui()}
  function route(i){
   if(!land[i])return;
   if(mode==="land"&&docked===i)return;
-  resetStick();clearBuilding();
+  resetStick();clearBuilding();recoil=null;
   const dock=land[i].dock;
   if(reduced){arrive(i,true,sidewaysMooring(dock,Math.sign(pos.x-dock.x)||1));return}
   if(mode==="intro")pos.copy(spawn);
@@ -283,7 +283,7 @@ function init(){
  function arrive(i,focusTitle=true,mooring=null){
   mooring??=sidewaysMooring(land[i].dock,Math.sign(pos.x-land[i].dock.x)||1);
   tourScrollAt=performance.now()+600;docked=i;seen.add(i);nearby=-1;departed=-1;
-  target=null;speed=0;drag=null;keys.clear();pos.copy(mooring?.position??land[i].dock);
+  target=null;speed=0;recoil=null;drag=null;keys.clear();pos.copy(mooring?.position??land[i].dock);
   if(mooring){heading=mooring.heading;yawRate=0}
   mode="land";ui();
   if(focusTitle)el("arr-title").focus({preventScroll:true});
@@ -588,9 +588,18 @@ function init(){
    }else{
     const turn=(Number(down("ArrowLeft","KeyA"))-Number(down("ArrowRight","KeyD")))-(drag?.steer??0)-stickSteer;
     const throttle=Number(down("ArrowUp","KeyW"))-Number(down("ArrowDown","KeyS"))+(drag?.drive??0)+stickDrive;
-    const steer=stepSteering(yawRate,T.MathUtils.clamp(turn,-1,1)*2.23,dt);yawRate=steer.rate;speed=T.MathUtils.damp(speed,Math.max(-.52,Math.min(1,throttle))*(down("Space")?22:13),throttle?4:3,dt);
-    const hull=moveHull(pos,heading,heading+steer.delta,speed*dt,shores);
-    heading=hull.heading;if(hull.blocked)speed*=.3;
+    const steer=stepSteering(yawRate,T.MathUtils.clamp(turn,-1,1)*2.23,dt);yawRate=steer.rate;
+    if(recoil){
+     if(advanceHullRecoil(pos,heading,recoil,dt,shores))recoil=null;
+     heading=moveHull(pos,heading,heading+steer.delta,0,shores).heading;
+    }else{
+     speed=T.MathUtils.damp(speed,Math.max(-.52,Math.min(1,throttle))*(down("Space")?22:13),throttle?4:3,dt);
+     const hull=moveHull(pos,heading,heading+steer.delta,speed*dt,shores);heading=hull.heading;
+     if(hull.blocked){
+      if(Math.abs(speed)>.10||Math.abs(steer.delta)>.002)recoil=planHullRecoil(pos,heading,shores);
+      speed=0;
+     }
+    }
    }
    if(constrainToLagoon(pos)&&target===null)speed*=.62;
    if(mode==="sail"&&target===null){
