@@ -668,20 +668,22 @@ body:has(#world[data-lighting="day"]) #details[data-view]{
  z-index:3;pointer-events:none;
 }
 #boat-joystick{
- position:relative;width:94px;height:94px;border-radius:50%;box-sizing:border-box;
- border:1px solid var(--hud-edge);background:var(--hud-glass);
- box-shadow:inset 0 0 0 5px #ffffff10,0 4px 18px #10172429;
- -webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);
+ --stick-size:clamp(116px,31vw,132px);
+ position:relative;inline-size:var(--stick-size);block-size:var(--stick-size);border-radius:50%;box-sizing:border-box;
+ border:1px solid color-mix(in srgb,var(--hud-edge) 72%,transparent);
+ background:color-mix(in srgb,var(--hud-glass) 43%,transparent);
+ box-shadow:inset 0 0 0 4px #ffffff0d,0 3px 12px #10172420;
+ -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
  pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;cursor:grab;
 }
 #boat-joystick::before{
- content:"";position:absolute;inset:12px;border:1px solid color-mix(in srgb,var(--hud-ink) 15%,transparent);
+ content:"";position:absolute;inset:13%;border:1px solid color-mix(in srgb,var(--hud-ink) 14%,transparent);
  border-radius:50%;pointer-events:none;
 }
 #boat-joystick .joystick-core{
- position:absolute;left:50%;top:50%;width:35px;height:35px;border-radius:50%;
+ position:absolute;left:50%;top:50%;width:36%;height:36%;border-radius:50%;
  transform:translate(calc(-50% + var(--stick-x,0px)),calc(-50% + var(--stick-y,0px)));
- background:color-mix(in srgb,var(--hud-ink) 77%,transparent);
+ background:color-mix(in srgb,var(--hud-ink) 43%,transparent);
  border:1px solid color-mix(in srgb,var(--hud-ink) 20%,transparent);
  box-shadow:0 2px 8px #0f172839;
  transition:transform .16s cubic-bezier(.19,.85,.32,1);pointer-events:none;
@@ -703,7 +705,7 @@ body:has(#world[data-lighting="day"]) #details[data-view]{
  #world #exhibit-controls:is([data-studio],[data-playroom]) #exhibits{gap:4px;margin:7px 0}
  #world[data-lighting] #exhibit-controls:is([data-studio],[data-playroom]) #exhibits button{min-height:33px}
  #world[data-lighting] #exhibit-controls button#out{min-height:37px}
- #boat-joystick{width:86px;height:86px}
+ #boat-joystick{--stick-size:104px}
 }
 @media(max-height:500px) and (orientation:landscape) and (pointer:coarse){
  #world[data-lighting] #island-panel[data-wide][data-spot="room"]{width:min(618px,calc(100% - 30px))}
@@ -712,7 +714,7 @@ body:has(#world[data-lighting="day"]) #details[data-view]{
  #world #studio-story .studio-story-copy p{font-size:12.5px;line-height:1.4}
  #world[data-lighting] #exhibit-controls:is([data-studio],[data-playroom]) #exhibits button{min-height:31px}
  #world[data-lighting] #exhibit-controls button#out{min-height:34px}
- #boat-joystick{width:80px;height:80px}
+ #boat-joystick{--stick-size:96px}
 }
 @media(prefers-reduced-motion:reduce){
  #world[data-lighting] #island-panel:not([hidden]){animation:none}
