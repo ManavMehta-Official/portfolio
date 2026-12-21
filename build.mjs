@@ -11,7 +11,7 @@ if(process.argv.includes("--portable")){
   const mod=await rd("dist/vendor/three.module.min.js");
   const scene=await rd("scenery.js"), data=await rd("projects.js"), nav=await rd("navigation.js"),night=await rd("night.js");
   let main=await rd("main.js");
-  for(const [name,type] of [["bitepay.webp","image/webp"],["tickets.webp","image/webp"],["playroom-poker.webp","image/webp"],["playroom-chess.webp","image/webp"],["playroom-ludo.webp","image/webp"],["playroom-four-in-a-row.webp","image/webp"],["playroom-business.webp","image/webp"],["playroom-battleship.webp","image/webp"]]){
+  for(const [name,type] of [["bitepay.webp","image/webp"],["tickets.webp","image/webp"],["playroom-poker.webp","image/webp"],["playroom-chess.webp","image/webp"],["playroom-ludo.webp","image/webp"],["playroom-four-in-a-row.webp","image/webp"],["playroom-business.webp","image/webp"],["playroom-battleship.webp","image/webp"],["studio-tickets.webp","image/webp"],["studio-bitepay.webp","image/webp"],["studio-onboarding.webp","image/webp"],["studio-quiz.webp","image/webp"],["studio-property.webp","image/webp"],["studio-services.webp","image/webp"]]){
     const data="data:"+type+";base64,"+(await readFile("assets/"+name)).toString("base64");
     main=main.replace('new URL("./assets/'+name+'",import.meta.url)',JSON.stringify(data));
   }

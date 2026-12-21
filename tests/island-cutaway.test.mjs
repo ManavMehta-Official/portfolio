@@ -12,11 +12,11 @@ test("island cutaways hinge in world space, keep the same frame, and expose clic
  batchStatic(scene);
  let directlyVisible=0;
  for(const [i,a] of all.entries()){
-  if(i!==0)assert.ok(a.cabinet.hinge.children.some(c=>c.isMesh),"animated shell kept its own meshes");
-  const count=i===0?6:projects[i][6].length,exhibits=a.cabinet.furnish(count);
+  if(i!==0&&i!==3)assert.ok(a.cabinet.hinge.children.some(c=>c.isMesh),"animated shell kept its own meshes");
+  const count=i===0||i===3?6:projects[i][6].length,exhibits=a.cabinet.furnish(count);
   assert.equal(exhibits.length,count);
   a.cabinet.setOpen(0);assert.equal(exhibits[0].object.parent.visible,false);
-  a.cabinet.setOpen(.5);if(i!==0)assert.ok(a.cabinet.hinge.rotation.x<-.4&&a.cabinet.hinge.rotation.x>-1.4);
+  a.cabinet.setOpen(.5);if(i!==0&&i!==3)assert.ok(a.cabinet.hinge.rotation.x<-.4&&a.cabinet.hinge.rotation.x>-1.4);
   a.cabinet.setOpen(1);assert.equal(exhibits[0].object.parent.visible,true);
   scene.updateMatrixWorld(true);
   const cam=new PerspectiveCamera(55,390/844,.2,340),look=new Vector3();
@@ -32,7 +32,7 @@ test("island cutaways hinge in world space, keep the same frame, and expose clic
    const hit=ray.intersectObject(a.object,true)[0];
    for(let o=hit?.object;o;o=o.parent)if(o===object){directlyVisible++;break;}
   });
-  a.cabinet.setOpen(0);if(i!==0)assert.ok(a.cabinet.hinge.rotation.x===0);
+  a.cabinet.setOpen(0);if(i!==0&&i!==3)assert.ok(a.cabinet.hinge.rotation.x===0);
   assert.equal(exhibits[0].object.parent.visible,false);
  }
  assert.ok(directlyVisible>=7,"at least one exposed prop per stop on average");

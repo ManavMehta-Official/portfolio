@@ -756,8 +756,83 @@ function torii(p,x,y,z,scale=1){
  inkBox(g,0,1.714,.077,.198,.244,.067,plaster);
  return g;
 }
+// A contemporary coastal villa, drawn with the same ink faces as the
+// other islands. The glazing, cedar and cantilever stay stage pieces.
+function designHouse(p){
+ const house=group(p,0,0,-.59);house.name="design-studio-villa";
+ house.userData.facet="design-studio-villa";house.userData.batchBoundary=true;
+ const stone=0xe0d6be,plinth=0x678080,charcoal=0x334f59,cedar=0x9e6d50,brass=0xe4b78b;
+ const frontZ=1.46,backZ=-1.55,halfX=2.88,panelY=.44,h=2.38;
+ inkBox(house,0,.19,-.05,6.25,.37,3.55,charcoal);
+ inkBox(house,0,.379,-.05,6.10,.14,3.45,stone);
+ for(let j=0;j<3;j++)inkBox(house,.56,.12+j*.10,2.22-j*.235,2.35+j*.12,.13,.61,plinth);
+ function wall(name,x,z,axis,dir,start){
+  const part=group(house,x,panelY,z);part.name="studio-wall-"+name;
+  part.userData.batchBoundary=true;part.userData.fold={axis,dir,start};return part;
+ }
+ const north=wall("front",0,frontZ,"x",1,.15),south=wall("back",0,backZ,"x",-1,.29);
+ const west=wall("left",-halfX,0,"z",1,.22),east=wall("right",halfX,0,"z",-1,.25);
+ const roof=group(house,0,panelY,0);roof.name="studio-cantilever-roof";roof.userData.batchBoundary=true;
+ house.foldout={roof,walls:[north,west,east,south]};
+ function face(parent,angle,w){
+  const f=group(parent);f.rotation.y=angle;
+  // Inside of each panel turns into a patio. Its engraved joints remain
+  // beneath the models and do not rotate with the props or camera.
+  box(f,0,h/2,-.067,w-.07,h-.05,.073,plinth);
+  for(let j=1;j<7;j++)box(f,0,h*j/7,-.108,w-.16,.016,.007,0x495e64);
+  for(const x of [-w*.46,w*.46])box(f,x,h*.50,-.112,.017,h-.11,.007,0xbca98f);
+  inkBox(f,0,h/2,.03,w,h,.128,stone);
+  return f;
+ }
+ function glazing(parent,x,y,w,ht){
+  inkBox(parent,x,y,.126,w,ht,.079,charcoal);
+  for(let j=0;j<3;j++){
+   const mid=x+(j-1)*w*.321,ww=w*.304;
+   box(parent,mid,y,.171,ww,ht*.91,.017,[0x749fa6,0x89a8a5,0x527988][j]).material=printCard([0x749fa6,0x89a8a5,0x527988][j]);
+   // A single diagonal painted reflection inside each bronze-mullioned pane.
+   const shape=new T.Shape().moveTo(-ww*.46,-ht*.11).lineTo(ww*.46,ht*.36)
+    .lineTo(ww*.46,ht*.50).lineTo(-ww*.46,ht*.015).closePath();
+   const glint=new T.Mesh(new T.ShapeGeometry(shape),printCard(j===1?0xb7c5b2:0x9bbabc));
+   glint.position.set(mid,y-.095,.182);parent.add(glint);
+   box(parent,mid,y-ht*.19,.190,.19*ww,.016,.018,brass);
+  }
+  box(parent,x,y-ht*.48,.185,w,.050,.048,cedar);
+ }
+ const front=face(north,0,2*halfX);
+ glazing(front,.67,1.12,3.54,1.86);
+ for(let j=0;j<10;j++)inkBox(front,-2.56+j*.126,1.14,.167,.069,1.88,.129,j%2?cedar:0xb68059);
+ inkBox(front,0,2.33,.161,5.78,.18,.28,charcoal);
+ inkBox(front,.53,.198,.220,2.86,.088,.25,stone);
+ const westFace=face(west,-Math.PI/2,3.03),eastFace=face(east,Math.PI/2,3.03);
+ glazing(westFace,-.03,1.23,2.33,1.23);glazing(eastFace,.02,1.23,2.14,1.55);
+ const back=face(south,Math.PI,2*halfX);
+ glazing(back,-.87,1.22,2.56,1.14);
+ for(let j=0;j<7;j++)box(back,1.60+j*.16,1.19,.156,.076,1.45,.12,cedar);
+ // Offset upper living room, deep blade canopy and an occupied roof terrace.
+ inkBox(roof,.11,2.42,-.02,6.28,.15,3.43,charcoal);
+ inkBox(roof,.23,2.58,-.04,6.20,.20,3.46,stone);
+ inkBox(roof,-.57,2.93,-.36,3.72,.65,2.46,cedar);
+ const clerestory=group(roof,-.58,2.95,.90);
+ glazing(clerestory,0,0,3.46,.57);
+ inkBox(roof,-.51,3.29,-.30,4.37,.166,2.89,stone);
+ inkBox(roof,-.48,3.40,-.33,4.22,.066,2.87,0xb5a899);
+ for(const x of [.99,2.48])box(roof,x,2.73,.92,.08,.19,.078,charcoal);
+ box(roof,1.74,2.82,.94,1.57,.045,.073,charcoal);
+ inkBox(roof,1.79,2.72,-.47,1.28,.15,.49,plinth);
+ for(let j=0;j<7;j++){
+  const grass=sphere(roof,1.24+j*.18,2.85,-.47+.07*(j%2),.14,j%2?0x8a9776:0x65836d);
+  grass.scale.set(.88,1.3,.74);
+ }
+ // The exterior terrace stays attached when the house opens.
+ for(const side of [-1,1]){
+  const x=side*2.62;inkBox(house,x,.46,1.86,.57,.15,.47,cedar);
+  for(let j=0;j<3;j++)sphere(house,x+(j-1)*.12,.59,1.86,.14,j%2?0x899775:0x516f6b).scale.set(.9,1.20,.85);
+ }
+ return house;
+}
 function landmark(p,i){
  if(i===0)return casinoHall(p);
+ if(i===3)return designHouse(p);
  if(i===6){
   const cottage=machiya(p,-2.65,-1.40,2.15,2.0,1.24,0xe1d1ac,3);
   torii(p,2.06,0,.81,.71);classicLighthouse(p);return cottage;
@@ -1612,8 +1687,127 @@ function casinoFoldout(town,hall){
  }
  return {walls,roof,focus,prepare,furnish,setOpen};
 }
+// Front-lit display objects have a decorated first-party matte. A selected
+// portfolio thumbnail can later replace the matte without resizing the frame.
+function studioExhibit(obj,index){
+ const paper=0xece1cf,ink=0x334d58,warm=0xd9a97b;
+ const accents=[0xac5471,0x659178,0xbe704f,0x696787,0x54898d,0xb27771];
+ const title=["ticket","phone-wallet","editorial","web-screen","dashboard","print"][index],accent=accents[index];
+ const [w,h]=[[1.14,.72],[.67,1.05],[.87,.94],[1.19,.75],[1.13,.82],[.86,.94]][index];
+ const art=group(obj,0,.53+h*.46,-.018);art.name="studio-art-frame-"+title;art.rotation.x=-.34;
+ if(index===0){
+  rounded(art,-.062,-.045,-.028,w+.136,h+.115,.041,0xd48b93,.011).rotation.z=-.086;
+  rounded(art,0,0,0,w+.117,h+.107,.053,paper,.015);
+  for(const x of [-1,1])for(let j=0;j<5;j++)box(art,x*(w*.5+.038),(j-2)*h*.175,.032,.037,.021,.012,accent);
+ }else if(index===1){
+  rounded(art,0,0,0,w+.12,h+.18,.080,ink,.033);
+  rounded(art,0,-h*.5-.045,.047,w*.32,.021,.010,0xa8b8aa,.004);
+ }else{
+  inkBox(art,0,0,0,w+.118,h+.108,.079,index%2?warm:ink);
+  box(art,0,0,.050,w+.047,h+.043,.020,paper);
+ }
+ const fallback=group(art,0,0,.066);fallback.name="studio-decorated-matte";fallback.userData.batchBoundary=true;
+ box(fallback,0,0,0,w,h,.014,index===1?0x355462:0xddd7c7);
+ box(fallback,0,h*.35,.012,w*.85,h*.12,.012,accent);
+ if(index===0){
+  for(let j=0;j<14;j++)box(fallback,w*.24+j*.015,-h*.12,.014,.008,h*.34,.012,j%3?ink:accent);
+  for(let j=0;j<4;j++)box(fallback,-w*.174,h*(.13-j*.11),.015,w*(.49-j*.048),.024,.013,accent);
+ }else if(index===1){
+  rounded(fallback,0,h*.092,.013,w*.85,h*.27,.026,accent,.011);
+  for(let j=0;j<3;j++)box(fallback,-w*.11,-h*(.108+j*.094),.021,w*.59,.031,.013,0xc9d1c2);
+ }else{
+  const big=index===2||index===5;
+  box(fallback,big?0:-w*.20,h*.012,.015,big?w*.85:w*.44,h*.41,.016,accent);
+  for(let j=0;j<4;j++)box(fallback,big?-w*.084:w*.227,h*(big?-.257+j*.052:-.25+j*.107),.022,w*(big?.67-j*.042:.28-j*.018),.019,.014,j%2?accent:ink);
+ }
+ batchStatic(fallback);
+ const material=new T.MeshBasicMaterial({toneMapped:false});
+ const image=new T.Mesh(new T.PlaneGeometry(1,1),material);
+ image.name="studio-photo-surface";image.position.z=.108;image.visible=false;image.userData.batchBoundary=true;
+ art.add(image);
+ function setArt(texture,aspect){
+  if(!texture?.isTexture||!Number.isFinite(aspect)||aspect<=0)return false;
+  const maxW=w*.978,maxH=h*.978,drawW=Math.min(maxW,maxH*aspect);
+  image.scale.set(drawW,drawW/aspect,1);
+  if(texture.colorSpace===T.NoColorSpace)texture.colorSpace=T.SRGBColorSpace;
+  material.map=texture;material.needsUpdate=true;image.visible=true;fallback.visible=false;
+  return true;
+ }
+ return {setArt,image};
+}
+function studioFoldout(town,house){
+ const {roof,walls}=house.foldout;
+ const focus=group(town,house.position.x,.84,house.position.z+.19);
+ const dark=0x324d58,slate=0x68828a,clay=0xa28371,stone=0xe2d6ba,teak=0xb28c72;
+ const pending=new Map();
+ let gallery,props=[],activeCount=0,progress=0;
+ const tween=(a,b,x)=>T.MathUtils.smoothstep(x,a,b);
+ function furnish(count=6){
+  activeCount=Math.max(0,Math.min(6,Math.floor(count)||0));
+  if(gallery){setOpen(progress);return props.slice(0,activeCount);}
+  gallery=group(house);gallery.name="design-studio-open-gallery";gallery.userData.batchBoundary=true;gallery.visible=false;
+  const stage=group(gallery);
+  inkBox(stage,0,.459,.02,5.74,.104,3.14,stone);
+  for(let j=1;j<10;j++)box(stage,0,.515,-1.54+j*.314,5.68,.012,.016,0xc0a693);
+  for(const x of [-2.59,2.59]){
+   rounded(stage,x,.646,-.184,.27,.24,1.08,dark,.038);
+   box(stage,x,.77,-.184,.25,.054,1.02,teak);
+   for(let j=0;j<3;j++)sphere(stage,x,.92,j*.32-.48,.16,j%2?0x718c72:0x9aab8a).scale.set(.69,1.60,.72);
+  }
+  inkBox(stage,0,.529,-.021,5.07,.014,2.86,slate);
+  inkBox(stage,0,.539,-.021,4.93,.011,2.73,0xcdbeaa);
+  for(const x of [-2.09,2.09])inkBox(stage,x,.551,.026,.025,.011,2.54,slate);
+  // Offset gallery rows let a dock-side camera see both the model and the image.
+  inkBox(stage,.08,.79,-.884,5.60,.46,1.18,stone);
+  inkBox(stage,.08,1.02,-.884,5.56,.025,1.14,0xcdbeaa);
+  const coords=[[-1.93,.99],[0,1.23],[1.63,.96],[-1.98,-.89],[0,-1.03],[2.37,-.90]];
+  coords.forEach(([x,z],j)=>{
+   const {scale,floor}={scale:j<3?.99:1.02,floor:j<3?.56:1.03};
+   const obj=group(gallery,x,floor,z);obj.scale.setScalar(scale);obj.userData.exhibitIndex=j;obj.userData.studioFloor=floor;
+   inkBox(obj,0,.117,0,1.29,.234,.67,j%2?slate:dark);
+   inkBox(obj,0,.263,0,1.33,.084,.73,stone);
+   inkBox(obj,0,.323,.02,1.22,.045,.67,clay);
+   const edge=rounded(obj,0,.164,.350,1.16,.029,.024,0xe0b182,.007);
+   const highlight=new T.MeshBasicMaterial({color:0xd5e2c5,toneMapped:false});
+   edge.material=highlight;edge.userData.batchBoundary=true;
+   const display=studioExhibit(obj,j);
+   const anchor=group(obj,0,.316,.37);anchor.name="studio-exhibit-anchor-"+j;
+   batchStatic(obj);
+   if(pending.has(j))display.setArt(...pending.get(j));
+   props.push({object:obj,anchor,...display,setHighlighted(value){
+    highlight.color.setHex(value?0xe9edf1:0xa6bac0);
+   }});
+  });
+  batchStatic(stage);
+  setOpen(progress);return props.slice(0,activeCount);
+ }
+ function setArt(index,texture,aspect){
+  if(!Number.isInteger(index)||index<0||index>=6||!texture?.isTexture||!Number.isFinite(aspect)||aspect<=0)return false;
+  if(props[index])return props[index].setArt(texture,aspect);
+  pending.set(index,[texture,aspect]);return true;
+ }
+ function prepare(){for(const wall of walls)batchStatic(wall);batchStatic(roof);batchStatic(house);}
+ function setOpen(amount){
+  progress=T.MathUtils.clamp(Number.isFinite(amount)?amount:0,0,1);
+  const shrink=tween(.03,.44,progress);
+  roof.visible=shrink<1;roof.scale.set(1-.23*shrink,1-.998*shrink,1-.23*shrink);roof.position.y=.44-.20*shrink;
+  for(const wall of walls){
+   const {axis,dir,start}=wall.userData.fold;
+   wall.rotation[axis]=dir*Math.PI*.5*tween(start,.94,progress);
+  }
+  if(!gallery)return;
+  gallery.visible=progress>.205;
+  const reveal=tween(.57,.96,progress);
+  props.forEach(({object},j)=>{
+   object.visible=j<activeCount&&reveal>.005;
+   object.position.y=object.userData.studioFloor-.91*(1-reveal);
+  });
+ }
+ return {walls,roof,focus,prepare,furnish,setOpen,setArt};
+}
 function openingBuilding(town,shell,i){
  if(i===0)return casinoFoldout(town,shell);
+ if(i===3)return studioFoldout(town,shell);
  const [w,d]=[[5.95,3.38],[4.23,2.67],[3.43,2.54],[4.43,2.59],[3.15,2.54],[3.74,2.09],[2.17,1.98]][i];
  const x=shell.position.x,z=shell.position.z;
  const focus=group(town,x,.72,z);

@@ -27,32 +27,85 @@ const playroomGames=[
  {name:"Business",path:"city-circuit",image:new URL("./assets/playroom-business.webp",import.meta.url),alt:"Playroom Business with players and properties on the city board",copy:"Buy and trade properties, collect rent, and build up your holdings in a city board game for two to four friends."},
  {name:"Battleship",path:"fleet-guess",image:new URL("./assets/playroom-battleship.webp",import.meta.url),alt:"The Playroom Fleet Guess board during a match",copy:"Hide your ships, then take turns guessing squares on your opponent’s grid. Playroom calls this game Fleet Guess."}
 ];
+const playroomOverview={
+ what:"Playroom is a browser arcade for playing familiar games with friends, from quick rounds of Four in a Row to Ludo, Chess, and play-chip Poker.",
+ why:"I built it because getting everyone into the same game should take one link, not an app install, a new account, or a pile of setup steps.",
+ how:"Open a game, create a private room, and send the invite link. The interface shows whose turn it is and what they can do next. Chess also works on one device."
+};
+const studioShots=[
+ {short:"Ticket Passes",title:"Artist-Centric Digital Ticket Passes",category:"Event experience",copy:"Concert passes with artist photography, distinct colors, and a ticket-stub layout.",link:"https://dribbble.com/shots/27104901-Artist-Centric-Digital-Ticket-Passes",image:new URL("./assets/studio-tickets.webp",import.meta.url),alt:"Artist-Centric Digital Ticket Passes by Manav Mehta"},
+ {short:"BitePay",title:"BitePay — Digital Wallet Payments",category:"Fintech design",copy:"A campus dining wallet that puts QR payments, daily allowance, and recent spending in one place.",link:"https://dribbble.com/shots/27096719-BitePay-Digital-Wallet-Payments",image:new URL("./assets/studio-bitepay.webp",import.meta.url),alt:"BitePay — Digital Wallet Payments by Manav Mehta"},
+ {short:"PropertyTech",title:"PropertyTech — Aspirational Onboarding & Identity Experience",category:"Onboarding",copy:"A split-screen property sign-up that pairs architectural photography with a short form. The imagery sets the tone without competing with the sign-up action.",link:"https://dribbble.com/shots/27020649-PropertyTech-Aspirational-Onboarding-Identity-Experience",image:new URL("./assets/studio-onboarding.webp",import.meta.url),alt:"PropertyTech — Aspirational Onboarding & Identity Experience by Manav Mehta"},
+ {short:"Quiz Interface",title:"Minimalist Quiz Interface: Political Assessment Component",category:"Questionnaire design",copy:"A one-question-at-a-time assessment with a five-point response scale and a visible progress indicator. Keeping each screen focused makes the next action clear.",link:"https://dribbble.com/shots/27020659-Minimalist-Quiz-Interface-Political-Assessment-Component",image:new URL("./assets/studio-quiz.webp",import.meta.url),alt:"Minimalist Quiz Interface: Political Assessment Component by Manav Mehta"},
+ {short:"Property Bento",title:"Premium Property Management & Real Estate Bento Box Grid",category:"Dashboard design",copy:"A modular dashboard that groups occupancy, payouts, and move-out tasks into separate panels, so each kind of work has a clear place.",link:"https://dribbble.com/shots/27409414-Premium-Property-Management-Real-Estate-Bento-Box-Grid",image:new URL("./assets/studio-property.webp",import.meta.url),alt:"Premium Property Management & Real Estate Bento Box Grid by Manav Mehta"},
+ {short:"Public Services",title:"Modernizing the Government Service Experience",category:"Public service design",copy:"A search-first public-service portal concept. Instead of making people know which department runs a service, the interface gives them one place to start.",link:"https://dribbble.com/shots/27195399-Modernizing-the-Government-Service-Experience",image:new URL("./assets/studio-services.webp",import.meta.url),alt:"Modernizing the Government Service Experience by Manav Mehta"}
+];
+let focusBack=null;
+function node(tag,cls,text){
+ const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n;
+}
+function detailHeading(kicker,title){
+ const head=node("div","detail-intro");
+ const h=node("h3","",title);h.id="dtitle";
+ head.append(node("p","eyebrow",kicker),h);return head;
+}
+function detailSection(title,copy){
+ const s=node("section","detail-section");s.append(node("h4","",title),node("p","",copy));return s;
+}
+function detailImage(src,alt,caption){
+ const f=node("figure","detail-media"),img=node("img");
+ img.src=src;img.alt=alt;img.decoding="async";f.append(img);
+ if(caption)f.append(node("figcaption","",caption));return f;
+}
+function detailLink(title,url){
+ const a=node("a","detail-link",title+" ↗");a.href=url;return a;
+}
+function displayDetails(article,view,kicker,trigger=document.activeElement){
+ if(!dialog.open)focusBack=trigger;
+ dialog.dataset.view=view;
+ el("details-kicker").textContent=kicker;
+ el("dcontent").replaceChildren(article);if(!dialog.open)dialog.showModal();el("close").focus();
+}
 function showPlayroomGame(i,trigger=document.activeElement){
  const game=playroomGames[i];if(!game)return;
- focusBack=trigger;
- const a=document.createElement("article");a.className="entry playroom-game-card";
- const label=document.createElement("p");label.className="eyebrow";label.textContent="Playroom · Browser games";
- const title=document.createElement("h3");title.id="dtitle";title.textContent=game.name+" on Playroom";
- const intro=document.createElement("p");intro.textContent="Playroom is a browser arcade I built for game nights. Share one link and play with friends without installing an app or making an account.";
- const copy=document.createElement("p");copy.textContent=game.copy;
-
- const links=document.createElement("div");links.className="entries-links";
- const play=document.createElement("a");play.href="https://playroom-alpha.vercel.app/"+game.path+"/";play.textContent="Play "+game.name+" ↗";links.append(play);
- a.append(label,title,intro,copy);
- if(game.image){
-  const figure=document.createElement("figure"),img=document.createElement("img"),cap=document.createElement("figcaption");
-  img.src=game.image;img.alt=game.alt;cap.textContent="Playroom gameplay · demo match";figure.append(img,cap);
-  a.append(figure);
- }
- a.append(links);
- el("dcontent").replaceChildren(a);if(!dialog.open)dialog.showModal();el("close").focus();
+ const a=node("article","entry playroom-game-card portfolio-detail");
+ a.append(detailHeading("Playable exhibit",game.name+" on Playroom"));
+ const layout=node("div","detail-grid");
+ layout.append(detailImage(game.image,game.alt,"Playroom gameplay · demo match"));
+ const body=node("div","detail-notes");
+ body.append(detailSection("How it plays",game.copy),detailSection("What Playroom is",playroomOverview.what),detailSection("Why I built it",playroomOverview.why));
+ body.append(detailLink("Play "+game.name,"https://playroom-alpha.vercel.app/"+game.path+"/"));
+ layout.append(body);a.append(layout);displayDetails(a,"playroom","Playroom / Game gallery",trigger);
 }
-let focusBack=null;
+function showPlayroomOverview(){
+ const a=node("article","entry portfolio-detail");
+ a.append(detailHeading("Web engineering","Playroom"));
+ const layout=node("div","detail-grid");
+ layout.append(detailImage(playroomGames[3].image,playroomGames[3].alt,"Four in a Row · a round in progress"));
+ const body=node("div","detail-notes");
+ body.append(detailSection("What it is",playroomOverview.what),detailSection("Why I built it",playroomOverview.why),detailSection("How it works",playroomOverview.how));
+ body.append(detailLink("Open Playroom","https://playroom-alpha.vercel.app/"));
+ layout.append(body);a.append(layout);displayDetails(a,"playroom","Playroom / Project details");
+}
+function showStudioShot(i,trigger=document.activeElement){
+ const shot=studioShots[i];if(!shot)return;
+ const a=node("article","entry portfolio-detail");
+ a.append(detailHeading(shot.category,shot.title));
+ const layout=node("div","detail-grid");
+ layout.append(detailImage(shot.image,shot.alt,"Original Dribbble shot"));
+ const body=node("div","detail-notes");
+ body.append(detailSection("Design intent",shot.copy),detailLink("View on Dribbble",shot.link));
+ layout.append(body);a.append(layout);displayDetails(a,"studio","Design Studio / "+String(i+1).padStart(2,"0"),trigger);
+}
 function showCard(i,selected){
+ if(i===0){showPlayroomOverview();return;}
  focusBack=document.activeElement;
- const p=projects[i], a=cardSource.getElementById(p[0]).cloneNode(true);a.removeAttribute('id');
- a.querySelector('h3').id='dtitle';
- if(i===2||i===3){const image=document.createElement("img");image.src=i===2?new URL("./assets/bitepay.webp",import.meta.url):new URL("./assets/tickets.webp",import.meta.url);image.alt=i===2?"BitePay wallet screen":"Artist-centric ticket passes";a.append(image)}
+ const p=projects[i],a=cardSource.getElementById(p[0]).cloneNode(true);a.removeAttribute("id");
+ a.querySelector("h3").id="dtitle";
+ if(i===2){
+  const image=node("img");image.src=new URL("./assets/bitepay.webp",import.meta.url);image.alt="BitePay wallet screen";a.append(image)
+ }
+ delete dialog.dataset.view;el("details-kicker").textContent="THE COAST / FIELD NOTES";
  el("dcontent").replaceChildren(a);if(!dialog.open)dialog.showModal();(a.querySelectorAll(".entries-links a")[selected]??el("close")).focus();
 }
 el("close").addEventListener("click",()=>dialog.close());
@@ -95,6 +148,7 @@ function init(){
  const pins=projects.map((p,i)=>{const b=document.createElement("button");b.textContent=p[1];if(i===0){b.classList.add("playroom-pin");b.insertAdjacentHTML("afterbegin",playroomLogo);}b.addEventListener("click",()=>route(i));markers.append(b);return b});
  let chase=newCameraRig(heading), lastView=null, departure=null, approach=null;
  let openBuilding=null,nearby=-1,departed=-1;
+ const galleryTextures=new WeakSet();
  const arrival=el("arrival"),islandPanel=el("island-panel");
  let panelMotion=null;
  const exhibitPins=el("exhibit-pins");
@@ -117,6 +171,7 @@ function init(){
   const preview=mode==="sail",i=mode==="land"?docked:preview?nearby:-1;
   arrival.hidden=i<0;
   islandPanel.hidden=i<0&&mode!=="room";
+  islandPanel.toggleAttribute("data-wide",[0,3].includes(mode==="room"?docked:i));
   islandPanel.dataset.spot=mode==="room"?"room":preview?"near":"land";
   if(islandPanel.hidden&&panelMotion){panelMotion.cancel();panelMotion=null;islandPanel.style.overflow="";}
   el("arr-navigation").hidden=mode!=="land";
@@ -214,20 +269,21 @@ function init(){
  }
  function goInside(before=measurePanel()){
   if(mode!=="land")return;
-  const p=projects[docked],cabinet=land[docked].cabinet,isPlayroom=docked===0;
-  const names=isPlayroom?playroomGames.map(game=>game.name):p[6].map(([label])=>label);
+  const p=projects[docked],cabinet=land[docked].cabinet,isPlayroom=docked===0,isStudio=docked===3;
+  const names=isPlayroom?playroomGames.map(game=>game.name):isStudio?studioShots.map(shot=>shot.short):p[6].map(([label])=>label);
   const props=cabinet.furnish(names.length);
-  const open={cabinet,props,isPlayroom,progress:reduced?1:0,closing:false,buttons:[],controls:[],highlight:-1,pinsLayout:-1,pinWidths:[],pickables:props.map(a=>a.object)};
+  const open={cabinet,props,isPlayroom,isStudio,progress:reduced?1:0,closing:false,buttons:[],controls:[],highlight:-1,pinsLayout:-1,pinWidths:[],pickables:props.map(a=>a.object)};
   openBuilding=open;mode="room";ui();exhibitPins.replaceChildren();el("exhibits").replaceChildren();
   el("exhibit-controls").toggleAttribute("data-playroom",isPlayroom);
-  el("exhibit-hint").textContent=isPlayroom?"Choose a game to see how it plays.":"Pick an object to explore.";
+  el("exhibit-controls").toggleAttribute("data-studio",isStudio);
+  el("exhibit-hint").textContent=isPlayroom?'I built this browser arcade so game night could start with one link, without app installs or accounts. Pick a game to see it in action.':isStudio?'Six Dribbble shots. Pick a display to see the full design and the idea behind it.':'Pick an object to explore.';
   el("exhibit-title").textContent=docked===6?"Inside the keeper’s cottage":"Inside "+p[1];
   names.forEach((label,i)=>{
    const control=document.createElement("button");
-   const pick=()=>{if(openBuilding===open&&!open.closing){if(open.isPlayroom)showPlayroomGame(i,control);else showCard(docked,i)}};
-   control.type="button";control.textContent=label+" ↗";control.onclick=pick;el("exhibits").append(control);open.controls.push(control);
+   const pick=()=>{if(openBuilding===open&&!open.closing)openExhibit(i,control);};
+   control.type="button";control.textContent=isPlayroom||isStudio?label:label+" ↗";control.onclick=pick;el("exhibits").append(control);open.controls.push(control);
    const pin=document.createElement("button");
-   pin.type="button";pin.title=label;pin.setAttribute("aria-label",label);if(open.isPlayroom){
+   pin.type="button";pin.title=label;pin.setAttribute("aria-label",label);if(open.isPlayroom||open.isStudio){
     pin.className="game-exhibit-hit";pin.tabIndex=-1;
     const arrow=document.createElement("span");arrow.textContent="↗";arrow.setAttribute("aria-hidden","true");
     pin.append(label==="Four in a Row"?"4 in a Row":label,arrow);
@@ -239,20 +295,34 @@ function init(){
    pin.onclick=pick;pin.hidden=true;
    exhibitPins.append(pin);open.buttons.push(pin);
   });
+  if(isStudio&&!galleryTextures.has(cabinet)){
+   galleryTextures.add(cabinet);
+   const loader=new T.TextureLoader();
+   studioShots.forEach((shot,i)=>loader.load(String(shot.image),texture=>{
+    texture.colorSpace=T.SRGBColorSpace;
+    texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+    cabinet.setArt(i,texture,texture.image.width/texture.image.height);
+   }));
+  }
   cabinet.setOpen(open.progress);
   resizeIntoRoom(before);
   el("exhibit-title").focus({preventScroll:true});
  }
+ function openExhibit(index,trigger){
+  if(openBuilding.isPlayroom)showPlayroomGame(index,trigger);
+  else if(openBuilding.isStudio)showStudioShot(index,trigger);
+  else showCard(docked,index);
+ }
  function highlightExhibit(index){
   const o=openBuilding;
-  if(!o?.isPlayroom)return;
+  if(!o||!(o.isPlayroom||o.isStudio))return;
   const next=index??-1;
   if(o.highlight===next)return;
   const last=o.highlight;
-  o.props[last]?.setHighlighted(false);
+  o.props[last]?.setHighlighted?.(false);
   o.buttons[last]?.removeAttribute("data-highlighted");
   o.highlight=next;
-  o.props[next]?.setHighlighted(true);
+  o.props[next]?.setHighlighted?.(true);
   o.buttons[next]?.setAttribute("data-highlighted","");
  }
  function leaveBuilding(){
@@ -346,7 +416,7 @@ function init(){
   while(o&&o.userData.exhibitIndex===undefined)o=o.parent;
   return o?.userData.exhibitIndex??null;
  }
- c.addEventListener("click",e=>{const i=pickExhibit(e);if(i!==null){(openBuilding.buttons[i].hidden?el("exhibits").children[i]:openBuilding.buttons[i]).focus({preventScroll:true});if(openBuilding.isPlayroom)showPlayroomGame(i,openBuilding.controls[i]);else showCard(docked,i)}});
+ c.addEventListener("click",e=>{const i=pickExhibit(e);if(i!==null){(openBuilding.buttons[i].hidden?el("exhibits").children[i]:openBuilding.buttons[i]).focus({preventScroll:true});openExhibit(i,openBuilding.controls[i])}});
  c.addEventListener("pointermove",e=>{
   if(mode==="room"){
    const i=pickExhibit(e);c.style.cursor=i===null?"":"pointer";highlightExhibit(i);
