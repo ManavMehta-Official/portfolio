@@ -164,7 +164,6 @@
 #opening h1 span{padding-left:.43em}
 #world #opening-tour{justify-self:start;background:#191b39d9;color:#faedda;border-color:#b48f9e;box-shadow:0 2px 0 #19162e;min-height:42px}
 #world #opening-tour:hover{background:#3a3153}
-#opening-tour svg{vertical-align:middle;margin-left:4px}
 #project-directory{width:min(960px,calc(100% - 24px))}
 #project-directory #projectlist{padding:12px}
 #project-directory footer{padding:3px 14px 14px;font-size:12px}
@@ -194,5 +193,10 @@
 /* Opening bio and compact nautical CTA. */
 .opening-role{margin:0 0 .55em;color:#ffd6b6;font-size:clamp(16px,1.55vw,24px);font-weight:780;letter-spacing:-.018em;line-height:1.18;text-wrap:pretty;text-shadow:0 2px 12px #100d22}
 .opening-summary{margin:0}
-#world #enter-harbor{font-size:clamp(14px,1.15vw,17px);font-weight:780;line-height:1.1;letter-spacing:.015em;gap:10px;padding-inline:16px}
 #enter-harbor svg{flex:none;color:#6f463e;width:18px;height:18px}
+
+/* Pair the harbor entry buttons without making them look interchangeable. */
+#world #opening-tour,#world #enter-harbor{display:flex;align-items:center;justify-content:center;gap:8px;inline-size:clamp(124px,13vw,174px);min-height:46px;padding:10px 12px;border-radius:4px;font-size:clamp(14px,1.15vw,17px);font-weight:780;line-height:1.1;letter-spacing:.015em;white-space:nowrap}
+#world #opening-tour{background:#cbd2e8;color:#272841;border-color:#aab6d8;box-shadow:0 3px 0 #66718f}
+#world #opening-tour:hover{background:#dde3f6}
+#opening-tour svg{flex:none;color:#4b5077;width:18px;height:18px}
