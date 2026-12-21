@@ -2,7 +2,7 @@ import * as T from "three";
 import {nightSky,waterShader,seaVertexShader,waveGLSL,waterHeight} from "./night.js";
 import {routeAround,newCameraRig,updateCameraRig,arrivalPose,stepSteering,startDeparture,departureFrame,closestCameraShore} from "./navigation.js";
 import {projects} from "./projects.js";
-import {island,illum,boat,interior,batchStatic,distantShore,lighthouseLamp,lighthouseAngle,bankAngle,waterWake,cherryFall,harborWildlife,constrainToLagoon,setIslandDaylight,playroomLogo} from "./scenery.js";
+import {island,illum,boat,batchStatic,distantShore,lighthouseLamp,lighthouseAngle,bankAngle,waterWake,cherryFall,harborWildlife,constrainToLagoon,setIslandDaylight,playroomLogo} from "./scenery.js";
 const el=id=>document.getElementById(id);
 const themeKey="portfolio-daylight";
 const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -56,7 +56,7 @@ function init(){
  vertexShader:seaVertexShader,
  fragmentShader:waterShader}));
  sea.rotation.x=-Math.PI/2;sea.position.y=-.045;scene.add(sea);
- const islands=new T.Group();scene.add(islands);const land=projects.map((_,i)=>island(islands,i)), rooms=new Map();distantShore(islands);batchStatic(islands);const lanternHalos=[],lamps=[],shorelines=[];islands.traverse(o=>{if(o.userData.billboard)lanternHalos.push(o);if(o.userData.duskOpacity!==undefined)lamps.push(o);if(o.userData.shorelineOpacity!==undefined)shorelines.push(o)});
+ const islands=new T.Group();scene.add(islands);const land=projects.map((_,i)=>island(islands,i));land.forEach(a=>a.cabinet.prepare());distantShore(islands);batchStatic(islands);const lanternHalos=[],lamps=[],shorelines=[];islands.traverse(o=>{if(o.userData.billboard)lanternHalos.push(o);if(o.userData.duskOpacity!==undefined)lamps.push(o);if(o.userData.shorelineOpacity!==undefined)shorelines.push(o)});
  const petals=reduced?null:cherryFall(scene,islands,{compact:portrait()});
  const wildlife=harborWildlife(scene,waterHeight);
  const beacon=lighthouseLamp(land[6]);
@@ -66,6 +66,8 @@ function init(){
  const spawn=new T.Vector3(11,0,47), pos=spawn.clone(), pivot=new T.Vector3(0,0,5), camPos=new T.Vector3(12,11.5,60), focus=new T.Vector3(-.8,2.1,24), keys=new Set(), seen=new Set();
  const pins=projects.map((p,i)=>{const b=document.createElement("button");b.textContent=p[1];if(i===0){b.classList.add("playroom-pin");b.insertAdjacentHTML("afterbegin",playroomLogo);}b.addEventListener("click",()=>route(i));markers.append(b);return b});
  let chase=newCameraRig(heading), lastView=null, departure=null, approach=null;
+ let openBuilding=null;
+ const exhibitPins=el("exhibit-pins");
  let touring=false,tourScrollAt=0,touchStart=null,wheelSum=0,lastWheel=0;
  const opening=el("opening"), header=world.querySelector("header"), controls=header.querySelector(".actions");
  const camGoal=new T.Vector3(), lookGoal=new T.Vector3(), work=new T.Vector3(), move=new T.Vector3(), arrivalEye=new T.Vector3(), arrivalLook=new T.Vector3();
@@ -78,6 +80,7 @@ function init(){
   el("statusbar").hidden=!["sail","chart"].includes(mode);el("touch").hidden=mode!=="sail";el("arrival").hidden=mode!=="land";el("exhibit-controls").hidden=mode!=="room";el("dock").hidden=true;
   el("chart-label").textContent=mode==="chart"?"Back to sea":"Chart";
   markers.hidden=!["sail","chart"].includes(mode);
+  exhibitPins.hidden=mode!=="room";
   el("island-count").textContent=seen.size+"/"+projects.length;
  }
  function enterHarbor(withTour=false){
@@ -122,9 +125,9 @@ function init(){
   world.dataset.opening="open";
   opening.hidden=false;controls.inert=true;
  }
- function sail(){touring=false;if(mode==="intro"){pos.copy(spawn);heading=-2.73}mode="sail";target=null;speed=0;drag=null;ui()}
+ function sail(){clearBuilding();touring=false;if(mode==="intro"){pos.copy(spawn);heading=-2.73}mode="sail";target=null;speed=0;drag=null;ui()}
  function route(i){
-  if(!land[i])return;if(reduced){arrive(i);return}
+  if(!land[i])return;clearBuilding();if(reduced){arrive(i);return}
   if(mode==="land"||mode==="room")pos.copy(land[docked].dock);
   if(mode==="intro")pos.copy(spawn);
   const centers=land.map(x=>x.center);
@@ -133,16 +136,57 @@ function init(){
   mode="sail";target=waypoints.length?i:null;ui();el("tips").textContent="Sailing to "+projects[i][1]+" · steer to take over";
  }
  function arrive(i){tourScrollAt=performance.now()+600;el("tour-scroll-hint").hidden=!touring||i>=land.length-1;docked=i;seen.add(i);target=null;speed=0;drag=null;keys.clear();pos.copy(land[i].dock);mode="land";ui();const p=projects[i];el("arr-type").textContent=p[2];el("arr-title").textContent=p[1];el("arr-hook").textContent=p[3];el("prev").disabled=i===0;el("next").disabled=i===projects.length-1;el("arr-title").focus({preventScroll:true})}
+ function clearBuilding(){
+  if(!openBuilding)return;
+  openBuilding.cabinet.setOpen(0);openBuilding=null;exhibitPins.replaceChildren();
+ }
  function goInside(){
-  const p=projects[docked];mode="room";ui();el("exhibit-title").textContent=p[1]+" workshop";el("exhibits").replaceChildren();
-  if(!rooms.has(docked)){const room=interior(docked);batchStatic(room);rooms.set(docked,room)}
-  p[6].forEach(([v,u])=>{const b=document.createElement("button");b.textContent=v+" ↗";b.onclick=()=>showCard(docked,p[6].findIndex(l=>l[1]===u));el("exhibits").append(b)});
-  el("exhibits").firstElementChild?.focus();
+  if(mode!=="land")return;
+  const p=projects[docked],cabinet=land[docked].cabinet,props=cabinet.furnish(p[6].length);
+  const open={cabinet,props,progress:reduced?1:0,closing:false,buttons:[],pickables:props.map(a=>a.object)};
+  openBuilding=open;mode="room";ui();exhibitPins.replaceChildren();el("exhibits").replaceChildren();
+  el("exhibit-title").textContent=docked===6?"Inside the keeper’s cottage":"Inside "+p[1];
+  p[6].forEach(([label],i)=>{
+   const pick=()=>{if(openBuilding===open&&!open.closing)showCard(docked,i)};
+   const control=document.createElement("button");
+   control.type="button";control.textContent=label+" ↗";control.onclick=pick;el("exhibits").append(control);
+   const pin=document.createElement("button");
+   pin.type="button";pin.title=label;pin.setAttribute("aria-label",label);pin.textContent="+";pin.onclick=pick;pin.hidden=true;
+   exhibitPins.append(pin);open.buttons.push(pin);
+  });
+  cabinet.setOpen(open.progress);
+  el("out").focus({preventScroll:true});
+ }
+ function leaveBuilding(){
+  if(!openBuilding||openBuilding.closing)return;
+  if(reduced){clearBuilding();mode="land";ui();el("inside").focus({preventScroll:true});}
+  else{openBuilding.closing=true;openBuilding.buttons.forEach(b=>b.hidden=true);}
+ }
+ function updateBuilding(dt){
+  if(!openBuilding)return;
+  const o=openBuilding;
+  o.progress=T.MathUtils.clamp(o.progress+(o.closing?-dt/.66:dt/.93),0,1);
+  o.cabinet.setOpen(o.progress);
+  if(o.closing&&o.progress===0){clearBuilding();mode="land";ui();el("inside").focus({preventScroll:true});}
+ }
+ function positionExhibits(view){
+  const o=openBuilding;
+  if(!o||o.closing||o.progress<.77)return;
+  const pins=o.props.map(({anchor},i)=>{
+   anchor.getWorldPosition(work).project(view);
+   return {button:o.buttons[i],x:work.x,y:work.y,z:work.z};
+  });
+  // The list remains usable if small exhibit targets would overlap on a phone.
+  pins.forEach((pin,i)=>{
+   const {button,x,y,z}=pin;
+   button.hidden=z>=1||Math.abs(x)>.95||Math.abs(y)>.92||pins.some((other,j)=>j<i&&!other.button.hidden&&Math.abs(x-other.x)*world.clientWidth<74&&Math.abs(y-other.y)*world.clientHeight<68);
+   if(!button.hidden){button.style.left=((x+1)*50)+"%";button.style.top=((1-y)*50)+"%";}
+  });
  }
  function startGuidedTour(){touring=true;route(0)}
  el("startTour").onclick=startGuidedTour;
- el("chart").onclick=()=>{touring=false;if(mode==="chart"){mode=previousChart;ui();return}previousChart=mode==="sail"?"sail":"sail";target=null;mode="chart";speed=0;ui()};
- el("inside").onclick=goInside;el("card").onclick=()=>showCard(docked);el("prev").onclick=()=>route(docked-1);el("next").onclick=()=>route(docked+1);el("depart").onclick=()=>{if(docked>=0)pos.copy(land[docked].dock).add(new T.Vector3(0,0,1.8));sail()};el("out").onclick=()=>arrive(docked);
+ el("chart").onclick=()=>{touring=false;if(mode==="chart"){mode=previousChart;ui();return}clearBuilding();previousChart="sail";target=null;mode="chart";speed=0;ui()};
+ el("inside").onclick=goInside;el("card").onclick=()=>showCard(docked);el("prev").onclick=()=>route(docked-1);el("next").onclick=()=>route(docked+1);el("depart").onclick=()=>{if(docked>=0)pos.copy(land[docked].dock).add(new T.Vector3(0,0,1.8));sail()};el("out").onclick=leaveBuilding;
 
  function steerStart(){touring=false;if(mode==="chart"){mode="sail";ui()}target=null;el("tips").textContent="WASD or arrows · Space to boost"}
  const codes=new Set(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","KeyW","KeyA","KeyS","KeyD","Space"]);
@@ -154,14 +198,27 @@ function init(){
    if(!e.repeat&&!linkKey&&!["Tab","Shift","Control","Alt","Meta","Escape"].includes(e.key)){e.preventDefault();enterHarbor()}
    return;
   }
+  if(mode==="room"&&e.key==="Escape"){e.preventDefault();leaveBuilding();return;}
   if(e.code==="Enter"&&mode==="sail"&&!el("dock").hidden&&e.target===document.body){e.preventDefault();el("dock").click();return}
   if(!codes.has(e.code)||!["chart","sail"].includes(mode)||(e.code==="Space"&&e.target.matches("a,button")))return;
   e.preventDefault();steerStart();keys.add(e.code)
  });
  addEventListener("keyup",e=>keys.delete(e.code));addEventListener("blur",()=>{keys.clear();drag=null});
  el("touch").querySelectorAll("button").forEach(b=>{const k=b.dataset.key;b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);steerStart();keys.add(k)};b.onclick=()=>{if(!keys.has(k)&&document.activeElement===b){steerStart();keys.add(k);setTimeout(()=>keys.delete(k),130)}};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys.delete(k)});
- const c=renderer.domElement; const ray=new T.Raycaster(); const hitStone=new T.Plane(new T.Vector3(0,1,0),-2.3); const groundPoint=new T.Vector3();
- c.addEventListener("click",e=>{if(mode!=="room")return;const r=c.getBoundingClientRect();ray.setFromCamera(new T.Vector2(2*(e.clientX-r.left)/r.width-1,1-2*(e.clientY-r.top)/r.height),camera);if(!ray.ray.intersectPlane(hitStone,groundPoint)||Math.abs(groundPoint.z+1.3)>2.25||Math.abs(groundPoint.x)>5.6)return;const i=groundPoint.x<-2.12?0:groundPoint.x>2.12?2:1;showCard(docked,Math.min(i,projects[docked][6].length-1))});
+ const c=renderer.domElement,ray=new T.Raycaster(),pointer=new T.Vector2();
+ function pickExhibit(e){
+  if(mode!=="room"||!openBuilding||openBuilding.progress<.77||openBuilding.closing||dialog.open||directory.open)return null;
+  const r=c.getBoundingClientRect();
+  pointer.set(2*(e.clientX-r.left)/r.width-1,1-2*(e.clientY-r.top)/r.height);
+  ray.setFromCamera(pointer,camera);
+  const hit=ray.intersectObjects(openBuilding.pickables,true)[0];
+  if(!hit)return null;
+  let o=hit.object;
+  while(o&&o.userData.exhibitIndex===undefined)o=o.parent;
+  return o?.userData.exhibitIndex??null;
+ }
+ c.addEventListener("click",e=>{const i=pickExhibit(e);if(i!==null){(openBuilding.buttons[i].hidden?el("exhibits").children[i]:openBuilding.buttons[i]).focus({preventScroll:true});showCard(docked,i)}});
+ c.addEventListener("pointermove",e=>{if(mode==="room")c.style.cursor=pickExhibit(e)===null?"":"pointer";else if(c.style.cursor)c.style.cursor=""});
  c.onpointerdown=e=>{if(mode!=="sail"||e.button!==0)return;touring=false;c.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,steer:0,drive:0};target=null};
  c.onpointermove=e=>{if(!drag)return;drag.steer=T.MathUtils.clamp((e.clientX-drag.x)/50,-1,1);drag.drive=T.MathUtils.clamp((drag.y-e.clientY)/45,-1,1)};
  c.onpointerup=c.onpointercancel=c.onlostpointercapture=()=>drag=null;
@@ -173,9 +230,10 @@ function init(){
   if(now-lastRender<15)return;
   const goalDay=mode==="intro"?0:Number(dayMode==="day");
   let key=mode+":"+layout+":"+(mode==="room"?docked:"")+":"+dayMode;
-  if((mode==="chart"||mode==="room"||(reduced&&mode==="intro"))&&key===renderKey&&blendDay===goalDay){last=now;return}
+  if((mode==="chart"||(reduced&&mode==="intro"))&&key===renderKey&&blendDay===goalDay){last=now;return}
   renderKey=key;lastRender=now;
   const dt=Math.max(0,Math.min(.095,(now-last)/1000));last=now;
+  updateBuilding(dt);
   const time=reduced?0:now/1000;
   blendDay=reduced?goalDay:T.MathUtils.damp(blendDay,goalDay,3.7,dt);
   if(Math.abs(blendDay-goalDay)<.003)blendDay=goalDay;
@@ -224,11 +282,6 @@ function init(){
   beacon.userData.shaft.material.uniforms.brightness.value=dusk;beacon.userData.spot.intensity=168*dusk;
   seaUniforms.beaconDir.value.set(Math.sin(sweep),Math.cos(sweep));
   seaUniforms.t.value=time;seaUniforms.mapMode.value=mode==="chart"?1:0;
-  if(mode==="room"){
-    lastView=mode;
-    if(camera.fov!==55){camera.fov=55;camera.updateProjectionMatrix()}
-    camera.position.set(portrait()?7.5:9.9,7.9,portrait()?14:12.6);camera.lookAt(0,1.5,-1);renderer.render(rooms.get(docked),camera);return;
-  }
   let view=camera;
   let frameFov=55;
   if(mode==="intro"){
@@ -240,7 +293,7 @@ function init(){
   }else if(mode==="chart"){
    ortho.position.set(portrait()?-.1:3,115,7.7);ortho.lookAt(portrait()?0:2.9,0,7.49);view=ortho;
   }else{
-   if(mode==="land"){const a=land[docked];arrivalPose(a.center,a.dock,portrait(),camGoal,lookGoal)}
+   if(mode==="land"||mode==="room"){const a=land[docked];arrivalPose(a.center,a.dock,portrait(),camGoal,lookGoal)}
    else{
     if(lastView!=="sail"){
      chase=newCameraRig(heading);approach=null;
@@ -271,8 +324,9 @@ function init(){
   lastView=mode;
   if(view===camera&&Math.abs(camera.fov-frameFov)>.001){camera.fov=frameFov;camera.updateProjectionMatrix()}
   wildlife.update(time,mode!=="chart",!reduced);
-  petals?.update(time,view.position,mode==="sail"||mode==="land"||mode==="intro",blendDay);
+  petals?.update(time,view.position,mode==="sail"||mode==="land"||mode==="room"||mode==="intro",blendDay);
   for(const halo of lanternHalos)halo.quaternion.copy(view.quaternion);sky.visible=mode!=="chart";sky.position.copy(view.position);renderer.render(scene,view);
+  positionExhibits(view);
   if(!markers.hidden){
    const labels=[];
    land.forEach(({center},i)=>{

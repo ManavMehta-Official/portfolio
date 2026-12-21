@@ -566,7 +566,6 @@ function casinoHall(p){
  for(const side of [-1,1]){
   inkBox(g,side*1.24,2.31,1.82,.18,3.02,.21,cream);
   inkBox(g,side*1.42,1.10,1.98,.28,1.42,.29,gold);
-  paperLantern(g,side*1.37,1.66,2.23,.13);
  }
  for(const x of [-.56,0,.56]){
   inkBox(g,x,1.00,1.822,.52,1.23,.10,ink);
@@ -714,32 +713,34 @@ function torii(p,x,y,z,scale=1){
  return g;
 }
 function landmark(p,i){
- if(i===0){casinoHall(p);return;}
+ if(i===0)return casinoHall(p);
  if(i===6){
-  machiya(p,-2.65,-1.40,2.15,2.0,1.24,0xe1d1ac,3);
-  torii(p,2.06,0,.81,.71);classicLighthouse(p);return;
+  const cottage=machiya(p,-2.65,-1.40,2.15,2.0,1.24,0xe1d1ac,3);
+  torii(p,2.06,0,.81,.71);classicLighthouse(p);return cottage;
  }
  if(i===1){
   const g=machiya(p,-.36,-.58,4.24,2.71,2.17,0xbbc0a9,1);
   const crest=group(g,0,2.05,1.424);waveEmblem(crest,0,0,0,.36,0x9f5547);
-  pagoda(p,2.49,.04,-1.10,1.19,2.72,0x684f62,2);
+  pagoda(p,2.49,.04,-1.10,1.19,2.72,0x684f62,2);return g;
  }else if(i===2){
-  machiya(p,-1.35,-.48,3.38,2.55,2.0,0xd2bea0,0);
+  const workshop=machiya(p,-1.35,-.48,3.38,2.55,2.0,0xd2bea0,0);
   const g=machiya(p,1.8,.26,1.69,1.75,1.39,0x93a795,2);
-  noren(g,0,1.20,1.53,1.22,.53,0x627a6c);
+  noren(g,0,1.20,1.53,1.22,.53,0x627a6c);return workshop;
  }else if(i===3){
   const g=machiya(p,-.31,-.40,4.47,2.62,2.35,0xe2c7a1,2);
   noren(g,0,1.69,2.22,3.04,.49,0x9f514c);
   for(const x of [-2.54,2.46])paperLantern(g,x,1.71,1.85,.19);
+  return g;
  }else if(i===4){
-  machiya(p,-1.56,-.71,3.14,2.55,1.73,0xbfb29e,3);
+  const g=machiya(p,-1.56,-.71,3.14,2.55,1.73,0xbfb29e,3);
   pagoda(p,1.44,.03,-.75,1.97,3.87,0x985044,3);
-  torii(p,-.63,.01,1.68,.91);
+  torii(p,-.63,.01,1.68,.91);return g;
  }else{
-  machiya(p,0,-1.32,3.72,2.07,1.89,0xd3c4a3,1);
+  const g=machiya(p,0,-1.32,3.72,2.07,1.89,0xd3c4a3,1);
   const grid=group(p,0,.12,1.68);inkBox(grid,0,0,0,3.22,.16,2.38,0x664959);
   for(let x=0;x<6;x++)for(let z=0;z<4;z++)box(grid,(x-2.5)*.48,.086,(z-1.5)*.48,.48,.045,.48,(x+z)%2?0x627c6e:0xe1c59c);
   for(const [x,z,c] of [[-.7,.51,0x5f465d],[.76,-.45,0xf1d6ac]]){cyl(grid,x,.14,z,.23,.34,.19,c);cyl(grid,x,.36,z,.125,.214,.39,c);sphere(grid,x,.61,z,.119,c);}
+  return g;
  }
 }
 export function island(scene,i,preset){
@@ -768,7 +769,7 @@ export function island(scene,i,preset){
   box(p,x,.93,z,.708,.32,.421,sandstone[(i+row*2+j)%5]);
  }
  if(i!==6)box(p,0,.91,-.80,6.53,.53,4.25,0x945e58);
- landmark(town,i);
+ const cabinet=openingBuilding(town,landmark(town,i),i);
  if(i===2||i===3)torii(p,i===3?1.85:-2.7,.73,2.22,.73);
  timberLanding(p,i);
  for(let n=0;n<5;n++){
@@ -790,7 +791,7 @@ export function island(scene,i,preset){
   }
  }
  
- return {object:p,center:new T.Vector3(x,0,z),dock:new T.Vector3(x,0,z+8.3)};
+ return {object:p,center:new T.Vector3(x,0,z),dock:new T.Vector3(x,0,z+8.3),cabinet};
 }
 // Keep the wooded terraces continuous, even around corners. The navigable
 // boundary follows the same rounded-rectangle shape just before the rocks.
@@ -1274,29 +1275,94 @@ export function boat(scene){
  mountSternHardware(b);
  return b;
 }
-export function interior(i){
- const s=new T.Scene();s.background=new T.Color(0x483642);illum(s,true);
- for(const x of [-5.45,-2.8,2.8,5.45])shoji(s,x,.40,-4.25,1.30,2.92,true);
- noren(s,0,4.02,-4.11,1.62,.96,0xa85855);
- box(s,0,-.25,0,13,.38,9,0xb59873);
- for(let x=-6;x<=6;x+=.6)box(s,x,-.057,0,.018,.014,9,0x847c69);
- box(s,0,2.13,-4.4,13,4.3,.18,0x9b8170);box(s,-6.42,2.05,-.98,.17,4.14,6.9,0xb5aa92);
- for(const x of [-4.25,0,4.25]){
-  box(s,x,1.12,-1.3,2.4,2.28,1.61,0x875f4c);box(s,x,2.26,-1.30,2.49,.18,1.67,0xd1b68c);
-  box(s,x,3.17,-4.25,2.35,1.38,.16,0x6c6152);box(s,x,3.17,-4.15,2.1,1.15,.04,0xe9dab4);
+// This cutaway stays attached to its island, under the sailing camera.
+function openingBuilding(town,shell,i){
+ const [w,d]=[[5.95,3.38],[4.23,2.67],[3.43,2.54],[4.43,2.59],[3.15,2.54],[3.74,2.09],[2.17,1.98]][i];
+ const x=shell.position.x,z=shell.position.z;
+ const hinge=group(town,x,.10,z-d*.52);hinge.userData.batchBoundary=true;
+ hinge.add(shell);shell.position.set(0,-.10,d*.52);
+ let inside, props=[];
+ function furnish(count){
+  if(inside)return props;
+  inside=group(town,x,.09,z);inside.visible=false;
+  const accent=[0x895244,0x567583,0x4e8478,0xa9686d,0x65618a,0x567965,0xa45d47][i],frame=0x594456;
+  inkBox(inside,0,.07,0,w,.22,d,frame);
+  inkBox(inside,0,.205,0,w*.97,.08,d*.96,0xd4ae7d);
+  for(let row=1;row<8;row++)box(inside,0,.249,d*(row/8-.5),w*.95,.012,.018,0x9a704f);
+  inkBox(inside,0,.53,-d*.45,w*.98,.60,.12,accent);
+  inkBox(inside,0,.854,-d*.45,w,.085,.16,0xe5c09a);
+  for(const side of [-1,1]){
+   inkBox(inside,side*w*.48,.385,-d*.083,.13,.40,d*.76,frame);
+   inkBox(inside,side*w*.48,.607,-d*.083,.16,.07,d*.79,0xe5c09a);
+  }
+  box(inside,0,.255,d*.27,w*.70,.015,d*.25,accent);
+  for(let j=0;j<count;j++){
+   const px=(j-(count-1)*.5)*w/(count+1),obj=group(inside,px,.27,(j%2?-.15:.12)*d);
+   obj.scale.setScalar(Math.min(1.18,w/(count*1.24)));
+   obj.userData.exhibitIndex=j;
+   inkBox(obj,0,.14,0,.82,.29,.71,0x94664d);
+   inkBox(obj,0,.32,0,.93,.09,.82,0xe4bf89);
+   addExhibit(obj,i,j,accent);
+   const anchor=group(obj,0,1.04,0);
+   batchStatic(obj);props.push({object:obj,anchor});
+  }
+  return props;
  }
- const g=group(s,0,2.39,-1.05);g.scale.setScalar(.43);landmark(g,i);
- cyl(s,0,-.036,2.02,2.28,2.28,.035,0xb66c58,32);
- for(const x of [-4.3,4.3]){const g=group(s,x,2.37,-1.2);for(let j=0;j<4;j++){const o=box(g,(j-1.5)*.17,.44,0,.14,.87,.56,[0x38626d,0xba6e58,0xaaa178,0xf1d49b][j]);o.rotation.z=.05*(j-2)}}
- for(let j=0;j<3;j++)paperLantern(s,-4+j*4,4.16,-1,.235);
- return s;
+ function prepare(){batchStatic(hinge);}
+ function setOpen(amount){
+  const u=Math.max(0,Math.min(1,amount)),turn=u*u*(3-2*u);
+  hinge.rotation.x=-1.93*turn;
+  if(inside){
+   inside.visible=u>.08;
+   const reveal=Math.min(1,Math.max(.01,(u-.09)/.48));
+   for(const {object} of props)object.position.y=.27-.41*(1-reveal)**2;
+  }
+ }
+ return {hinge,prepare,furnish,setOpen};
+}
+function addExhibit(p,i,j,accent){
+ const bone=0xffe6bb,mint=0xace0ae,ink=0x302a46;
+ const book=(x,color,rot=0)=>{
+  const cover=group(p,x,.60,0);cover.rotation.z=rot;
+  luminous(box(cover,0,0,0,.43,.49,.12,color),color);
+  box(cover,.016,-.02,.072,.35,.41,.036,bone);
+  box(cover,-.18,0,.093,.07,.46,.019,color);
+  for(let row=0;row<3;row++)box(cover,.033,.11-row*.09,.094,.20-row*.025,.018,.018,ink);
+ };
+ if(i===0&&j===0){
+  cyl(p,0,.43,0,.34,.30,.18,0x5f423d,20);
+  luminous(cyl(p,0,.532,0,.31,.31,.035,0x448b71,20),0x448b71);
+  for(let k=0;k<3;k++){
+   const card=box(p,(k-1)*.09,.562,-.08,.108,.016,.16,bone);card.rotation.y=(k-1)*.28;
+   cyl(p,.17,.58+k*.035,.11,.051,.051,.022,k%2?0xb23c46:0xe9d49b,10);
+  }
+ }else if(i===0){book(-.14,mint,.24);book(.14,0xb2a1e0,-.20);}
+ else if(i===1){
+  inkBox(p,0,.56,0,.68,.34,.15,ink);
+  luminous(box(p,0,.755,.007,.68,.091,.17,bone),bone);
+  for(let k=0;k<4;k++){const q=box(p,(k-1.5)*.147,.77,.100,.06,.07,.018,ink);q.rotation.z=-.49;}
+  box(p,0,.57,.09,.42,.036,.04,bone);
+ }else if(i===2){
+  inkBox(p,0,.63,0,.37,.56,.10,ink);
+  luminous(box(p,0,.637,.057,.31,.47,.028,0x81c4ac),0x81c4ac);
+  inkBox(p,0,.532,.075,.16,.08,.025,ink);
+ }else if(i===3){book(-.15,0x6c91a6,.22);book(.13,0xc57e86,-.22);}
+ else if(i===4){book(0,accent,-.16);}
+ else if(i===5){
+  const color=j?0xf1d9a3:0x6d5061;
+  cyl(p,0,.43,0,.14,.20,.14,color,12);
+  cyl(p,0,.58,0,.08,.13,.26,color,12);
+  sphere(p,0,.75,0,.093,color);
+ }else{book(0,[mint,0x8cb4d8,0xf1c888][j],(j-1)*.12);}
 }
 
 // Bake stationary props into material batches so the sailing camera does not
 // submit hundreds of individual trees and blocks on mobile.
 export function batchStatic(root){
  root.updateWorldMatrix(true,true);const inverse=root.matrixWorld.clone().invert(), groups=new Map(), used=[], outlines=[], stamps=new Map();
- root.traverse(m=>{// Terrain ribbons and the summit are already batched, with per-vertex tints.
+ root.traverse(m=>{// Keep the animated shell out of the world batch.
+  for(let node=m;node&&node!==root;node=node.parent)if(node.userData.batchBoundary)return;
+  // Terrain ribbons and the summit are already batched, with per-vertex tints.
   if(m.userData.inkStamp){
    const color=m.material.color.getHex(), bucket=stamps.get(color)||[];
    const g=m.geometry.clone().applyMatrix4(inverse.clone().multiply(m.matrixWorld));
