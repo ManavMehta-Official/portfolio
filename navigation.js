@@ -52,7 +52,7 @@ export function stepSteering(rate, goal, dt) {
 }
 
 // The framing is keyed to the island perimeter, not to its dock.
-export const shoreCameraRange=17;
+export const shoreCameraRange=13.9;
 export function closestCameraShore(land,boat){
  let closest=null,range=shoreCameraRange;
  for(const island of land){
@@ -72,7 +72,7 @@ export function updateCameraRig(rig,{boat,heading,turnRate=0,speed,shoreRange,po
  const turn=angularDelta(rig.heading,heading+turnRate*.105);
  rig.heading=ease(rig.heading,rig.heading+turn,5.2,dt);
  const paceGoal=smooth(1.5,21,Math.abs(speed));
- const dockGoal=approach?1-smooth(10.7,shoreCameraRange,shoreRange):0;
+ const dockGoal=approach?1-smooth(9.35,shoreCameraRange,shoreRange):0;
  rig.pace=ease(rig.pace,paceGoal,3.35,dt);
  rig.dock=ease(rig.dock,dockGoal,2.30,dt);
  const pace=rig.pace,x=Math.sin(rig.heading),z=Math.cos(rig.heading);

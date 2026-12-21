@@ -57,10 +57,10 @@ test('camera eases wider at speed, lifts at a shore, and returns to chase',()=>{
  frames({});const idle=eye.clone(),fov=rig.fov;
  frames({speed:22},1);assert.ok(eye.y-idle.y<.09&&rig.fov-fov<.2);
  frames({speed:22});assert.ok(eye.z<idle.z-2&&rig.fov>fov+5);
- const preShoreY=eye.y;frames({shoreRange:2},1);assert.ok(eye.y-preDockY<.7);
+ const preShoreY=eye.y;frames({shoreRange:2},1);assert.ok(eye.y-preShoreY<.7);
  frames({shoreRange:2});assert.ok(eye.y>9&&eye.z<idle.z&&target.z>5);
  frames({shoreRange:26});assert.ok(eye.distanceTo(idle)<.09);
- frames({shoreRange:10,speed:22});assert.ok(eye.y>19);
+ frames({shoreRange:9,speed:22});assert.ok(eye.y>19);
 });
 test('adaptive framing keeps the boat visible from a narrow phone near the dock',()=>{
  for(const aspect of [16/10,390/844,320/740])for(const [speed,shoreRange,guided] of [[0,30,false],[22,30,false],[1,9,false],[12,12,true]]){

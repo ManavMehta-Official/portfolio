@@ -69,7 +69,7 @@ function lantern(p,x,y,z,seed=0){
  box(p,x,y+.93,z,.24,.06,.24,0x3a354f);
  glow(p,x,y+.02,z,3.5,true);glow(p,x,y+1.05,z,.73);
 }
-export const points=[[-24,-12],[1,-23],[25,-9],[-23,15],[-2,31],[25,18],[0,3]];
+export const points=[[-28,-15],[2,-27],[29,-11],[-27,17],[-4,35],[29,22],[0,3]];
 const tones=[0x717e66,0x7c826d,0x8d8b65,0x7d8a6c,0x687c63,0x708479,0x77876a];
 const grass=[0x74865a,0x838264,0xa36d52,0x758456,0x9e874c,0x548176,0x697d4f];
 export const random=(i,seed=0)=>{const n=Math.sin(i*29.9817+seed*53.089)*41993.138;return n-Math.floor(n)};
@@ -581,8 +581,8 @@ function casinoHall(p){
  inkBox(g,0,.427,2.57,1.04,.016,.43,red);
  // The real Playroom mark sits above a full-width theater marquee.
  // Mount the sign in front of the roofline so the approach camera can see it.
- for(const x of [-.84,.84])inkBox(g,x,3.8,1.86,.17,.18,1.28,gold);
- playroomBadge(g,3.84,2.47,2.75);
+ for(const x of [-.55,.55])inkBox(g,x,3.94,1.82,.14,.15,1.16,gold);
+ playroomBadge(g,4.01,2.35,1.88);
  inkBox(g,0,1.74,1.945,3.66,.75,.38,gold);
  inkBox(g,0,1.75,2.151,3.42,.54,.07,ink);
  marqueeWord(g,"PLAYROOM",1.75,2.194,.081);

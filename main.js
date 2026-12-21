@@ -63,7 +63,7 @@ function init(){
  seaUniforms.beaconOrigin.value.set(land[6].center.x,land[6].center.z);
  const vessel=boat(scene),wake=waterWake(scene,waveGLSL);
  let mode=location.hash==="#world"?"sail":"intro",previousChart="sail",last=performance.now(),speed=0,heading=-2.73, target=null,docked=-1,drag=null,waypoints=[],bank=0,yawRate=0,lastRender=0,renderKey="",layout=0;
- const spawn=new T.Vector3(9.6,0,43), pos=spawn.clone(), pivot=new T.Vector3(0,0,5), camPos=new T.Vector3(12,11.5,60), focus=new T.Vector3(-.8,2.1,24), keys=new Set(), seen=new Set();
+ const spawn=new T.Vector3(11,0,47), pos=spawn.clone(), pivot=new T.Vector3(0,0,5), camPos=new T.Vector3(12,11.5,60), focus=new T.Vector3(-.8,2.1,24), keys=new Set(), seen=new Set();
  const pins=projects.map((p,i)=>{const b=document.createElement("button");b.textContent=p[1];if(i===0){b.classList.add("playroom-pin");b.insertAdjacentHTML("afterbegin",playroomLogo);}b.addEventListener("click",()=>route(i));markers.append(b);return b});
  let chase=newCameraRig(heading), lastView=null, departure=null, approach=null;
  let touring=false,tourScrollAt=0,touchStart=null,wheelSum=0,lastWheel=0;
@@ -233,7 +233,7 @@ function init(){
   let frameFov=55;
   if(mode==="intro"){
    const drift=reduced?0:Math.sin(time*.30)*.32;
-   camPos.set((portrait()?16.8:21.2)+drift,portrait()?13.4:15.6,portrait()?65:67.5);
+   camPos.set((portrait()?18.2:22.6)+drift,portrait()?13.4:15.6,portrait()?69:71.5);
    focus.set(portrait()?-3.4:-6.8,portrait()?4.5:5.2,portrait()?16:9.1);
    frameFov=portrait()?52:49;
    camera.position.copy(camPos);camera.lookAt(focus);

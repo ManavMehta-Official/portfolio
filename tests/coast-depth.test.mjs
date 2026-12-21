@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Box3,Raycaster,PerspectiveCamera,Scene,Vector3} from 'three';
-import {arrivalPose,routeAround,waterLeg} from '../navigation.js';
+import {arrivalPose,routeAround,waterLeg,shoreCameraRange,closestCameraShore} from '../navigation.js';
 import {points,cherryColors,constrainToLagoon,island,lighthouseLamp,distantShore,batchStatic} from '../scenery.js';
 import {waterHeight,seaVertexShader} from '../night.js';
 
@@ -36,7 +36,7 @@ test('all shores stop the boat and routes remain inside the new lagoon',()=>{
   assert.ok(Math.abs(v.x)<=54.3&&Math.abs(v.z-4)<=59.7+.001);
  }
  const cs=points.map(([x,z])=>new Vector3(x,0,z)), docks=cs.map(c=>c.clone().add(new Vector3(0,0,8.3)));
- const spawn=new Vector3(9.6,0,43);
+ const spawn=new Vector3(11,0,47);
  for(const origin of [spawn,...docks])for(const goal of docks){
   const route=routeAround(origin,goal,cs);assert.ok(route.length);
   route.forEach((v,i)=>{assert.ok(waterLeg(i?route[i-1]:origin,v,cs));assert.equal(constrainToLagoon(v.clone()),false)});
@@ -163,9 +163,20 @@ test('the raised Playroom badge is drawn in front of the building and readable f
  arrivalPose(center,dock,true,eye,look);
  cam.position.copy(eye);cam.lookAt(look);scene.updateMatrixWorld(true);cam.updateMatrixWorld();
  const mid=logo.getWorldPosition(new Vector3());
- const l=logo.localToWorld(new Vector3(-1,0,.13)).project(cam),r=logo.localToWorld(new Vector3(1,0,.13)).project(cam);
- assert.ok((r.x-l.x)*390/2>42);
+ const l=logo.localToWorld(new Vector3(-.9,0,.13)).project(cam),r=logo.localToWorld(new Vector3(.9,0,.13)).project(cam);
+ const pixels=(r.x-l.x)*390/2;
+ assert.ok(pixels>33&&pixels<55,pixels);
  const ray=new Raycaster(eye,mid.clone().sub(eye).normalize());
  const hits=ray.intersectObject(object,true);
  assert.ok(hits.length>0&&hits[0].object.parent===logo);
+});
+
+test('there is open chase-camera water between every pair of islands and at launch',()=>{
+ const land=points.map(([x,z])=>({center:new Vector3(x,0,z)}));
+ for(let i=0;i<land.length;i++)for(let j=0;j<i;j++){
+  assert.ok(land[i].center.distanceTo(land[j].center)>2*shoreCameraRange+1);
+  const mid=land[i].center.clone().lerp(land[j].center,.5);
+  assert.equal(closestCameraShore([land[i],land[j]],mid),null);
+ }
+ assert.equal(closestCameraShore(land,new Vector3(11,0,47)),null);
 });

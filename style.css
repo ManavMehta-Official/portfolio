@@ -275,3 +275,6 @@
 }
 #world #opening :is(#opening-tour,#enter-harbor) svg{color:currentColor}
 #world #beacons .playroom-pin-mark{width:23px;height:23px;vertical-align:middle;margin:-3px 5px -3px 0}
+
+/* Keep the text-only visit count legible against the daytime sea. */
+#world[data-lighting="day"] #progress{color:#fff;text-shadow:0 1px 3px #172539a6}
