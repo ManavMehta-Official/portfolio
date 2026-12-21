@@ -192,6 +192,7 @@
 @media(prefers-reduced-motion:reduce){#world[data-opening="leaving"] .harbor-name{animation:none}}
 
 /* Opening bio and compact nautical CTA. */
-.opening-role{margin:0 0 .62em;color:#f2bfb7;font-size:clamp(12px,1.1vw,16px);font-weight:680;letter-spacing:.025em;line-height:1.25}
+.opening-role{margin:0 0 .55em;color:#ffd6b6;font-size:clamp(16px,1.55vw,24px);font-weight:780;letter-spacing:-.018em;line-height:1.18;text-wrap:pretty;text-shadow:0 2px 12px #100d22}
 .opening-summary{margin:0}
-#enter-harbor svg{flex:none}
+#world #enter-harbor{font-size:clamp(14px,1.15vw,17px);font-weight:780;line-height:1.1;letter-spacing:.015em;gap:10px;padding-inline:16px}
+#enter-harbor svg{flex:none;color:#6f463e;width:18px;height:18px}
