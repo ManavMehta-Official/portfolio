@@ -456,8 +456,6 @@ function init(){
    meow.hidden=!bubble;
    if(bubble){
     meow.style.left=bubble.x+"px";meow.style.top=bubble.y+"px";
-    meow.style.setProperty("--tail-offset",bubble.tail+"px");
-    meow.toggleAttribute("data-tail-up",bubble.tailUp);
    }
   }else positions=placeExhibitPills(anchors,width,height,blockers);
   positions.forEach((p,i)=>{

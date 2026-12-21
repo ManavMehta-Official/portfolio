@@ -1181,11 +1181,13 @@ const keeperPaint={
  oak:0xb88a67, walnut:0x725146, plaster:0xe0bd98, ink:0x41373f, apricot:0xf0ac76,
  stone:0x93877f, berry:0xa55e5a, linen:0xf4daaa
 };
+const keeperSite={x:-2.40,z:3.05,yaw:-.50,spread:1.63};
 function keeperCottage(town){
- const c=keeperPaint, deck=.396, half=1.820, end=1.180, h=1.57, spread=1.22;
- // Extend to the west rather than toward the lighthouse. Every room panel and the roof
- // shares the same local scale, so all four hinges remain seated on the wider foundation.
- const g=group(town,-3.17-half*(spread-1),0,2.48);g.scale.x=spread;
+ const c=keeperPaint, deck=.396, half=1.820, end=1.180, h=1.57;
+ const {x:edgeX,z:edgeZ,yaw,spread}=keeperSite;
+ // Turn the long facade to fit the western shore and leave room for the rear hinge by the tower.
+ const g=group(town,edgeX-Math.cos(yaw)*half*spread,0,edgeZ+Math.sin(yaw)*half*spread);
+ g.rotation.y=yaw;g.scale.x=spread;
  g.userData.facet="keeper-cottage";g.userData.batchBoundary=true;
  // The new west end sits over lower rock. Sink the masonry course into the slope.
  inkBox(g,0,-.164,.020,3.652,.283,2.427,0x82756e);
@@ -1232,7 +1234,12 @@ function keeperCottage(town){
    inkBox(p,x,y-hh*.5-.060,.171,ww+.183,.066,.165,c.trim);
   };
   if(name==="front"){
-   window(-.855,.923,.706,.736);
+   window(-1.158,.923,.450,.703,false);
+   window(-.567,.923,.450,.703,false);
+   for(const u of [-1.489,-.234]){
+    inkBox(p,u,.923,.135,.120,.757,.073,c.moss);
+    for(let j=0;j<5;j++)box(p,u,.923+(j-2)*.119,.176,.085,.016,.018,c.sage);
+   }
    // The longer façade gains a cedar joint, a door light, and a small brass nameplate.
    box(p,-.159,.783,.094,.037,1.44,.047,c.trim);
    inkBox(p,1.258,.976,.135,.136,.291,.096,c.walnut);
@@ -1349,7 +1356,11 @@ export function island(scene,i,preset){
   if(z>2.8&&Math.abs(x)<3.83)continue;
   if(i===4&&Math.abs(Math.abs(x)-3.95)<1.44&&Math.abs(z-.82)<1.95)continue;
   if(i===0&&Math.abs(Math.abs(x)-4.25)<.77&&Math.abs(z)<1.83)continue;
-  if(i===6&&x<-1.67&&z>-.65&&z<4.05)continue;
+  if(i===6){
+   const {x:edgeX,z:edgeZ,yaw,spread}=keeperSite,cs=Math.cos(yaw),sn=Math.sin(yaw);
+   const dx=x-edgeX,dz=z-edgeZ,along=(dx*cs-dz*sn)/spread+1.82,across=dx*sn+dz*cs;
+   if(Math.abs(along)<2.54&&Math.abs(across)<2.47)continue; // clear the cottage and its folding panels
+  }
   if(j<13){
    const h=.9+1.12*random(j+11,i);
    if([2,3,4,5].includes(i)&&j%4===1)cherry(p,x,.72,z,h*1.17,j+i*29);
@@ -2355,53 +2366,51 @@ function caseLabFoldout(lab){
  return {hinge,focus,prepare,furnish,setOpen};
 }
 function gingerKeeperCat(obj){
- const c=keeperPaint,marmalade=0xe49a58,tiger=0xba673d,cream=0xffdfac,rose=0xe59993;
+ const c=keeperPaint, ginger=0xe7aa78, warm=0xeeb88b, cream=0xffe5c2, rose=0xcb9292, ink=0x534047;
  function ell(p,x,y,z,r,sx,sy,sz,color){
-  const o=sphere(p,x,y,z,r,color);o.scale.set(sx,sy,sz);return o;
+  const o=useSoft(mesh(p,new T.SphereGeometry(r,20,13),color,x,y,z),color);
+  o.scale.set(sx,sy,sz);return o;
  }
- // A soft oval cushion, round haunches, and a curled tail.
  rounded(obj,0,.057,0,.94,.119,.689,c.berry,.044);
  rounded(obj,0,.114,0,.913,.040,.662,0xbc7972,.014);
- ell(obj,0,.349,-.057,.294,.83,1.04,.65,marmalade);
- ell(obj,0,.376,.081,.206,.72,1.06,.36,cream);
+ ell(obj,0,.354,-.056,.273,.90,1.08,.74,ginger);
+ ell(obj,0,.376,.099,.202,.76,1.06,.45,cream);
  for(const s of [-1,1]){
-  ell(obj,s*.207,.256,-.068,.172,.83,.78,.93,marmalade);
-  ell(obj,s*.119,.180,.105,.129,.72,.51,1.09,cream);
-  for(const dx of [-.023,.023])box(obj,s*.119+dx,.173,.235,.011,.024,.028,tiger);
+  ell(obj,s*.182,.247,-.095,.170,.88,.76,1.04,ginger);
+  ell(obj,s*.119,.185,.093,.122,.86,.59,1.25,cream);
  }
- const path=new T.CatmullRomCurve3([[.199,.27,-.16],[.351,.218,-.14],[.430,.176,.019],[.398,.169,.178],[.292,.171,.234]].map(p=>new T.Vector3(...p)));
- for(let j=0;j<7;j++){
-  const outline={getPoint:t=>path.getPoint((j+t)/7)};
-  const curve=new T.Curve();curve.getPoint=outline.getPoint;
-  mesh(obj,new T.TubeGeometry(curve,4,.057-j*.003,8,false),j%2?tiger:marmalade,0,0,0);
+ // The tucked tail is one soft, unstriped volume.
+ const tail=new T.CatmullRomCurve3([[.169,.252,-.163],[.321,.213,-.150],[.421,.173,-.019],
+  [.383,.172,.160],[.260,.177,.233]].map(p=>new T.Vector3(...p)));
+ useSoft(mesh(obj,new T.TubeGeometry(tail,22,.053,10,false),ginger,0,0,0),ginger);
+ ell(obj,.260,.177,.233,.053,1,1,1,ginger);
+ const head=group(obj,0,.600,.038);
+ head.rotation.z=.091;
+ ell(head,0,0,0,.296,1.02,.873,.84,warm);
+ function ear(sign,scale,z,color){
+  const a=new T.Shape().moveTo(-.090*scale,-.058*scale)
+   .quadraticCurveTo(-.103*scale,.030*scale,sign*.016*scale,.136*scale)
+   .quadraticCurveTo(sign*.043*scale,.173*scale,sign*.068*scale,.141*scale)
+   .quadraticCurveTo(sign*.107*scale,.064*scale,.090*scale,-.045*scale).closePath();
+  mesh(head,new T.ExtrudeGeometry(a,{depth:.032,bevelEnabled:true,bevelThickness:.020,bevelSize:.019,bevelSegments:3,curveSegments:10}),color,sign*.162,.159,z);
  }
- ell(obj,.292,.171,.234,.042,1,1,1,marmalade);
- const head=group(obj,-.014,.565,.015);
- head.rotation.z=.065;
- ell(head,0,0,0,.266,1.04,.78,.82,marmalade);
- function ear(s,scale,z,color){
-  const x=s*.164,y=.137,a=new T.Shape().moveTo(-.119*scale,-.044*scale)
-   .quadraticCurveTo(-.113*scale,.039*scale,s*.018*scale,.187*scale)
-   .quadraticCurveTo(s*.043*scale,.222*scale,s*.072*scale,.182*scale)
-   .quadraticCurveTo(s*.126*scale,.089*scale,.115*scale,-.051*scale).closePath();
-  mesh(head,new T.ExtrudeGeometry(a,{depth:.040,bevelEnabled:true,bevelThickness:.014,bevelSize:.014,bevelSegments:2,curveSegments:9}),color,x,y,z);
- }
- for(const s of [-1,1]){
-  ear(s,1,.008,tiger);ear(s,.70,.056,rose);
-  ell(head,s*.096,-.076,.179,.094,.95,.74,.48,cream);
-  const iris=ell(head,s*.108,.029,.182,.062,.85,1.05,.69,0x7d946c);
-  iris.rotation.z=-s*.15;
-  ell(head,s*.108,.027,.220,.040,.77,1.12,.35,0x2e302b);
-  luminous(ell(head,s*.108-.014,.045,.232,.015,.91,.95,.32,cream),cream);
-  for(let j=0;j<3;j++){
-   const fan=box(head,s*(.206+j*.003),-.069-j*.025,.195,.122-.012*j,.010,.010,0x996542);
-   fan.rotation.z=s*(.16-j*.17);
+ for(const sign of [-1,1]){
+  ear(sign,1,-.039,warm);ear(sign,.64,.008,0xebb4a3);
+  ell(head,sign*.119,-.119,.169,.133,1.06,.72,.59,cream);
+  ell(head,sign*.109,.051,.199,.081,.92,1.07,.70,0x809678);
+  ell(head,sign*.111,.056,.241,.060,.88,1.08,.43,0x2e2c31);
+  luminous(ell(head,sign*.111-.016,.082,.260,.021,.95,1,.43,cream),cream);
+  luminous(ell(head,sign*.111+.017,.038,.263,.008,1,1,.40,cream),cream);
+  for(let j=0;j<2;j++){
+   const y=-.106-j*.033;
+   bough(head,[sign*.204,y,.231],[sign*(.310-j*.018),y+(.015-j*.017),.210],.0045,0xa98372);
   }
-  const brow=box(head,s*.102,.112,.183,.025,.063,.022,tiger);brow.rotation.z=s*.27;
  }
- ell(head,0,-.074,.246,.033,1.06,.59,.48,rose);
- box(head,0,-.104,.235,.008,.038,.010,tiger);
- box(head,0,.133,.170,.022,.071,.017,tiger);
+ ell(head,0,-.109,.225,.088,1.55,.69,.46,cream);
+ ell(head,0,-.083,.273,.034,1.09,.63,.47,rose);
+ const smile=new T.CatmullRomCurve3([[-.051,-.149,.269],[-.033,-.155,.270],[0,-.133,.277],
+  [.028,-.152,.272],[.049,-.146,.267]].map(p=>new T.Vector3(...p)));
+ mesh(head,new T.TubeGeometry(smile,15,.0057,6,false),ink,0,0,0);
 }
 function keeperPlaque(obj,kind){
  const c=keeperPaint, colors=[0x4c9bd1,0x34313f,0x2b75ac],color=colors[kind];

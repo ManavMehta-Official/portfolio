@@ -378,7 +378,7 @@ export function placeExhibitPills(anchors,width,height,blockers=[]){
 // Cottage chips are signposts, not overlays on the logos. Place them around
 // the actual projected plaques, then give the cat whatever space is left.
 const keeperBox=(x,y,w,h)=>({left:x-w/2,right:x+w/2,top:y-h/2,bottom:y+h/2});
-export function placeKeeperOverlays({anchors,faces,cat,width,height,blockers=[],bubbleWidth=64,bubbleHeight=34}){
+export function placeKeeperOverlays({anchors,faces,cat,width,height,blockers=[],meowWidth=52,meowHeight=20}){
  const occupied=[...blockers,...faces.filter(Boolean)];
  const fits=(b,gap=4)=>b.left>=6&&b.right<=width-6&&b.top>=6&&b.bottom<=height-6&&
   !occupied.some(o=>overlapped(b,o,gap));
@@ -401,13 +401,13 @@ export function placeKeeperOverlays({anchors,faces,cat,width,height,blockers=[],
  });
  let bubble=null;
  if(cat&&!cat.hidden&&cat.x>=0&&cat.x<=width&&cat.y>=0&&cat.y<=height){
-  const half=bubbleWidth/2,above=cat.y-12,below=cat.y+51;
+  const half=meowWidth/2,above=cat.y-9,below=cat.y+38;
   const choices=[[cat.x,above],[cat.x-46,above],[cat.x+46,above],[cat.x-57,above+20],[cat.x+57,above+20],
-   [cat.x-53,below,true],[cat.x+53,below,true],[cat.x-30,below+12,true],[cat.x+30,below+12,true]];
-  for(const [rawX,y,tailUp=false] of choices){
+   [cat.x-53,below],[cat.x+53,below],[cat.x-30,below+12],[cat.x+30,below+12]];
+  for(const [rawX,y] of choices){
    const x=Math.max(half+7,Math.min(width-half-7,rawX));
-   const b=keeperBox(x,y-bubbleHeight/2,bubbleWidth,bubbleHeight+10);
-   if(fits(b)){bubble={x,y,tail:Math.max(-20,Math.min(20,cat.x-x)),tailUp};break;}
+   const b=keeperBox(x,y-meowHeight/2,meowWidth,meowHeight+6);
+   if(fits(b)){bubble={x,y};break;}
   }
  }
  return {spots,bubble};

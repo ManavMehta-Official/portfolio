@@ -32,7 +32,7 @@ test("the closer cottage camera leaves all three actual social plaques and chips
   for(const [i,s] of spots.entries())if(s){
    const b={left:s.x-anchors[i].width/2,right:s.x+anchors[i].width/2,top:s.y-13,bottom:s.y+13};
    assert.ok(faces.filter(Boolean).every(f=>!overlap(b,f)),`chip covers logo at ${width}×${height}`);
-   assert.ok(!overlap(b,{left:bubble.x-32,right:bubble.x+32,top:bubble.y-34,bottom:bubble.y+4}));
+   assert.ok(!overlap(b,{left:bubble.x-26,right:bubble.x+26,top:bubble.y-20,bottom:bubble.y+3}));
   }
  }
 });

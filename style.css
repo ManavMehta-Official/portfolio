@@ -808,20 +808,13 @@ body:has(#world[data-lighting="day"]) #details[data-view]{
 }
 
 
-/* The speech bubble follows the cat in the scene, rather than covering the room. */
+/* Plain ambient text follows the kitten; no card, border or speech tail. */
 #cat-meow{
  position:absolute;z-index:2;pointer-events:none;transform:translate(-50%,-100%);
- padding:7px 13px;border-radius:15px;background:#fff7e7;color:#523322;
- border:1px solid #d6a87d;box-shadow:0 4px 18px #21172f33;
- font:700 14px/1.2 system-ui,sans-serif;white-space:nowrap;
- animation:cat-meow-in .24s ease-out both;
+ color:#fff1d5;text-shadow:0 1px 2px #281924,0 1px 6px #21172f;
+ font:italic 700 15px/1.2 system-ui,sans-serif;white-space:nowrap;
+ animation:cat-meow-in .26s ease-out both;
 }
-#cat-meow::after{
- content:"";position:absolute;top:100%;left:50%;width:8px;height:8px;
- transform:translate(calc(-50% + var(--tail-offset,0px)),-4px) rotate(45deg);background:#fff7e7;
- border-right:1px solid #d6a87d;border-bottom:1px solid #d6a87d;
-}
-#cat-meow[data-tail-up]::after{top:0;transform:translate(calc(-50% + var(--tail-offset,0px)),-5px) rotate(225deg)}
 #cat-meow[hidden]{display:none}
-@keyframes cat-meow-in{from{opacity:0;transform:translate(-50%,-87%) scale(.93)}to{opacity:1;transform:translate(-50%,-100%) scale(1)}}
+@keyframes cat-meow-in{from{opacity:0;transform:translate(-50%,-74%)}to{opacity:1;transform:translate(-50%,-100%)}}
 @media(prefers-reduced-motion:reduce){#cat-meow{animation:none}}

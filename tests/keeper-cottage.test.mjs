@@ -9,6 +9,12 @@ test("Keeper's cottage uses four outward folding walls and carries four directly
  const lamp=lighthouseLamp(a);assert.ok(lamp.position.y>5.9);assert.equal(lamp.userData.shaft.name,"lighthouse-golden-beam");
  const props=c.furnish(4);assert.deepEqual(props.map(p=>p.object.name),["keeper-ginger-cat","keeper-twitter","keeper-github","keeper-linkedin"]);
  assert.equal(c.walls.length,4);
+ const home=c.walls[0].parent;
+ const base=a.object.getObjectByName("keeper-stone-footing");
+ assert.ok(base);
+ const length=base.localToWorld(new Vector3(-1.77,0,0)).distanceTo(base.localToWorld(new Vector3(1.77,0,0)));
+ assert.ok(length>=5.45,`the closed foundation must read as substantially longer, got ${length}`);
+
  c.prepare();batchStatic(scene);
  for(const u of [0,.21,.50,1,0]){
   c.setOpen(u);scene.updateMatrixWorld(true);
@@ -20,7 +26,7 @@ test("Keeper's cottage uses four outward folding walls and carries four directly
    const angle=wall.rotation[axis]*dir;
    if(u<=start)assert.equal(Math.abs(angle),0);
    else if(u===1){
-    const p=wall.getWorldPosition(new Vector3()),t=wall.localToWorld(new Vector3(0,1,0)).sub(p);
+    const p=home.worldToLocal(wall.getWorldPosition(new Vector3())),t=home.worldToLocal(wall.localToWorld(new Vector3(0,1,0))).sub(p);
     assert.ok(Math.abs(angle-Math.PI/2)<1e-9);
     assert.ok(t.x*Math.sign(wall.position.x)+t.z*Math.sign(wall.position.z)>.99);
    }else assert.ok(angle>0&&angle<Math.PI/2);
@@ -49,6 +55,6 @@ test("Keeper's cottage uses four outward folding walls and carries four directly
   const widths=w<661?[43,52,51,61]:[56,68,61,74];
   const placed=placeExhibitPills(labels.map(([x,y],i)=>({x,y,width:widths[i],height:27})),w,h,[{left:0,right:w,top:0,bottom:112}]);
   assert.ok(placed.every(Boolean),`missing badge at ${w}x${h}`);
-  console.log(w,h,labels,placed.map(p=>[p.x,p.y]));
+  
  }
 });
