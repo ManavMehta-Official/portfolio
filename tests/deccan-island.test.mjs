@@ -13,7 +13,7 @@ test("Deccan is a new, navigable stop with its own real project link",()=>{
  assert.equal(projects[6][0],"home");
  assert.equal(projects[i][6][0][1],"https://github.com/ManavMehta-Official/deccan");
  const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
- assert.match(html,/>0\/8</);
+ assert(html.includes(`>0/${projects.length}<`));
  assert.match(html,/<article id="deccan"[\s\S]*?<h3>Deccan<\/h3>[\s\S]*?href="https:\/\/github.com\/ManavMehta-Official\/deccan"/);
  const shores=points.map((_,j)=>islandCollision(j)), [x,z]=points[i];
  const [homeX,homeZ]=points[6],start=sidewaysMooring(new Vector3(homeX,0,homeZ+8.3),1),end=new Vector3(x,0,z+8.3);
@@ -52,7 +52,7 @@ test("Deccan’s headquarters folds open to a selectable dashboard on phone and 
  }
 });
 
-test("all eight Chart destinations fit above the controls on mobile and desktop",()=>{
+test("all Chart destinations fit above the controls on mobile and desktop",()=>{
  const stops=points.map(([x,z])=>({center:new Vector3(x,0,z)}));
  for(const [w,h] of [[320,568],[390,844],[1440,900],[1920,700]]){
   const camera=new OrthographicCamera(-1,1,1,-1,.1,340);

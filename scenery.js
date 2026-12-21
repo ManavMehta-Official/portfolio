@@ -69,11 +69,21 @@ function lantern(p,x,y,z,seed=0){
  box(p,x,y+.93,z,.24,.06,.24,0x3a354f);
  glow(p,x,y+.02,z,3.5,true);glow(p,x,y+1.05,z,.73);
 }
-export const points=[[-28,-15],[2,-27],[29,-11],[-27,17],[-4,35],[29,22],[0,3],[-36,-44]];
-const tones=[0x717e66,0x7c826d,0x8d8b65,0x7d8a6c,0x687c63,0x708479,0x77876a,0x738583];
-const grass=[0x74865a,0x838264,0xa36d52,0x758456,0x9e874c,0x548176,0x697d4f,0x577562];
+export const points=[[-28,-15],[2,-27],[29,-11],[-27,17],[-4,35],[29,22],[0,3],[-36,-44],[33,-44]];
+const tones=[0x717e66,0x7c826d,0x8d8b65,0x7d8a6c,0x687c63,0x708479,0x77876a,0x738583,0x818a71];
+const grass=[0x74865a,0x838264,0xa36d52,0x758456,0x9e874c,0x548176,0x697d4f,0x577562,0x687e64];
 export const random=(i,seed=0)=>{const n=Math.sin(i*29.9817+seed*53.089)*41993.138;return n-Math.floor(n)};
-const outline=(i,a,r)=>r*(1+.12*Math.sin(3*a+i*.918)+.07*Math.cos(5*a-i*.4)+.03*Math.sin(9*a+i));
+// The same petal-shaped footprint feeds both the painted shore and boat collision.
+const lotusShoreTips=[[-Math.PI*.5,1.11],[-2.28,1.02],[-.86,1.02],[-2.98,1.11],[-.16,1.11],[2.47,.98],[.67,.98],[Math.PI*.5,.87]];
+function outline(i,a,r){
+ if(i!==8)return r*(1+.12*Math.sin(3*a+i*.918)+.07*Math.cos(5*a-i*.4)+.03*Math.sin(9*a+i));
+ let bloom=0;
+ for(const [theta,tip] of lotusShoreTips){
+  const offset=Math.abs(Math.atan2(Math.sin(a-theta),Math.cos(a-theta)));
+  bloom=Math.max(bloom,(tip-.755)*Math.max(0,1-(offset/.40)**1.14)**1.17);
+ }
+ return r*(.755+bloom);
+}
 const terrainMaterials=new Map(),paperExposure={value:1};
 export function setIslandDaylight(blend){paperExposure.value=blend;}
 function islandPoint(i,a,r,y){
@@ -1860,9 +1870,218 @@ function deccanHeadquarters(town){
 }
 
 
+// House of Oviya: original modeled architecture interpreting the layered lotus mark.
+// The exterior is shaped geometry and painted vertex colors, not a logo texture.
+function oviyaLotusPavilion(town){
+ const g=group(town,0,0,-.55);g.name="oviya-lotus-pavilion";g.userData.facet="oviya-lotus-pavilion";
+ const ivory=0xf4e5cb,stone=0xd9c3b0,clay=0xa25b70,gold=0xb88574;
+ const plinth=group(g);plinth.name="oviya-lotus-plinth";
+ const foot=cyl(plinth,0,.080,0,1,1,.163,stone,48);foot.scale.set(3.92,1,2.45);
+ const upper=cyl(plinth,0,.183,0,1,1,.095,ivory,48);upper.scale.set(3.82,1,2.36);
+ const lowerLine=cyl(plinth,0,.141,0,1,1,.032,gold,48);lowerLine.scale.set(3.88,1,2.41);
+ const lip=cyl(plinth,0,.216,0,1,1,.027,0xe8c8b9,48);lip.scale.set(3.74,1,2.26);
+ const outerLeft=group(g,-.688,.527,.312),outerRight=group(g,.688,.527,.312);
+ const crown=group(g,0,.320,.121),rear=group(g,0,.298,-1.279);
+ for(const [p,name] of [[outerLeft,"oviya-petals-left"],[outerRight,"oviya-petals-right"],
+  [crown,"oviya-petals-crown"],[rear,"oviya-petals-rear"]]){
+  p.name=name;p.userData.batchBoundary=true;
+ }
+ g.oviyaPetals=[outerLeft,outerRight,crown,rear];
+ g.lotus={outerLeft,outerRight,crown,rear,plinth};
+ const satin=celPaint(new T.MeshLambertMaterial({color:0xffffff,vertexColors:true,flatShading:false}));
+ // Hand-drawn profiles in proportional sketch coordinates, independent of the uploaded asset.
+ const sym=(seq,side=1)=>{
+  const shape=new T.Shape();
+  for(const [code,...v] of seq){
+   const a=[];for(let i=0;i<v.length;i+=2)a.push(side*(v[i]-350)*.01225,(565-v[i+1])*.01055+.375);
+   if(code==="m")shape.moveTo(...a);else if(code==="l")shape.lineTo(...a);
+   else if(code==="c")shape.bezierCurveTo(...a);else shape.quadraticCurveTo(...a);
+  }
+  shape.closePath();return shape;
+ };
+ const crownForm=[["m",350,4],["c",421,70,466,164,450,252],["c",444,328,405,381,352,390],
+  ["c",302,383,250,325,250,236],["c",241,147,282,75,350,4]];
+ const inlayForm=[["m",350,120],["c",378,170,435,227,431,297],["c",429,345,396,383,350,389],
+  ["c",306,384,273,345,270,297],["c",265,226,324,169,350,120]];
+ const heartForm=[["m",350,143],["c",379,189,421,237,419,296],["c",416,342,394,376,350,384],
+  ["c",312,377,282,342,282,295],["c",281,236,321,186,350,143]];
+ const highForm=[["m",184,40],["c",221,55,246,72,269,94],["c",257,115,247,147,241,178],
+  ["c",217,154,193,140,169,129],["c",170,99,175,70,184,40]];
+ const sideForm=[["m",56,135],["c",133,120,200,150,241,194],["c",231,284,269,352,312,380],
+  ["c",249,362,177,318,147,235],["c",161,295,194,348,251,373],["c",184,350,129,311,103,258],["c",80,211,77,166,56,135]];
+ const wideForm=[["m",7,299],["c",44,281,75,276,103,275],["c",137,334,191,377,286,395],
+  ["c",207,414,156,416,101,396],["c",59,382,31,348,7,299]];
+ const lowForm=[["m",64,493],["c",75,459,97,430,129,415],["c",194,424,250,419,280,409],
+  ["c",264,431,252,456,256,478],["c",185,521,122,485,64,493]];
+ const locketForm=[["m",350,397],["c",395,405,433,429,432,466],["c",427,502,388,524,350,560],
+  ["c",312,523,277,500,270,468],["c",268,433,306,404,350,397]];
+ const pale=new T.Color(0xf5aabd),rose=new T.Color(0xe6819e),wine=new T.Color(0xad405c),divider=new T.Color(ivory),dividerShade=new T.Color(stone);
+ function petal(p,shape,{z=0,thick=.188,dip=.28,roll=.022,paleShift=.0,cream=false,name="oviya-petal",origin=0,sy=1}={}){
+  const geo=new T.ExtrudeGeometry(shape,{depth:thick,bevelEnabled:true,bevelSize:cream?.013:.033,
+   bevelThickness:cream?.010:.030,bevelSegments:2,curveSegments:14});
+  const pos=geo.attributes.position,colors=new Float32Array(pos.count*3);geo.computeBoundingBox();
+  const span=Math.max(geo.boundingBox.max.y-geo.boundingBox.min.y,.01),base=geo.boundingBox.min.y;
+  const col=new T.Color();
+  for(let i=0;i<pos.count;i++){
+   const x=pos.getX(i), yy=pos.getY(i), d=pos.getZ(i), t=Math.max(0,Math.min(1,(yy-base)/span));
+   // Convex ceramic tile section, shallow but truly three-dimensional front to back.
+   const bulge=dip*(1-Math.pow(2*t-1,2))-.021*x*x+roll*x;
+   pos.setXYZ(i,x-p.position.x,origin+(yy-origin)*sy-p.position.y,z+d+bulge-p.position.z);
+   if(cream)col.copy(divider).lerp(dividerShade,.11+.06*Math.sin(t*Math.PI));
+   else{
+    col.copy(wine).lerp(rose,Math.min(1,t*1.49)).lerp(pale,Math.max(0,(t-.36)/.64));
+    col.lerp(pale,Math.max(0,paleShift));
+    if(d<0)col.lerp(wine,.11);
+   }
+   colors.set([col.r,col.g,col.b],i*3);
+  }
+  pos.needsUpdate=true;
+  geo.setAttribute("color",new T.BufferAttribute(colors,3));geo.computeVertexNormals();geo.computeBoundingSphere();
+  const m=new T.Mesh(geo,satin);m.name=name;p.add(m);return m;
+ }
+ // The two fans have different depth layers: their negative contours are transparent ivory channels.
+ for(const [s,p] of [[1,outerLeft],[-1,outerRight]]){
+  petal(p,sym(highForm,s),{z:-.390,thick:.268,dip:.221,roll:s*.026,paleShift:.06,name:"oviya-high-sepal"});
+  petal(p,sym(sideForm,s),{z:.166,thick:.265,dip:.289,roll:s*.025,paleShift:.025,name:"oviya-sweeping-petal"});
+  petal(p,sym(wideForm,s),{z:.312,thick:.283,dip:.342,roll:s*.030,name:"oviya-wide-wing"});
+  petal(p,sym(lowForm,s),{z:.456,thick:.269,dip:.258,roll:s*.020,name:"oviya-lower-fan"});
+ }
+ petal(crown,sym(crownForm),{z:.007,thick:.344,dip:.273,paleShift:.04,name:"oviya-heart-crown"});
+ petal(crown,sym(inlayForm),{z:.373,thick:.141,dip:.255,cream:true,name:"oviya-ivory-heart-inlay"});
+ petal(crown,sym(heartForm),{z:.529,thick:.065,dip:.255,name:"oviya-pink-heart"});
+ petal(crown,sym(locketForm),{z:.633,thick:.287,dip:.223,paleShift:.02,name:"oviya-lower-teardrop"});
+ // Three sculpted rear shells wrap the interior rather than leaving the mark as a billboard.
+ const rearCore=group(rear,0,0,0);rearCore.rotation.y=Math.PI;
+ const rearLeft=group(rear,-.22,.075,-.11),rearRight=group(rear,.22,.075,-.11);
+ rearLeft.rotation.y=-2.53;rearRight.rotation.y=2.53;
+ petal(rearCore,sym(crownForm),{z:.555,thick:.252,dip:.173,origin:.37,sy:.645,paleShift:.14,name:"oviya-rear-crown"});
+ petal(rearLeft,sym(sideForm,-1),{z:.245,thick:.240,dip:.229,origin:1.8,sy:.851,paleShift:.09,name:"oviya-rear-port"});
+ petal(rearRight,sym(sideForm),{z:.245,thick:.240,dip:.229,origin:1.8,sy:.851,paleShift:.09,name:"oviya-rear-starboard"});
+ // Ivory inlays and rose-colored bronze describe the mechanical mount at floor level.
+ for(const s of [-1,1]){
+  const backRail=mesh(rear,new T.TorusGeometry(1.419,.025,8,32,Math.PI*.89),gold,s*.694,.796,-.491);
+  backRail.rotation.x=-.17;backRail.rotation.z=s*.070-.227;
+  inkBox(plinth,s*2.29,.262,.468,.818,.073,.644,clay);
+  for(const z of [-1.25,.905]){
+   const corner=cyl(plinth,s*2.93,.263,z,.134,.152,.112,gold,12);
+   const pin=cyl(plinth,s*2.93,.338,z,.091,.104,.067,ivory,10);
+   luminous(pin,0xf3d4aa);
+  }
+ }
+ return g;
+}
+
+
+function oviyaGardens(p){
+ const court=group(p);court.name="oviya-gardens";
+ // Cream landing stones join the existing jetty to the pink pavilion.
+ for(let j=0;j<7;j++){
+  const z=1.60+j*.221,y=.772+j*.049;
+  inkBox(court,0,y-.085,z,1.626+j*.022,.172,.250,j%2?0xdbb4a4:0xe3c1ab);
+  box(court,0,y+.016,z+.018,1.55+j*.025,.029,.205,0xe9caba);
+ }
+ for(const side of [-1,1]){
+  for(const [x,z,h] of [[3.82,-1.82,1.13],[3.57,1.13,.83],[2.95,-2.65,.84]]){
+   cherry(court,side*x,.73,z,h,2*x+14*side);
+  }
+  for(const [x,z,r] of [[2.14,2.10,.40],[2.98,1.59,.31],[3.28,-.1,.49],[4.11,-.16,.26]]){
+   const hedge=sphere(court,side*x,.739+r*.48,z,r,0x72866c);hedge.scale.set(1.06,.77,.76);
+   for(let j=0;j<3;j++)sphere(court,side*x+(j-1)*r*.51,.782+r,r*.31+z,.048+r*.078,j>0?0xd48b94:0xeea8aa);
+  }
+  for(const x of [1.39,2.71]){
+   const lantern=group(court,side*x,.739,2.295-Math.abs(x-1.39)*.19);
+   cyl(lantern,0,.062,0,.194,.231,.124,0xa27466,18);
+   cyl(lantern,0,.168,0,.158,.180,.124,0xc89570,18);
+   luminous(cyl(lantern,0,.225,0,.106,.122,.040,0xf2c590,18),0xf3c68f);
+  }
+ }
+}
+function oviyaCraftDisplay(p){
+ const o=group(p,0,.28,.17);o.name="oviya-craft-display";o.userData.exhibitIndex=0;
+ inkBox(o,0,.094,0,1.42,.191,1.10,0xb48b75);
+ rounded(o,0,.230,0,1.52,.12,1.192,0xf1d7bb,.055);
+ const bowl=group(o,0,.305,.015);
+ cyl(bowl,0,.058,0,.421,.377,.115,0xbb8a54,32);
+ cyl(bowl,0,.111,0,.395,.409,.028,0xe2ac6b,32);
+ for(let j=0;j<10;j++){
+  const theta=j*2*Math.PI/10;
+  const leaf=sphere(bowl,Math.cos(theta)*.335,.136,Math.sin(theta)*.335,.16,j%2?0xb76473:0xca7b85);
+  leaf.scale.set(1.0,.18,.44);leaf.rotation.y=-theta;
+ }
+ for(const [x,z,r] of [[0,.025,.122],[-.170,-.130,.086],[.171,-.130,.086]]){
+  cyl(bowl,x,.138,z,r,r,.032,0xad7749,20);
+  cyl(bowl,x,.165,z,r*.82,r*.89,.028,0xe6c490,20);
+  const f=sphere(bowl,x,.220,z,.042,0xffd88f);f.scale.set(.68,1.59,.66);luminous(f,0xffcf83);
+ }
+ // A small hanging display frames the platter with beads and leaf garlands.
+ const stand=group(o,0,0,-.456);
+ for(const side of [-1,1]){
+  const x=side*.637;
+  cyl(stand,x,.509,0,.024,.038,.598,0x996c57,9);
+  sphere(stand,x,.809,0,.049,0xc48763);
+ }
+ bough(stand,[-.62,.792,0],[.62,.792,0],.030,0xa17761);
+ for(let j=0;j<11;j++){
+  const x=(j-5)*.113,y=.758-.085*(1-Math.abs(x)/.58);
+  bough(stand,[x,.784,0],[x,y,0],.009,0xc2895d);
+  const bead=sphere(stand,x,y,0,.045,j%2?0xdd9d58:0xb96558);
+  bead.scale.set(1,.84,.78);
+  const leaf=sphere(stand,x,y-.063,0,.054,0x77885c);leaf.scale.set(.66,1.35,.45);
+ }
+ const anchor=group(o,0,.860,0);
+ batchStatic(o);
+ return {object:o,anchor};
+}
+
+function oviyaLotusFoldout(shell){
+ const {outerLeft,outerRight,crown,rear}=shell.lotus;
+ const petals=[outerLeft,outerRight,crown,rear];
+ for(const o of petals)o.userData.batchBoundary=true;
+ const focus=group(shell,0,.879,.197);
+ let room, props=[];
+ function prepare(){
+  for(const o of petals)batchStatic(o);
+  batchStatic(shell);
+ }
+ function furnish(){
+  if(room)return props;
+  room=group(shell,0,0,.12);room.visible=false;
+  room.name="oviya-open-atelier";room.userData.batchBoundary=true;
+  inkBox(room,0,.130,.04,3.86,.28,2.62,0xa87378);
+  rounded(room,0,.280,.04,3.68,.082,2.48,0xeaccac,.04);
+  for(let i=0;i<4;i++)box(room,0,.327,-.73+i*.469,3.62,.012,.014,0xbe9d89);
+  const rug=cyl(room,0,.336,.18,.982,.982,.019,0xc2838d,36);rug.scale.z=.74;
+  props=[oviyaCraftDisplay(room)];
+  props[0].object.userData.batchBoundary=true;
+  batchStatic(room);
+  return props;
+ }
+ const rest=petals.map(g=>({rotation:g.rotation.clone(),p:g.position.clone()}));
+ function setOpen(amount){
+  const u=T.MathUtils.clamp(amount,0,1);
+  const sides=T.MathUtils.smoothstep(u,0,.83);
+  const center=T.MathUtils.smoothstep(u,.17,1);
+  const back=T.MathUtils.smoothstep(u,.11,1);
+  outerLeft.rotation.z=rest[0].rotation.z+sides*.86;
+  outerRight.rotation.z=rest[1].rotation.z-sides*.86;
+  outerLeft.position.x=rest[0].p.x-sides*.365;
+  outerRight.position.x=rest[1].p.x+sides*.365;
+  crown.rotation.x=rest[2].rotation.x-center*1.19;
+  crown.position.z=rest[2].p.z-center*.16;
+  rear.rotation.x=rest[3].rotation.x-back*1.33;
+  if(room){
+   const lift=T.MathUtils.smoothstep(u,.44,.96);
+   room.visible=u>.40;
+   props[0].object.position.y=.34-(1-lift)*.50;
+  }
+ }
+ return {prepare,furnish,setOpen,focus,petals};
+}
+
 function landmark(p,i){
  if(i===0)return casinoHall(p);
  if(i===7)return deccanHeadquarters(p);
+ if(i===8)return oviyaLotusPavilion(p);
  if(i===3)return designHouse(p);
  if(i===6){
   const cottage=keeperCottage(p);classicLighthouse(p);return cottage;
@@ -1943,7 +2162,7 @@ export function island(scene,i,preset){
  inkRim(p,i,7.55,.54,0x74645f,true);
  inkRim(p,i,6.42,.73,0x5d6358,true);
  ring(p,i,8.65,.06,0xf4e5b6,.61);ring(p,i,9.12,.049,0xeadcb2,.30);
- for(let j=0;j<27;j++){
+ for(let j=0;i!==8&&j<27;j++){
   const a=random(j+5,i)*Math.PI*2,r=4.05+2.25*random(j+22,i);const x=Math.cos(a)*r,z=Math.sin(a)*r*.74;
   if(z>2.8&&Math.abs(x)<3.83)continue;
   if(i===4&&Math.abs(Math.abs(x)-3.95)<1.44&&Math.abs(z-.82)<1.95)continue;
@@ -1967,25 +2186,26 @@ export function island(scene,i,preset){
   }
   else{const q=sphere(p,x,.73,z,.19+.37*random(j+43,i),j%2?grass[i]:0xa99e83);q.scale.set(1.12,.52,.83)}
  }
- const town=group(p,0,i===5?.74:i===6?.73:1.18,0);
- if(i!==5)for(let row=0;row<5;row++)for(let j=0;j<9;j++){
+ const town=group(p,0,i===5||i===8?.74:i===6?.73:1.18,0);
+ if(i!==5&&i!==8)for(let row=0;row<5;row++)for(let j=0;j<9;j++){
   const x=(j-4)*.72,z=1.12+row*.43;
   if(i===6&&x<-1.18)continue; // Keep the cottage hearth below the adjacent raised pier.
   box(p,x,.93,z,.708,.32,.421,sandstone[(i+row*2+j)%5]);
  }
- if(i!==5&&i!==6)box(p,0,.91,-.80,6.53,.53,4.25,i===7?0x7a8588:0x945e58);
+ if(i!==5&&i!==6&&i!==8)box(p,0,.91,-.80,6.53,.53,4.25,i===7?0x7a8588:0x945e58);
  if(i===5)skyClubRunway(p);
+ if(i===8)oviyaGardens(p);
  const hall=landmark(town,i),cabinet=openingBuilding(town,hall,i);
  if(i===0)playroomIslandDecor(p,hall);
  if(i===4)caseLabEquipment(p);
  if(i===6)keeperParkedMotorboat(p);
  if(i===3)torii(p,1.85,.73,2.22,.73);
  timberLanding(p,i);
- if(i!==0&&i!==5)for(let n=0;n<5;n++){
+ if(i!==0&&i!==5&&i!==8)for(let n=0;n<5;n++){
   const z=1.69+n*.241,x=.096*Math.sin(n*.8);
   const stone=cyl(p,x,1.098,z,.201,.211,.026,n%2?0xcbb597:0xb29b87,8);stone.scale.z=.70;
  }
- if(i!==5)for(const side of [-1,1]){
+ if(i!==5&&i!==8)for(const side of [-1,1]){
   if(i===7){
    const bollard=group(p,side*3.22,1.10,2.58);
    inkBox(bollard,0,.231,0,.162,.462,.163,0x37454d);
@@ -3272,6 +3492,7 @@ function keeperFoldout(home){
  return {walls,roof,focus,prepare,furnish,setOpen};
 }
 function openingBuilding(town,shell,i){
+ if(i===8)return oviyaLotusFoldout(shell);
  if(i===5)return skyClubFoldout(shell);
  if(i===6)return keeperFoldout(shell);
  if(i===4)return caseLabFoldout(shell);
