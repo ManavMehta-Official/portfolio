@@ -2459,6 +2459,122 @@ function keeperPlaque(obj,kind){
  batchStatic(plate);
  return {setHighlighted:active=>rim.color.setHex(active?0xffffff:c.linen),plaque:plate};
 }
+function keeperHobbies(room,depth){
+ const cream=0xf0dfbb,ink=0x33404c,walnut=0x715347,walnutLight=0x9d765b,teal=0x567c76,gold=0xcda16d;
+ const display=(name,x,y,z)=>{
+  const o=group(room,x,y,z);o.name="keeper-"+name;o.userData.batchBoundary=true;o.scale.z=1/depth;
+  return o;
+ };
+
+ // A chess position in progress, next to a tiny clock, on an oak coffee table.
+ const chess=display("chess-table",.019,.497,-.074);
+ for(const x of [-.405,.405])for(const z of [-.279,.279])cyl(chess,x,.115,z,.042,.053,.23,walnut,8);
+ rounded(chess,0,.243,0,.945,.055,.690,walnutLight,.024);
+ const board=group(chess,-.046,.283,.005);board.rotation.y=-.11;
+ inkBox(board,0,.013,0,.597,.028,.597,walnut);
+ const step=.0675;
+ for(let x=0;x<8;x++)for(let z=0;z<8;z++)box(board,(x-3.5)*step,.032,(z-3.5)*step,step,.013,step,(x+z)%2?0x657776:cream);
+ for(const [x,z,rank,dark] of [[0,1,"rook",0],[4,0,"king",0],[5,1,"pawn",0],[4,3,"pawn",0],[1,2,"pawn",0],[7,6,"rook",1],[3,7,"king",1],[2,5,"pawn",1],[3,5,"pawn",1],[7,5,"pawn",1]]){
+  const p=group(board,(x-3.5)*step,.039,(z-3.5)*step),color=dark?ink:0xffe9c2;
+  cyl(p,0,.009,0,.018,.024,.018,color,10);
+  cyl(p,0,.031,0,.010,.019,.026,color,10);
+  if(rank==="pawn")sphere(p,0,.053,0,.013,color);
+  if(rank==="rook"){
+   cyl(p,0,.057,0,.021,.016,.023,color,10);
+   for(const [ix,iz] of [[-1,-1],[1,-1],[-1,1],[1,1]])box(p,ix*.012,.073,iz*.012,.011,.012,.011,color);
+  }
+  if(rank==="king"){
+   cyl(p,0,.060,0,.014,.019,.025,color,10);
+   box(p,0,.086,0,.009,.036,.012,color);box(p,0,.089,0,.032,.009,.012,color);
+  }
+ }
+ rounded(chess,.373,.302,-.180,.158,.092,.079,ink,.011);
+ for(const x of [.335,.412])box(chess,x,.308,-.138,.047,.035,.008,gold);
+ 
+ // A wood-frame tennis racket leans beside the sofa.
+ const racket=display("tennis-racket",-1.55,.51,.878);
+ racket.rotation.set(-.30,-.29,.24);
+ const ellipse=new T.EllipseCurve(0,.603,.148,.201,0,Math.PI*2);
+ const hoop=new T.CatmullRomCurve3(ellipse.getPoints(24).slice(0,-1).map(p=>new T.Vector3(p.x,p.y,0)),true);
+ mesh(racket,new T.TubeGeometry(hoop,28,.021,7,true),teal,0,0,0);
+ for(const n of [-3,-2,-1,0,1,2,3]){
+  const x=n*.033,d=.189*Math.sqrt(1-(x/.141)**2);
+  box(racket,x,.603,0,.004,d*2,.004,cream);
+  const y=n*.046,w=.139*Math.sqrt(1-(y/.194)**2);
+  box(racket,0,.603+y,.002,w*2,.004,.004,cream);
+ }
+ bough(racket,[0,.25,0],[-.076,.434,0],.014,teal);
+ bough(racket,[0,.25,0],[.076,.434,0],.014,teal);
+ rounded(racket,0,.145,0,.054,.281,.043,walnutLight,.014);
+ for(let j=0;j<6;j++)box(racket,0,.042+j*.035,.024,.055,.008,.006,ink);
+
+ // The raised dark panels make the ball readable from the high camera angle.
+ const ball=display("football",1.428,.666,1.004);
+ ball.rotation.set(.13,.11,-.13);
+ const r=.147;
+ sphere(ball,0,0,0,r,cream);
+ const ico=new T.IcosahedronGeometry(1,0).getAttribute("position");
+ const normals=new Map();
+ for(let i=0;i<ico.count;i++){
+  const n=new T.Vector3().fromBufferAttribute(ico,i).normalize();
+  normals.set(n.toArray().map(x=>x.toFixed(3)).join(":"),n);
+ }
+ for(const n of normals.values()){
+  const panel=new T.CircleGeometry(.059,5),points=panel.getAttribute("position");
+  for(let i=0;i<points.count;i++){
+   const x=points.getX(i),y=points.getY(i);
+   points.setZ(i,Math.sqrt((r+.003)**2-x*x-y*y)-r);
+  }
+  panel.computeVertexNormals();
+  const pent=mesh(ball,panel,ink,n.x*r,n.y*r,n.z*r);
+  pent.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),n);
+ }
+ 
+ // A little workbench with a real 3D laptop, lit editor, and a small circuit board.
+ const tech=display("tech-desk",1.393,.492,-.054);
+ rounded(tech,0,.370,0,.523,.054,.555,walnutLight,.020);
+ for(const x of [-.206,.206])for(const z of [-.217,.217])cyl(tech,x,.172,z,.030,.037,.345,walnut,8);
+ const laptop=group(tech,0,.399,-.045);
+ const silver=0x9ba5a4,keys=0x4f6071;
+ rounded(laptop,0,.017,.047,.377,.030,.280,silver,.010);
+ box(laptop,0,.035,.020,.284,.006,.133,keys);
+ for(let row=0;row<4;row++)for(let j=0;j<9;j++){
+  box(laptop,(j-4)*.029,.040,(row-1.5)*.026,.022,.007,.018,cream);
+ }
+ box(laptop,0,.037,.141,.100,.004,.050,0xbbc2bd);
+ const lid=group(laptop,0,.039,-.090);lid.rotation.x=-.28;
+ rounded(lid,0,.137,0,.369,.270,.028,ink,.012);
+ luminous(box(lid,0,.137,.017,.326,.228,.006,0x496684),0x324b66);
+ for(let j=0;j<5;j++){
+  const length=[.183,.126,.148,.213,.112][j],u=j%2?.024:0;
+  luminous(box(lid,-.126+length*.5+u,.205-j*.035,.022,length,.008,.004,teal),j%2===0?0x98c7b5:0xd8ab7a);
+ }
+ rounded(tech,.176,.410,.167,.102,.030,.128,teal,.007);
+ box(tech,.176,.432,.165,.042,.020,.040,ink);
+ for(const x of [.145,.207])for(let j=0;j<4;j++)box(tech,x,.422,.129+j*.022,.013,.010,.009,gold);
+ 
+ // A cream-and-red propeller plane on a brass stand between the shelf plaques.
+ const plane=display("model-plane",-.123,.849,-.692);
+ cyl(plane,0,.025,0,.116,.151,.048,walnut,14);
+ bough(plane,[0,.043,0],[.018,.215,.012],.017,gold);
+ const body=group(plane,.018,.252,.012);body.rotation.set(.03,.55,-.12);
+ const red=0xa25750,pale=0xf6ddb0;
+ useSoft(mesh(body,new T.SphereGeometry(1,16,9),pale,0,0,0),pale).scale.set(.072,.071,.229);
+ sphere(body,0,0,.154,.072,red).scale.set(.98,.99,.78);
+ useSoft(mesh(body,new T.SphereGeometry(1,12,8),0x668b99,0,.058,-.017),0x668b99).scale.set(.049,.029,.074);
+ const wing=(pts,thick,y,c)=>{
+  const p=new T.Shape();p.moveTo(...pts[0]);pts.slice(1).forEach(v=>p.lineTo(...v));p.closePath();
+  mesh(body,new T.ExtrudeGeometry(p,{depth:thick,bevelEnabled:false}),c,0,y,0).rotation.x=Math.PI/2;
+ };
+ wing([[-.32,-.073],[-.31,.046],[-.26,.081],[.26,.081],[.31,.046],[.32,-.073],[.045,-.124],[-.045,-.124]],.017,.014,pale);
+ wing([[-.13,-.206],[-.098,-.131],[.098,-.131],[.13,-.206],[.083,-.239],[-.083,-.239]],.012,.031,red);
+ const fin=new T.Shape().moveTo(-.216,.012).lineTo(-.224,.103).lineTo(-.192,.121).lineTo(-.131,.016).closePath();
+ mesh(body,new T.ExtrudeGeometry(fin,{depth:.015,bevelEnabled:false}),red,.008,0,0).rotation.y=-Math.PI/2;
+ const prop=rounded(body,0,0,.225,.19,.026,.014,walnutLight,.005);prop.rotation.z=.72;
+ sphere(body,0,0,.234,.028,gold);
+ [chess,racket,ball,tech,plane].forEach(batchStatic);
+}
+
 function keeperFoldout(home){
  const c=keeperPaint, {roof,walls}=home.foldout;
  const focus=group(home,0,.736,.10);
@@ -2513,6 +2629,7 @@ function keeperFoldout(home){
    volumes.rotation.y=.08+j*.14;
   }
   batchStatic(floor);
+  keeperHobbies(room,home.scale.z);
   const stops=[[-.579,.549,.507],[1.036,.551,.608],[-.992,.857,-.656],[.724,.857,-.678]];
   props=stops.map(([x,y,z],i)=>{
    const object=group(room,x,y,z);
