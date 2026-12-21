@@ -421,12 +421,12 @@
  #world#world #exhibit-pins button.game-exhibit-hit span{display:none}
 }
 
-#world[data-lighting] #exhibit-controls #out{
+#world[data-lighting] #exhibit-controls button#out{
  width:100%;min-height:40px;padding:8px 13px;gap:7px;
  background:#202126;color:#fff;border:1px solid #ffffff30;
  font-size:13px;font-weight:650;
 }
-#world[data-lighting] #exhibit-controls #out:hover{
+#world[data-lighting] #exhibit-controls button#out:hover{
  background:#3a3d44;color:#fff;border-color:#ffffff44;
 }
 
