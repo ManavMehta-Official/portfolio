@@ -154,18 +154,23 @@ test('the surrounding slopes have wooded cover and grounded homes on every side'
  assert.ok(world.children.filter(o=>o.isMesh).length<130);
 });
 
-test('the raised Playroom badge is drawn in front of the building and readable from the landing view',()=>{
+test('the unframed Playroom logo fits the facade and stays visible from the landing view',()=>{
  const scene=new Scene(),{object,center,dock}=island(scene,0);
  let logo;
  object.traverse(o=>{if(o.userData.facet==='playroom-logo')logo=o;});
- assert.ok(logo&&logo.children.length===8);
+ assert.ok(logo&&logo.children.length===6&&logo.children.every(o=>o.geometry.type==='ShapeGeometry'));
+ scene.updateMatrixWorld(true);
+ const bounds=new Box3().setFromObject(logo);
+ const base=logo.parent.getWorldPosition(new Vector3());
+ assert.ok(bounds.min.y>base.y+2.2&&bounds.max.y<base.y+3.72);
+ assert.ok(bounds.max.x-base.x<.7&&base.x-bounds.min.x<.7);
  const eye=new Vector3(),look=new Vector3(),cam=new PerspectiveCamera(55,390/844,.2,340);
  arrivalPose(center,dock,true,eye,look);
  cam.position.copy(eye);cam.lookAt(look);scene.updateMatrixWorld(true);cam.updateMatrixWorld();
  const mid=logo.getWorldPosition(new Vector3());
- const l=logo.localToWorld(new Vector3(-.9,0,.13)).project(cam),r=logo.localToWorld(new Vector3(.9,0,.13)).project(cam);
+ const l=logo.localToWorld(new Vector3(-.54,0,.03)).project(cam),r=logo.localToWorld(new Vector3(.54,0,.03)).project(cam);
  const pixels=(r.x-l.x)*390/2;
- assert.ok(pixels>33&&pixels<55,pixels);
+ assert.ok(pixels>18&&pixels<36,pixels);
  const ray=new Raycaster(eye,mid.clone().sub(eye).normalize());
  const hits=ray.intersectObject(object,true);
  assert.ok(hits.length>0&&hits[0].object.parent===logo);

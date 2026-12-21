@@ -504,14 +504,9 @@ export const playroomLogo = `<svg class="playroom-pin-mark" aria-hidden="true" x
   </g>
 </svg>`;
 // Build the mark from solid, unlit shapes. Nothing needs to load or decode.
-function playroomBadge(p,y,z,size){
+function playroomMark(p,y,z,size){
  const plate=group(p,0,y,z);
- plate.rotation.x=-.38;
  plate.userData.facet="playroom-logo";
- const bezel=cyl(plate,0,0,0,size*.53,size*.53,.14,0xd7a768,40);
- bezel.rotation.x=Math.PI/2;
- const field=cyl(plate,0,0,.067,size*.505,size*.505,.07,0x21192e,40);
- field.rotation.x=Math.PI/2;
  const roundedRect=(x,y,w,h,r)=>{
   const q=new T.Shape();
   q.moveTo(x+r,y).lineTo(x+w-r,y).quadraticCurveTo(x+w,y,x+w,y+r)
@@ -528,7 +523,7 @@ function playroomBadge(p,y,z,size){
   const indices=geo.index.array;
   for(let i=0;i<indices.length;i+=3)[indices[i+1],indices[i+2]]=[indices[i+2],indices[i+1]];
   geo.computeVertexNormals();
-  return luminous(mesh(plate,geo,c,0,0,z),c);
+  return luminous(mesh(plate,geo,c,0,0,z-.10),c);
  };
  face(roundedRect(21,9,37,39,10),.112,0x71618f,.227,39.5,28.5);
  face(roundedRect(21,6,37,39,10),.116,0xc6b1ee,.227,39.5,25.5);
@@ -579,10 +574,8 @@ function casinoHall(p){
  }
  for(let n=0;n<3;n++)inkBox(g,0,.128+n*.13,2.61-n*.19,2.40-n*.095,.15,.83,gold);
  inkBox(g,0,.427,2.57,1.04,.016,.43,red);
- // The real Playroom mark sits above a full-width theater marquee.
- // Mount the sign in front of the roofline so the approach camera can see it.
- for(const x of [-.55,.55])inkBox(g,x,3.94,1.82,.14,.15,1.16,gold);
- playroomBadge(g,4.01,2.35,1.88);
+ // Set the small, unframed mark into the center of the facade panel.
+ playroomMark(g,2.96,1.766,1.29);
  inkBox(g,0,1.74,1.945,3.66,.75,.38,gold);
  inkBox(g,0,1.75,2.151,3.42,.54,.07,ink);
  marqueeWord(g,"PLAYROOM",1.75,2.194,.081);
