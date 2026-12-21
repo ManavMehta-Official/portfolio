@@ -2,7 +2,7 @@ import * as T from "three";
 import {nightSky,waterShader,seaVertexShader,waveGLSL,waterHeight} from "./night.js";
 import {planTourLeg,advanceTourLeg,sidewaysMooring,newCameraRig,updateCameraRig,arrivalPose,fitIslandChart,stepSteering,startDeparture,departureFrame,closestCameraShore,nearbyIslandIndex,exhibitPose,placeExhibitPills,placeKeeperOverlays,keeperMeowDelay,joystickInput,islandCueIndex,islandCueBearing,placeIslandCue,moveHull,planHullRecoil,advanceHullRecoil} from "./navigation.js";
 import {projects} from "./projects.js";
-import {island,illum,boat,batchStatic,distantShore,lighthouseLamp,lighthouseAngle,bankAngle,waterWake,cherryFall,harborWildlife,constrainToLagoon,setIslandDaylight,playroomLogo,islandCollision} from "./scenery.js";
+import {island,illum,boat,batchStatic,distantShore,lighthouseLamp,lighthouseAngle,bankAngle,waterWake,cherryFall,harborWildlife,harborGarden,harborGardenCollision,constrainToLagoon,setIslandDaylight,playroomLogo,islandCollision} from "./scenery.js";
 const el=id=>document.getElementById(id);
 const themeKey="portfolio-daylight";
 const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -156,7 +156,9 @@ function init(){
   roof.y=roofBox.setFromObject(silhouette).max.y;
   return {center,roof};
  });
- land.forEach(a=>a.cabinet.prepare());const shores=land.map((_,i)=>islandCollision(i));distantShore(islands);batchStatic(islands);const lanternHalos=[],lamps=[],shorelines=[];islands.traverse(o=>{if(o.userData.billboard)lanternHalos.push(o);if(o.userData.duskOpacity!==undefined)lamps.push(o);if(o.userData.shorelineOpacity!==undefined)shorelines.push(o)});
+ land.forEach(a=>a.cabinet.prepare());const shores=land.map((_,i)=>islandCollision(i));
+ harborGarden(islands);shores.push(harborGardenCollision());
+ distantShore(islands);batchStatic(islands);const lanternHalos=[],lamps=[],shorelines=[];islands.traverse(o=>{if(o.userData.billboard)lanternHalos.push(o);if(o.userData.duskOpacity!==undefined)lamps.push(o);if(o.userData.shorelineOpacity!==undefined)shorelines.push(o)});
  const foodCourtSign=land[2].object.getObjectByName("bitepay-mit-logo-sign");
  if(foodCourtSign){
   new T.TextureLoader().load(new URL("./assets/mit-food-court-sign.webp",import.meta.url),texture=>{
