@@ -206,7 +206,7 @@ function init(){
  let mouseAt=null;
  const arrival=el("arrival"),islandPanel=el("island-panel"),stick=el("boat-joystick");
  const mobileCards=matchMedia("(max-width: 660px), (pointer: coarse)");
- let stickPointer=null,stickSteer=0,stickDrive=0;
+ let stickPointer=null,stickSteer=0,stickDrive=0,stickOrigin=null;
  const islandCue=el("island-cue"),cueName=el("island-cue-name"),cueArrow=islandCue.querySelector("svg"),cueForward=new T.Vector3(),cueProjection=new T.Vector3(),cueRoof=new T.Vector3();
  let cueIndex=-1;
  let panelMotion=null;
@@ -629,24 +629,40 @@ function init(){
  });
  addEventListener("keyup",e=>keys.delete(e.code));addEventListener("blur",()=>{keys.clear();drag=null});
  function applyStick(e){
-  const r=stick.getBoundingClientRect();
-  const a=joystickInput(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2,r.width*.317);
+  const a=joystickInput(e.clientX-stickOrigin.x,e.clientY-stickOrigin.y,stickOrigin.radius);
   stick.style.setProperty("--stick-x",a.x.toFixed(2)+"px");stick.style.setProperty("--stick-y",a.y.toFixed(2)+"px");
   stickSteer=a.steer;stickDrive=a.drive;
  }
  function resetStick(){
-  const id=stickPointer;stickPointer=null;stickSteer=0;stickDrive=0;
-  stick.removeAttribute("data-held");stick.style.removeProperty("--stick-x");stick.style.removeProperty("--stick-y");
+  const id=stickPointer;stickPointer=null;stickOrigin=null;stickSteer=0;stickDrive=0;
+  stick.removeAttribute("data-held");
+  for(const name of ["--stick-x","--stick-y","--stick-base-x","--stick-base-y"])stick.style.removeProperty(name);
   if(id!==null&&stick.hasPointerCapture(id))stick.releasePointerCapture(id);
  }
- stick.onpointerdown=e=>{
-  if(mode!=="sail"||stickPointer!==null||e.button!==0)return;
+ function startStick(e,fromWater=false){
+  if(mode!=="sail"||stickPointer!==null||e.button!==0||dialog.open||directory.open)return false;
+  if(fromWater&&(!mobileCards.matches||e.pointerType!=="touch"))return false;
+  const r=stick.getBoundingClientRect(),home=el("touch").getBoundingClientRect(),radius=r.width/2;
+  if(!radius)return false;
+  const x=r.left+radius,y=r.top+radius;
+  if(fromWater&&Math.hypot(e.clientX-x,e.clientY-y)>radius+36)return false;
+  const bounds=world.getBoundingClientRect();
+  const centerX=fromWater?T.MathUtils.clamp(e.clientX,bounds.left+radius+8,bounds.right-radius-8):x;
+  const centerY=fromWater?T.MathUtils.clamp(e.clientY,bounds.top+radius+8,home.top+radius):y;
   e.preventDefault();steerStart();drag=null;stickPointer=e.pointerId;
-  stick.setPointerCapture(e.pointerId);stick.setAttribute("data-held","");applyStick(e);
- };
+  // A nearby touch starts neutral even when the painted base is kept inside the HUD.
+  stickOrigin={x:fromWater?e.clientX:x,y:fromWater?e.clientY:y,radius:r.width*.317};
+  stick.setAttribute("data-held","");
+  stick.style.setProperty("--stick-base-x",(centerX-home.left-radius)+"px");
+  stick.style.setProperty("--stick-base-y",(centerY-home.top-radius)+"px");
+  stick.setPointerCapture(e.pointerId);applyStick(e);
+  return true;
+ }
+ stick.onpointerdown=e=>startStick(e);
  stick.onpointermove=e=>{if(e.pointerId===stickPointer)applyStick(e)};
  stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=e=>{if(e.pointerId===stickPointer)resetStick()};
  addEventListener("blur",resetStick);
+ addEventListener("resize",resetStick);
  document.addEventListener("visibilitychange",()=>{if(document.hidden)resetStick()});
  mobileCards.addEventListener("change",resetStick);
  const c=renderer.domElement,ray=new T.Raycaster(),pointer=new T.Vector2();
@@ -679,7 +695,7 @@ function init(){
  world.addEventListener("pointerleave",()=>{mouseAt=null;refreshExhibitHover();});
  addEventListener("blur",()=>{mouseAt=null;});
  addEventListener("keydown",e=>{if(e.key==="Tab")mouseAt=null;});
- c.onpointerdown=e=>{if(mode!=="sail"||stickPointer!==null||e.button!==0)return;touring=false;c.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,steer:0,drive:0};target=null};
+ c.onpointerdown=e=>{if(mode!=="sail"||stickPointer!==null||e.button!==0||startStick(e,true))return;touring=false;c.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,steer:0,drive:0};target=null};
  c.onpointermove=e=>{if(!drag)return;drag.steer=T.MathUtils.clamp((e.clientX-drag.x)/50,-1,1);drag.drive=T.MathUtils.clamp((drag.y-e.clientY)/45,-1,1)};
  c.onpointerup=c.onpointercancel=c.onlostpointercapture=()=>drag=null;
  const down=(...k)=>k.some(x=>keys.has(x));
