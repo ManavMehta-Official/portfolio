@@ -1274,16 +1274,23 @@ body:has(#world[data-lighting="day"]) #details[data-view]{
 #world[data-chart-open] #chart-actions{
  padding:0;border:0;background:transparent;backdrop-filter:none;
 }
-#world[data-chart-open][data-lighting] #chart-actions #chart-tour{
- min-height:48px;
+/* Match the two tour controls without overriding the sailing HUD's day/night palette. */
+#world[data-lighting] :is(#statusbar #startTour,#chart-actions #chart-tour){
+ display:inline-flex;align-items:center;justify-content:center;
+ inline-size:max-content;min-height:48px;
  padding:0 clamp(19px,2.1vw,27px);
- gap:9px;
+ gap:9px;white-space:nowrap;
+ font:700 13px/1.2 system-ui,sans-serif;letter-spacing:normal;
+}
+#world[data-lighting] :is(#statusbar #startTour,#chart-actions #chart-tour) svg{
+ width:16px;height:16px;color:currentColor;flex:none;
+}
+#world[data-chart-open][data-lighting] #chart-actions #chart-tour{
  color:#24252a;background:#fff;
 }
 #world[data-chart-open][data-lighting] #chart-actions #chart-tour:is(:hover,:focus-visible){
  color:#24252a;background:#ececf0;
 }
-#world[data-chart-open][data-lighting] #chart-actions #chart-tour svg{color:currentColor;flex:none}
 .mobile-island-label,.island-mobile-icon{display:none}
 @media(max-width:660px),(pointer:coarse){
  #world[data-lighting] #island-panel :is(#inside,#out) .desktop-island-label{display:none}
