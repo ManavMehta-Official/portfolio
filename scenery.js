@@ -1182,10 +1182,14 @@ const keeperPaint={
  stone:0x93877f, berry:0xa55e5a, linen:0xf4daaa
 };
 function keeperCottage(town){
- const c=keeperPaint,g=group(town,-3.17,0,2.48);
+ const c=keeperPaint, deck=.396, half=1.820, end=1.180, h=1.57, spread=1.22;
+ // Extend to the west rather than toward the lighthouse. Every room panel and the roof
+ // shares the same local scale, so all four hinges remain seated on the wider foundation.
+ const g=group(town,-3.17-half*(spread-1),0,2.48);g.scale.x=spread;
  g.userData.facet="keeper-cottage";g.userData.batchBoundary=true;
- const deck=.396, half=1.820, end=1.180, h=1.57;
- inkBox(g,0,.155,.02,3.68,.37,2.46,c.stone);
+ // The new west end sits over lower rock. Sink the masonry course into the slope.
+ inkBox(g,0,-.164,.020,3.652,.283,2.427,0x82756e);
+ const footing=inkBox(g,0,.155,.02,3.68,.37,2.46,c.stone);footing.name="keeper-stone-footing";
  inkBox(g,0,.335,.02,3.75,.12,2.49,c.walnut);
  for(let j=0;j<2;j++)for(let k=0;k<9;k++){
   const x=(k-4)*.401+(j?.07:0);
@@ -1228,7 +1232,14 @@ function keeperCottage(town){
    inkBox(p,x,y-hh*.5-.060,.171,ww+.183,.066,.165,c.trim);
   };
   if(name==="front"){
-   window(-.788,.923,.757,.736);
+   window(-.855,.923,.706,.736);
+   // The longer façade gains a cedar joint, a door light, and a small brass nameplate.
+   box(p,-.159,.783,.094,.037,1.44,.047,c.trim);
+   inkBox(p,1.258,.976,.135,.136,.291,.096,c.walnut);
+   luminous(box(p,1.258,.988,.193,.070,.183,.047,c.linen),0xf2c184);
+   box(p,1.258,1.125,.181,.177,.068,.122,c.slate);
+   inkBox(p,.573,1.436,.136,.304,.071,.038,c.walnut);
+   box(p,.573,1.436,.161,.247,.027,.015,c.oak);
    inkBox(p,.57,.668,.102,.778,1.275,.092,c.walnut);
    inkBox(p,.57,.674,.157,.665,1.204,.039,c.moss);
    inkBox(p,.57,1.02,.185,.421,.305,.035,c.trim);
@@ -1338,7 +1349,7 @@ export function island(scene,i,preset){
   if(z>2.8&&Math.abs(x)<3.83)continue;
   if(i===4&&Math.abs(Math.abs(x)-3.95)<1.44&&Math.abs(z-.82)<1.95)continue;
   if(i===0&&Math.abs(Math.abs(x)-4.25)<.77&&Math.abs(z)<1.83)continue;
-  if(i===6&&x<-1.67&&z>-.65&&z<3.93)continue;
+  if(i===6&&x<-1.67&&z>-.65&&z<4.05)continue;
   if(j<13){
    const h=.9+1.12*random(j+11,i);
    if([2,3,4,5].includes(i)&&j%4===1)cherry(p,x,.72,z,h*1.17,j+i*29);
@@ -2396,7 +2407,8 @@ function keeperPlaque(obj,kind){
  const c=keeperPaint, colors=[0x4c9bd1,0x34313f,0x2b75ac],color=colors[kind];
  rounded(obj,0,.060,0,.715,.124,.550,c.walnut,.039);
  rounded(obj,0,.126,0,.573,.037,.438,c.oak,.014);
- const plate=group(obj,0,.449,-.026);plate.rotation.x=-.56;
+ const plate=group(obj,0,.449,-.026);plate.name="keeper-social-plaque";
+ plate.rotation.x=-.56;plate.userData.batchBoundary=true;
  rounded(plate,0,0,0,.605,.587,.109,c.walnut,.038);
  const rim=new T.MeshBasicMaterial({color:c.linen,toneMapped:false});
  rounded(plate,0,0,.069,.547,.534,.027,c.linen,.011).material=rim;
@@ -2435,7 +2447,8 @@ function keeperPlaque(obj,kind){
    .quadraticCurveTo(.170,.081,.090,.081).quadraticCurveTo(.050,.081,.026,.052)
    .lineTo(.026,.073).lineTo(-.042,.073).closePath());
  }
- return active=>rim.color.setHex(active?0xffffff:c.linen);
+ batchStatic(plate);
+ return {setHighlighted:active=>rim.color.setHex(active?0xffffff:c.linen),plaque:plate};
 }
 function keeperFoldout(home){
  const c=keeperPaint, {roof,walls}=home.foldout;
@@ -2496,10 +2509,12 @@ function keeperFoldout(home){
    const object=group(room,x,y,z);
    object.name=["keeper-ginger-cat","keeper-twitter","keeper-github","keeper-linkedin"][i];
    object.userData.exhibitIndex=i;object.userData.homeHeight=y;
-   let setHighlighted;
-   if(i===0)gingerKeeperCat(object);else setHighlighted=keeperPlaque(object,i-1);
+   // Spread the exhibits with the room but keep the cat and brand marks at natural proportions.
+   object.scale.x=1/home.scale.x;
+   let detail={};
+   if(i===0)gingerKeeperCat(object);else detail=keeperPlaque(object,i-1);
    const anchor=group(object,0,i===0?.910:i===1?.151:.654,i===0?.15:i===1?.283:.092);
-   batchStatic(object);return {object,anchor,setHighlighted};
+   batchStatic(object);return {object,anchor,...detail};
   });
   setOpen(progress);
   return props;

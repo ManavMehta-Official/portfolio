@@ -341,10 +341,10 @@ export function departureFrame(from,toEye,toLook,toFov,dt,eye,look){
 }
 
 // Dolly within the landing frame; yaw and pitch do not change.
-export function exhibitPose(eye,look,target,progress,portrait){
+export function exhibitPose(eye,look,target,progress,portrait,keeper=false){
  const u=smooth(.08,1,progress);
- eye.sub(look).multiplyScalar(1-u*(portrait?.39:.51));
- look.lerp(target,u*.79);
+ eye.sub(look).multiplyScalar(1-u*(keeper?(portrait?.50:.60):(portrait?.39:.51)));
+ look.lerp(target,u*(keeper?.92:.79));
  eye.add(look);
 }
 
@@ -374,6 +374,45 @@ export function placeExhibitPills(anchors,width,height,blockers=[]){
  });
 }
 
+
+// Cottage chips are signposts, not overlays on the logos. Place them around
+// the actual projected plaques, then give the cat whatever space is left.
+const keeperBox=(x,y,w,h)=>({left:x-w/2,right:x+w/2,top:y-h/2,bottom:y+h/2});
+export function placeKeeperOverlays({anchors,faces,cat,width,height,blockers=[],bubbleWidth=64,bubbleHeight=34}){
+ const occupied=[...blockers,...faces.filter(Boolean)];
+ const fits=(b,gap=4)=>b.left>=6&&b.right<=width-6&&b.top>=6&&b.bottom<=height-6&&
+  !occupied.some(o=>overlapped(b,o,gap));
+ const spots=anchors.map((a,i)=>{
+  const face=faces[i];
+  if(!a||a.hidden||!face||!a.width||!a.height)return null;
+  const fx=(face.left+face.right)/2,fy=(face.top+face.bottom)/2,hw=a.width/2,hh=a.height/2;
+  const outside=(i===2?-1:1);
+  const right=face.right+hw+9,left=face.left-hw-9;
+  const side=outside>0?right:left,other=outside>0?left:right;
+  const down=face.bottom+hh+9,up=face.top-hh-9;
+  const options=[[side,fy],[side,face.bottom-hh],[side,face.top+hh],[fx,down],[fx,up],[other,fy],
+   [fx-18,down],[fx+18,down],[fx-18,up],[fx+18,up]];
+  for(const [x,y] of options){
+   const b=keeperBox(x,y,a.width,a.height);
+   if(!fits(b))continue;
+   occupied.push(b);return {x,y,shifted:true};
+  }
+  return null;
+ });
+ let bubble=null;
+ if(cat&&!cat.hidden&&cat.x>=0&&cat.x<=width&&cat.y>=0&&cat.y<=height){
+  const half=bubbleWidth/2,above=cat.y-12,below=cat.y+51;
+  const choices=[[cat.x,above],[cat.x-46,above],[cat.x+46,above],[cat.x-57,above+20],[cat.x+57,above+20],
+   [cat.x-53,below,true],[cat.x+53,below,true],[cat.x-30,below+12,true],[cat.x+30,below+12,true]];
+  for(const [rawX,y,tailUp=false] of choices){
+   const x=Math.max(half+7,Math.min(width-half-7,rawX));
+   const b=keeperBox(x,y-bubbleHeight/2,bubbleWidth,bubbleHeight+10);
+   if(fits(b)){bubble={x,y,tail:Math.max(-20,Math.min(20,cat.x-x)),tailUp};break;}
+  }
+ }
+ return {spots,bubble};
+}
+export const keeperMeowDelay=(random=Math.random)=>6500+random()*6500;
 
 // Map a circular thumb range to analog rudder and throttle with a quiet center.
 export function joystickInput(dx,dy,radius){
