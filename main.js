@@ -1,6 +1,6 @@
 import * as T from "three";
 import {nightSky,waterShader,seaVertexShader,waveGLSL,waterHeight} from "./night.js";
-import {routeAround,newCameraRig,updateCameraRig,arrivalPose,stepSteering,startDeparture,departureFrame,closestCameraShore} from "./navigation.js";
+import {routeAround,newCameraRig,updateCameraRig,arrivalPose,stepSteering,startDeparture,departureFrame,closestCameraShore,exhibitPose} from "./navigation.js";
 import {projects} from "./projects.js";
 import {island,illum,boat,batchStatic,distantShore,lighthouseLamp,lighthouseAngle,bankAngle,waterWake,cherryFall,harborWildlife,constrainToLagoon,setIslandDaylight,playroomLogo} from "./scenery.js";
 const el=id=>document.getElementById(id);
@@ -19,6 +19,26 @@ document.querySelectorAll("[data-project-directory]").forEach(link=>link.onclick
 });
 el("close-directory").onclick=()=>directory.close();
 directory.addEventListener("close",()=>directoryFocus?.focus({preventScroll:true}));
+const playroomGames=[
+ {name:"Poker",path:"poker",image:new URL("./assets/playroom-poker.webp",import.meta.url),alt:"A Playroom Hold’em hand on the flop, with the board and action buttons visible",copy:"Host a Texas Hold’em table, invite friends, and play with non-redeemable chips. The table shows whose turn it is and which actions are available."},
+ {name:"Chess",path:"chess",image:new URL("./assets/playroom-chess.webp",import.meta.url),alt:"A Playroom chess match underway with pieces developed from both sides",copy:"Play a friend online or take turns on one device. Select a piece to see its legal moves, then choose a highlighted square."},
+ {name:"Ludo",path:"ludo",image:new URL("./assets/playroom-ludo.webp",import.meta.url),alt:"The Playroom Ludo board mid-match with pegs on the track and the die showing a roll",copy:"Start a room for two to four players. Roll the die, choose a peg, and race to bring all four home."}
+];
+function showPlayroomGame(i){
+ const game=playroomGames[i];if(!game)return;
+ focusBack=document.activeElement;
+ const a=document.createElement("article");a.className="entry playroom-game-card";
+ const label=document.createElement("p");label.className="eyebrow";label.textContent="Playroom · Browser games";
+ const title=document.createElement("h3");title.id="dtitle";title.textContent=game.name+" on Playroom";
+ const intro=document.createElement("p");intro.textContent="Playroom is a browser arcade I built for game nights. Share one link and play with friends without installing an app or making an account.";
+ const copy=document.createElement("p");copy.textContent=game.copy;
+ const figure=document.createElement("figure"),img=document.createElement("img"),cap=document.createElement("figcaption");
+ img.src=game.image;img.alt=game.alt;cap.textContent="Playroom gameplay · demo match";figure.append(img,cap);
+ const links=document.createElement("div");links.className="entries-links";
+ const play=document.createElement("a");play.href="https://playroom-alpha.vercel.app/"+game.path+"/";play.textContent="Play "+game.name+" ↗";links.append(play);
+ a.append(label,title,intro,copy,figure,links);
+ el("dcontent").replaceChildren(a);if(!dialog.open)dialog.showModal();el("close").focus();
+}
 let focusBack=null;
 function showCard(i,selected){
  focusBack=document.activeElement;
@@ -70,7 +90,7 @@ function init(){
  const exhibitPins=el("exhibit-pins");
  let touring=false,tourScrollAt=0,touchStart=null,wheelSum=0,lastWheel=0;
  const opening=el("opening"), header=world.querySelector("header"), controls=header.querySelector(".actions");
- const camGoal=new T.Vector3(), lookGoal=new T.Vector3(), work=new T.Vector3(), move=new T.Vector3(), arrivalEye=new T.Vector3(), arrivalLook=new T.Vector3();
+ const camGoal=new T.Vector3(), lookGoal=new T.Vector3(), roomFocus=new T.Vector3(), work=new T.Vector3(), move=new T.Vector3(), arrivalEye=new T.Vector3(), arrivalLook=new T.Vector3();
  const angle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
  const inWorld=()=>world.getBoundingClientRect().bottom>0&&world.getBoundingClientRect().top<innerHeight;
  function resize(){layout++;const w=world.clientWidth,h=world.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();const ratio=w/h;const span=Math.max(53,47/ratio);ortho.left=-span*ratio;ortho.right=span*ratio;ortho.top=span;ortho.bottom=-span;ortho.updateProjectionMatrix()}
@@ -142,16 +162,19 @@ function init(){
  }
  function goInside(){
   if(mode!=="land")return;
-  const p=projects[docked],cabinet=land[docked].cabinet,props=cabinet.furnish(p[6].length);
-  const open={cabinet,props,progress:reduced?1:0,closing:false,buttons:[],pickables:props.map(a=>a.object)};
+  const p=projects[docked],cabinet=land[docked].cabinet,isPlayroom=docked===0;
+  const names=isPlayroom?playroomGames.map(game=>game.name):p[6].map(([label])=>label);
+  const props=cabinet.furnish(names.length);
+  const open={cabinet,props,isPlayroom,progress:reduced?1:0,closing:false,buttons:[],pickables:props.map(a=>a.object)};
   openBuilding=open;mode="room";ui();exhibitPins.replaceChildren();el("exhibits").replaceChildren();
   el("exhibit-title").textContent=docked===6?"Inside the keeper’s cottage":"Inside "+p[1];
-  p[6].forEach(([label],i)=>{
-   const pick=()=>{if(openBuilding===open&&!open.closing)showCard(docked,i)};
+  names.forEach((label,i)=>{
+   const pick=()=>{if(openBuilding===open&&!open.closing){if(open.isPlayroom)showPlayroomGame(i);else showCard(docked,i)}};
    const control=document.createElement("button");
    control.type="button";control.textContent=label+" ↗";control.onclick=pick;el("exhibits").append(control);
    const pin=document.createElement("button");
-   pin.type="button";pin.title=label;pin.setAttribute("aria-label",label);pin.textContent="+";pin.onclick=pick;pin.hidden=true;
+   pin.type="button";pin.title=label;pin.setAttribute("aria-label",label);if(open.isPlayroom)pin.className="game-exhibit-hit";else pin.textContent="+";
+   pin.onclick=pick;pin.hidden=true;
    exhibitPins.append(pin);open.buttons.push(pin);
   });
   cabinet.setOpen(open.progress);
@@ -217,7 +240,7 @@ function init(){
   while(o&&o.userData.exhibitIndex===undefined)o=o.parent;
   return o?.userData.exhibitIndex??null;
  }
- c.addEventListener("click",e=>{const i=pickExhibit(e);if(i!==null){(openBuilding.buttons[i].hidden?el("exhibits").children[i]:openBuilding.buttons[i]).focus({preventScroll:true});showCard(docked,i)}});
+ c.addEventListener("click",e=>{const i=pickExhibit(e);if(i!==null){(openBuilding.buttons[i].hidden?el("exhibits").children[i]:openBuilding.buttons[i]).focus({preventScroll:true});if(openBuilding.isPlayroom)showPlayroomGame(i);else showCard(docked,i)}});
  c.addEventListener("pointermove",e=>{if(mode==="room")c.style.cursor=pickExhibit(e)===null?"":"pointer";else if(c.style.cursor)c.style.cursor=""});
  c.onpointerdown=e=>{if(mode!=="sail"||e.button!==0)return;touring=false;c.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,steer:0,drive:0};target=null};
  c.onpointermove=e=>{if(!drag)return;drag.steer=T.MathUtils.clamp((e.clientX-drag.x)/50,-1,1);drag.drive=T.MathUtils.clamp((drag.y-e.clientY)/45,-1,1)};
@@ -293,7 +316,13 @@ function init(){
   }else if(mode==="chart"){
    ortho.position.set(portrait()?-.1:3,115,7.7);ortho.lookAt(portrait()?0:2.9,0,7.49);view=ortho;
   }else{
-   if(mode==="land"||mode==="room"){const a=land[docked];arrivalPose(a.center,a.dock,portrait(),camGoal,lookGoal)}
+   if(mode==="land"||mode==="room"){
+    const a=land[docked];arrivalPose(a.center,a.dock,portrait(),camGoal,lookGoal);
+    if(openBuilding){
+     a.cabinet.focus.getWorldPosition(roomFocus);
+     exhibitPose(camGoal,lookGoal,roomFocus,openBuilding.progress,portrait());
+    }
+   }
    else{
     if(lastView!=="sail"){
      chase=newCameraRig(heading);approach=null;
@@ -316,7 +345,8 @@ function init(){
    }else{
     departure=null;
     const follow=1-Math.exp(-3.0*dt);
-    camPos.lerp(camGoal,follow);focus.lerp(lookGoal,follow);
+    const roomFollow=mode==="room"?1-Math.exp(-8.5*dt):follow;
+    camPos.lerp(camGoal,roomFollow);focus.lerp(lookGoal,roomFollow);
     frameFov=camera.fov+(frameFov-camera.fov)*follow;
    }
    camera.position.copy(camPos);camera.lookAt(focus);

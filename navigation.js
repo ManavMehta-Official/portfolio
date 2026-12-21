@@ -122,3 +122,11 @@ export function departureFrame(from,toEye,toLook,toFov,dt,eye,look){
  eye.set(look.x+Math.sin(yaw)*radius,look.y+lift,look.z+Math.cos(yaw)*radius);
  return from.fov+w*(toFov-from.fov);
 }
+
+// Dolly within the landing frame; yaw and pitch do not change.
+export function exhibitPose(eye,look,target,progress,portrait){
+ const u=smooth(.08,1,progress);
+ eye.sub(look).multiplyScalar(1-u*(portrait?.39:.51));
+ look.lerp(target,u*.79);
+ eye.add(look);
+}

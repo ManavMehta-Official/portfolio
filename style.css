@@ -286,3 +286,7 @@
 #exhibit-controls h2{margin:3px 0 5px;font-size:clamp(16px,2.6vw,22px)}
 #exhibit-controls #exhibits{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 #exhibit-controls p{font-size:12px}
+
+#world#world #exhibit-pins button.game-exhibit-hit{background:transparent;border-color:transparent;width:44px;height:44px;box-shadow:none}
+#world#world #exhibit-pins button.game-exhibit-hit:hover,#world#world #exhibit-pins button.game-exhibit-hit:focus-visible{background:transparent;border-color:#ffe3a4;outline:2px solid #28213980;box-shadow:0 0 14px #ffe3a470}
+.playroom-game-card figure{margin:16px 0}#dcontent .playroom-game-card img{display:block;width:100%;height:auto;max-height:none;margin:0;border-radius:12px}.playroom-game-card figcaption{font-size:12px;margin-top:6px;opacity:.78}

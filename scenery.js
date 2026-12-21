@@ -1279,6 +1279,7 @@ export function boat(scene){
 function openingBuilding(town,shell,i){
  const [w,d]=[[5.95,3.38],[4.23,2.67],[3.43,2.54],[4.43,2.59],[3.15,2.54],[3.74,2.09],[2.17,1.98]][i];
  const x=shell.position.x,z=shell.position.z;
+ const focus=group(town,x,.72,z);
  const hinge=group(town,x,.10,z-d*.52);hinge.userData.batchBoundary=true;
  hinge.add(shell);shell.position.set(0,-.10,d*.52);
  let inside, props=[];
@@ -1303,7 +1304,7 @@ function openingBuilding(town,shell,i){
    inkBox(obj,0,.14,0,.82,.29,.71,0x94664d);
    inkBox(obj,0,.32,0,.93,.09,.82,0xe4bf89);
    addExhibit(obj,i,j,accent);
-   const anchor=group(obj,0,1.04,0);
+   const anchor=group(obj,0,i===0?.69:1.04,0);
    batchStatic(obj);props.push({object:obj,anchor});
   }
   return props;
@@ -1318,7 +1319,7 @@ function openingBuilding(town,shell,i){
    for(const {object} of props)object.position.y=.27-.41*(1-reveal)**2;
   }
  }
- return {hinge,prepare,furnish,setOpen};
+ return {hinge,focus,prepare,furnish,setOpen};
 }
 function addExhibit(p,i,j,accent){
  const bone=0xffe6bb,mint=0xace0ae,ink=0x302a46;
@@ -1330,13 +1331,41 @@ function addExhibit(p,i,j,accent){
   for(let row=0;row<3;row++)box(cover,.033,.11-row*.09,.094,.20-row*.025,.018,.018,ink);
  };
  if(i===0&&j===0){
-  cyl(p,0,.43,0,.34,.30,.18,0x5f423d,20);
-  luminous(cyl(p,0,.532,0,.31,.31,.035,0x448b71,20),0x448b71);
+  // Fan three oversize cards, with colored suit marks, toward the dock.
+  const fan=group(p,0,.63,.03);fan.rotation.x=-.32;
   for(let k=0;k<3;k++){
-   const card=box(p,(k-1)*.09,.562,-.08,.108,.016,.16,bone);card.rotation.y=(k-1)*.28;
-   cyl(p,.17,.58+k*.035,.11,.051,.051,.022,k%2?0xb23c46:0xe9d49b,10);
+   const card=group(fan,(k-1)*.25,0,k*.062);
+   card.rotation.z=(1-k)*.25;
+   inkBox(card,0,0,0,.37,.53,.047,0x615461);
+   luminous(box(card,0,0,.027,.335,.488,.012,bone),bone);
+   const suit=k===1?0xbb3952:ink;
+   luminous(mesh(card,new T.CircleGeometry(.10,4),suit,.015,0,.036),suit);
+   luminous(box(card,-.099,.145,.038,.044,.058,.013,suit),suit);
   }
- }else if(i===0){book(-.14,mint,.24);book(.14,0xb2a1e0,-.20);}
+ }else if(i===0&&j===1){
+  for(const [x,c,rook] of [[-.20,0x534664,true],[.22,0xe6ca9a,false]]){
+   cyl(p,x,.432,0,.146,.188,.13,c,12);
+   cyl(p,x,.57,0,.09,.132,.21,c,12);
+   if(rook){
+    cyl(p,x,.705,0,.14,.105,.115,c,12);
+    for(let k=0;k<4;k++)box(p,x+Math.sin(k*Math.PI/2)*.102,.78,Math.cos(k*Math.PI/2)*.102,.085,.07,.085,c);
+   }else{
+    cyl(p,x,.70,0,.117,.079,.05,c,12);sphere(p,x,.79,0,.103,c);
+   }
+  }
+ }else if(i===0){
+  const board=group(p,0,.48,-.02);board.rotation.x=-.37;
+  inkBox(board,0,0,0,.77,.74,.08,0x49394f);
+  luminous(box(board,0,0,.051,.70,.67,.026,bone),bone);
+  const colors=[0xc24858,0x439b6b,0x4c83c3,0xdbaa47];
+  for(let q=0;q<4;q++){
+   const x=q%2?.21:-.21,y=q>1?.20:-.20;
+   luminous(box(board,x,y,.068,.215,.205,.025,colors[q]),colors[q]);
+   sphere(board,x,y,.119,.055,bone);
+  }
+  const die=box(p,.37,.74,.21,.20,.20,.20,bone);die.rotation.y=.24;
+  for(const [x,y] of [[-.05,-.05],[0,0],[.05,.05]])sphere(die,x,y,.105,.018,ink);
+ }
  else if(i===1){
   inkBox(p,0,.56,0,.68,.34,.15,ink);
   luminous(box(p,0,.755,.007,.68,.091,.17,bone),bone);
