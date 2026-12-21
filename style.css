@@ -288,11 +288,6 @@
 #exhibit-controls p{font-size:12px}
 
 #exhibit-title:focus:not(:focus-visible){outline:none}
-#world#world #exhibit-pins button.game-exhibit-hit{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:52px;width:max-content;height:26px;min-height:26px;padding:0 8px;border:1px solid #e6b774;border-radius:99px;background:#2b2237f2;color:#ffebc2;box-shadow:0 2px 8px #261b2d80;cursor:pointer;font:650 11px/1 system-ui,sans-serif;transition:background-color .18s,color .18s,box-shadow .18s}
-#world#world #exhibit-pins button.game-exhibit-hit[hidden]{display:none}
-#world#world #exhibit-pins button.game-exhibit-hit span{color:#f4bd71;font-size:11px}
-#world#world #exhibit-pins button.game-exhibit-hit:hover,#world#world #exhibit-pins button.game-exhibit-hit:focus-visible{background:#ffdc9d;color:#372238;border-color:#fff3c7;box-shadow:0 0 16px #ffe3a490}
-#world#world #exhibit-pins button.game-exhibit-hit:hover span,#world#world #exhibit-pins button.game-exhibit-hit:focus-visible span{color:inherit}
 .playroom-game-card figure{margin:16px 0}#dcontent .playroom-game-card img{display:block;width:100%;height:auto;max-height:none;margin:0;border-radius:12px}.playroom-game-card figcaption{font-size:12px;margin-top:6px;opacity:.78}
 
 /* The same card previews a nearby island without taking over the boat. */
@@ -311,7 +306,7 @@
 }
 
 /* The island card uses the same palette as the harbor's pill controls. */
-#world[data-lighting] #arrival{
+#world[data-lighting] :is(#arrival,#exhibit-controls){
  background:var(--button-bg);
  background:color-mix(in srgb,var(--button-bg) 87%,transparent);
  color:var(--button-ink);
@@ -323,28 +318,28 @@
  backdrop-filter:blur(12px);
  font-family:system-ui,sans-serif;
 }
-#world[data-lighting] #arrival :is(#arr-title,.eyebrow,#tour-scroll-hint){
+#world[data-lighting] :is(#arrival,#exhibit-controls) :is(#arr-title,#exhibit-title,.eyebrow,#tour-scroll-hint){
  font-family:inherit;
 }
-#world[data-lighting] #arrival #arr-title{
+#world[data-lighting] :is(#arrival,#exhibit-controls) :is(#arr-title,#exhibit-title){
  font-weight:720;line-height:1.1;letter-spacing:-.035em;
 }
-#world[data-lighting] #arrival :is(.eyebrow,#tour-scroll-hint){
+#world[data-lighting] :is(#arrival,#exhibit-controls) :is(.eyebrow,#tour-scroll-hint){
  color:inherit;opacity:.76;
 }
-#world[data-lighting] #arrival .eyebrow{letter-spacing:.10em}
+#world[data-lighting] :is(#arrival,#exhibit-controls) .eyebrow{letter-spacing:.10em}
 #world[data-lighting] #arrival button{
  border-color:color-mix(in srgb,var(--button-ink) 25%,transparent);
 }
 
 /* Ease the glass card into view without moving the boat or camera. */
-#world #arrival:not([hidden]){animation:island-card-in .32s cubic-bezier(.2,.8,.2,1) both}
+#world :is(#arrival,#exhibit-controls):not([hidden]){animation:island-card-in .32s cubic-bezier(.2,.8,.2,1) both}
 @keyframes island-card-in{
  from{opacity:0;transform:translateY(9px)}
  to{opacity:1;transform:translateY(0)}
 }
 @media(prefers-reduced-motion:reduce){
- #world #arrival:not([hidden]){animation:none}
+ #world :is(#arrival,#exhibit-controls):not([hidden]){animation:none}
 }
 #world #arrival #arrival-primary-actions{align-items:center;gap:8px}
 #world[data-lighting] #arrival :is(#card,#inside){
@@ -370,4 +365,58 @@
 #world[data-lighting] #arrival :is(#card,#inside):focus-visible{outline:2px solid var(--button-ink);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){
  #world[data-lighting] #arrival :is(#card,#inside){transition:none}
+}
+
+/* A quiet trailing arrow distinguishes the single action that opens the room. */
+#world[data-lighting] #arrival #inside{padding:5px 6px 5px 13px;gap:9px}
+#inside .enter-arrow{
+ display:grid;place-items:center;flex:none;width:27px;height:27px;border-radius:50%;
+ background:color-mix(in srgb,currentColor 15%,transparent);transition:background-color .18s ease;
+}
+#inside .enter-arrow svg{transition:transform .18s ease}
+#inside:hover .enter-arrow svg,#inside:focus-visible .enter-arrow svg{transform:translateX(2px)}
+#inside:hover .enter-arrow,#inside:focus-visible .enter-arrow{background:color-mix(in srgb,currentColor 24%,transparent)}
+#world[data-lighting] #exhibit-controls{
+ padding:14px 16px;width:min(345px,calc(100% - 32px));
+}
+#world[data-lighting] #exhibit-title{font-size:clamp(21px,3vw,27px);margin:4px 0}
+#exhibit-hint{font-size:13px;line-height:1.35;margin:5px 0 0}
+#world #exhibit-controls #exhibits{gap:5px;margin:10px 0}
+#world #exhibit-controls[data-playroom] #exhibits{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+#world[data-lighting] #exhibit-controls :is(#exhibits button,#out){
+ display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:33px;padding:6px 8px;
+ background:transparent;color:var(--button-ink);font-size:12px;line-height:1.15;
+ border-color:color-mix(in srgb,var(--button-ink) 25%,transparent);
+}
+#world[data-lighting] #exhibit-controls #out{padding-inline:10px}
+#world[data-lighting] #exhibit-controls :is(#exhibits button,#out):hover{
+ background:color-mix(in srgb,var(--button-ink) 10%,transparent);color:var(--button-ink);
+ border-color:color-mix(in srgb,var(--button-ink) 42%,transparent);
+}
+#world[data-lighting] #exhibit-controls :is(#exhibits button,#out):focus-visible{
+ outline:2px solid var(--button-ink);outline-offset:2px;
+}
+#world#world #exhibit-pins button.game-exhibit-hit{
+ display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:50px;width:max-content;
+ height:26px;min-height:26px;padding:0 8px;border-radius:999px;
+ background:color-mix(in srgb,var(--button-bg) 91%,transparent);color:var(--button-ink);
+ border:1px solid color-mix(in srgb,var(--button-ink) 28%,transparent);
+ box-shadow:0 1px 5px #14192328;cursor:pointer;font:650 11px/1 system-ui,sans-serif;
+ transition:background-color .18s,color .18s,border-color .18s;
+}
+#world#world #exhibit-pins button.game-exhibit-hit[hidden]{display:none}
+#world#world #exhibit-pins button.game-exhibit-hit span{opacity:.7}
+#world#world #exhibit-pins button.game-exhibit-hit:hover,
+#world#world #exhibit-pins button.game-exhibit-hit:focus-visible,
+#world#world #exhibit-pins button.game-exhibit-hit[data-highlighted]{
+ background:var(--button-ink);color:var(--button-bg);border-color:var(--button-ink);
+}
+@media(prefers-reduced-motion:reduce){
+ #inside .enter-arrow,#inside .enter-arrow svg,#world#world #exhibit-pins button.game-exhibit-hit{transition:none}
+ #inside:hover .enter-arrow svg,#inside:focus-visible .enter-arrow svg{transform:none}
+}
+
+@media(max-width:370px),(max-height:480px){
+ #world#world #exhibit-pins button.game-exhibit-hit{padding-inline:6px;font-size:10px;min-width:43px}
+ #world#world #exhibit-pins button.game-exhibit-hit span{display:none}
 }

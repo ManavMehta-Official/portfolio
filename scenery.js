@@ -1365,19 +1365,23 @@ function casinoFoldout(town,hall){
    }
   }
   batchStatic(stage);
-  for(const [j,[x,z]] of [[-3.54,.03],[0,-.03],[3.54,.03]].entries()){
+  // The porch wall becomes the second display row, keeping all six games in view.
+  const positions=[[-3.02,-.52],[0,-.57],[3.02,-.52],[-2.68,1.79],[0,1.89],[2.68,1.79]];
+  for(const [j,[x,z]] of positions.entries()){
    const obj=group(interior,x,.58,z);
-   obj.scale.setScalar(1.20);obj.userData.exhibitIndex=j;
-   const suitColor=[0x9a4c5d,0x5b507b,0x45688b][j];
+   obj.scale.setScalar(j<3?1.14:1.02);obj.userData.exhibitIndex=j;
+   const suitColor=[0x594a54,0x474956,0x4e5560,0x484e54,0x534e51,0x424d59][j];
    cyl(obj,0,.053,0,.48,.49,.106,base,24);
-   const light=mesh(obj,new T.TorusGeometry(.447,.021,7,30),trim,0,.112,0);
-   light.rotation.x=-Math.PI/2;luminous(light,0xffd092);
+   const light=new T.Mesh(new T.TorusGeometry(.447,.018,7,28),
+    new T.MeshBasicMaterial({color:0xd3d7df,transparent:true,opacity:.44,toneMapped:false}));
+   light.position.y=.112;light.rotation.x=-Math.PI/2;obj.add(light);
+   const setHighlighted=(active)=>{light.material.opacity=active?.96:.44;};
    cyl(obj,0,.226,0,.368,.405,.24,suitColor,16);
-   cyl(obj,0,.355,0,.443,.446,.075,trim,24);
+   cyl(obj,0,.355,0,.443,.446,.075,0x9ca2ad,24);
    cyl(obj,0,.394,0,.391,.391,.016,plum,24);
    addExhibit(obj,0,j,suitColor);
    const anchor=group(obj,0,.31,.45); // Badge sits on the plinth, not over the model.
-   batchStatic(obj);props.push({object:obj,anchor});
+   batchStatic(obj);props.push({object:obj,anchor,setHighlighted});
   }
   return props;
  }
@@ -1480,7 +1484,7 @@ function addExhibit(p,i,j,accent){
     cyl(p,x,.70,0,.117,.079,.05,c,12);sphere(p,x,.79,0,.103,c);
    }
   }
- }else if(i===0){
+ }else if(i===0&&j===2){
   // One red player pawn, not a miniature board.
   const vermilion=0xd84c57,lightRed=0xff847b,foot=0x8d313f;
   cyl(p,0,.428,0,.192,.211,.059,foot,24);
@@ -1490,6 +1494,46 @@ function addExhibit(p,i,j,accent){
   const head=sphere(p,0,.819,0,.133,vermilion);
   head.scale.set(.97,1.05,.97);
   const spot=sphere(p,-.048,.856,.112,.036,lightRed);spot.scale.set(.77,1,.40);
+ }else if(i===0&&j===3){
+  // A freestanding disc rack. Recessed cells read at the zoomed-out camera angle.
+  const rack=group(p,0,.728,.045);rack.rotation.x=-.23;
+  inkBox(rack,0,0,0,.80,.60,.102,0x3a536f);
+  box(rack,0,-.28,.020,.83,.065,.165,0x2c394d);
+  for(let r=0;r<4;r++)for(let k=0;k<5;k++){
+   const x=(k-2)*.143,y=(r-1.5)*.123;
+   const cell=mesh(rack,new T.CircleGeometry(.052,12),ink,x,y,.055);
+   luminous(cell,0x283045);
+   if(r===0||r===1&&k>0&&k<4||r===2&&k===2){
+    const disc=mesh(rack,new T.CircleGeometry(.043,12),(k+r)%2?0xe08a5c:0xb64d61,x,y,.06);
+    luminous(disc,(k+r)%2?0xe08a5c:0xb64d61);
+   }
+  }
+ }else if(i===0&&j===4){
+  // Two properties and a silver coin stack on a tilted street tile.
+  const tile=group(p,.02,.445,0);
+  inkBox(tile,0,0,0,.73,.094,.66,0x425760);
+  box(tile,0,.051,0,.65,.014,.59,0x9db09d);
+  box(tile,0,.061,.098,.64,.009,.09,0x6b787c);
+  for(const [x,z,w,h,c] of [[-.17,-.08,.23,.28,0xb05f62],[.155,-.121,.23,.45,0x547989]]){
+   inkBox(tile,x,h/2+.053,z,w,h,.23,c);
+   inkBox(tile,x,h+.054,z,w+.026,.05,.26,ink);
+   for(let r=0;r<Math.floor(h/.095);r++)box(tile,x,.124+r*.095,z+.121,.133,.036,.012,bone);
+  }
+  for(let k=0;k<4;k++)cyl(tile,.225,.065+k*.022,.185,.087,.087,.019,0xc3c9cf,16);
+ }else if(i===0&&j===5){
+  // A toy grid, a few colored pegs, and a ship-shaped playing token.
+  const grid=group(p,0,.615,.015);grid.rotation.x=-.62;
+  inkBox(grid,0,0,0,.75,.65,.090,0x374e67);
+  box(grid,0,0,.049,.685,.579,.016,0x6889a4);
+  for(let k=-2;k<=2;k++){
+   box(grid,k*.13,0,.059,.012,.57,.009,0x485f7b);
+   box(grid,0,k*.105,.059,.67,.012,.009,0x485f7b);
+  }
+  inkBox(grid,-.080,-.075,.082,.32,.094,.052,0x313c54);
+  inkBox(grid,-.10,-.075,.115,.14,.06,.036,0xa5b5bb);
+  for(const [x,y,c] of [[-.21,.18,0xf1e8dc],[.077,.027,0xd95762],[.21,.178,0xf1e8dc],[.207,-.180,0xd95762]]){
+   const peg=sphere(grid,x,y,.082,.037,c);peg.scale.z=.63;
+  }
  }
  else if(i===1){
   inkBox(p,0,.56,0,.68,.34,.15,ink);

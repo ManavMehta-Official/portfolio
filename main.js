@@ -22,7 +22,10 @@ directory.addEventListener("close",()=>directoryFocus?.focus({preventScroll:true
 const playroomGames=[
  {name:"Poker",path:"poker",image:new URL("./assets/playroom-poker.webp",import.meta.url),alt:"A Playroom Hold’em hand on the flop, with the board and action buttons visible",copy:"Host a Texas Hold’em table, invite friends, and play with non-redeemable chips. The table shows whose turn it is and which actions are available."},
  {name:"Chess",path:"chess",image:new URL("./assets/playroom-chess.webp",import.meta.url),alt:"A Playroom chess match underway with pieces developed from both sides",copy:"Play a friend online or take turns on one device. Select a piece to see its legal moves, then choose a highlighted square."},
- {name:"Ludo",path:"ludo",image:new URL("./assets/playroom-ludo.webp",import.meta.url),alt:"The Playroom Ludo board mid-match with pegs on the track and the die showing a roll",copy:"Start a room for two to four players. Roll the die, choose a peg, and race to bring all four home."}
+ {name:"Ludo",path:"ludo",image:new URL("./assets/playroom-ludo.webp",import.meta.url),alt:"The Playroom Ludo board mid-match with pegs on the track and the die showing a roll",copy:"Start a room for two to four players. Roll the die, choose a peg, and race to bring all four home."},
+ {name:"Four in a Row",path:"four-in-a-row",image:new URL("./assets/playroom-four-in-a-row.webp",import.meta.url),alt:"Playroom Four in a Row with discs mid-match",copy:"Drop discs into the grid and connect four horizontally, vertically, or diagonally before your opponent."},
+ {name:"Business",path:"city-circuit",image:new URL("./assets/playroom-business.webp",import.meta.url),alt:"Playroom Business with players and properties on the city board",copy:"Buy and trade properties, collect rent, and build up your holdings in a city board game for two to four friends."},
+ {name:"Battleship",path:"fleet-guess",image:new URL("./assets/playroom-battleship.webp",import.meta.url),alt:"The Playroom Fleet Guess board during a match",copy:"Hide your ships, then take turns guessing squares on your opponent’s grid. Playroom calls this game Fleet Guess."}
 ];
 function showPlayroomGame(i,trigger=document.activeElement){
  const game=playroomGames[i];if(!game)return;
@@ -32,11 +35,16 @@ function showPlayroomGame(i,trigger=document.activeElement){
  const title=document.createElement("h3");title.id="dtitle";title.textContent=game.name+" on Playroom";
  const intro=document.createElement("p");intro.textContent="Playroom is a browser arcade I built for game nights. Share one link and play with friends without installing an app or making an account.";
  const copy=document.createElement("p");copy.textContent=game.copy;
- const figure=document.createElement("figure"),img=document.createElement("img"),cap=document.createElement("figcaption");
- img.src=game.image;img.alt=game.alt;cap.textContent="Playroom gameplay · demo match";figure.append(img,cap);
+
  const links=document.createElement("div");links.className="entries-links";
  const play=document.createElement("a");play.href="https://playroom-alpha.vercel.app/"+game.path+"/";play.textContent="Play "+game.name+" ↗";links.append(play);
- a.append(label,title,intro,copy,figure,links);
+ a.append(label,title,intro,copy);
+ if(game.image){
+  const figure=document.createElement("figure"),img=document.createElement("img"),cap=document.createElement("figcaption");
+  img.src=game.image;img.alt=game.alt;cap.textContent="Playroom gameplay · demo match";figure.append(img,cap);
+  a.append(figure);
+ }
+ a.append(links);
  el("dcontent").replaceChildren(a);if(!dialog.open)dialog.showModal();el("close").focus();
 }
 let focusBack=null;
@@ -175,15 +183,17 @@ function init(){
  }
  function clearBuilding(){
   if(!openBuilding)return;
-  openBuilding.cabinet.setOpen(0);openBuilding=null;exhibitPins.replaceChildren();
+  highlightExhibit(null);openBuilding.cabinet.setOpen(0);openBuilding=null;exhibitPins.replaceChildren();
  }
  function goInside(){
   if(mode!=="land")return;
   const p=projects[docked],cabinet=land[docked].cabinet,isPlayroom=docked===0;
   const names=isPlayroom?playroomGames.map(game=>game.name):p[6].map(([label])=>label);
   const props=cabinet.furnish(names.length);
-  const open={cabinet,props,isPlayroom,progress:reduced?1:0,closing:false,buttons:[],controls:[],pickables:props.map(a=>a.object)};
+  const open={cabinet,props,isPlayroom,progress:reduced?1:0,closing:false,buttons:[],controls:[],highlight:-1,pinsLayout:-1,pinWidths:[],pickables:props.map(a=>a.object)};
   openBuilding=open;mode="room";ui();exhibitPins.replaceChildren();el("exhibits").replaceChildren();
+  el("exhibit-controls").toggleAttribute("data-playroom",isPlayroom);
+  el("exhibit-hint").textContent=isPlayroom?"Choose a game to see how it plays.":"Pick an object to explore.";
   el("exhibit-title").textContent=docked===6?"Inside the keeper’s cottage":"Inside "+p[1];
   names.forEach((label,i)=>{
    const control=document.createElement("button");
@@ -193,13 +203,29 @@ function init(){
    pin.type="button";pin.title=label;pin.setAttribute("aria-label",label);if(open.isPlayroom){
     pin.className="game-exhibit-hit";pin.tabIndex=-1;
     const arrow=document.createElement("span");arrow.textContent="↗";arrow.setAttribute("aria-hidden","true");
-    pin.append(label,arrow);
+    pin.append(label==="Four in a Row"?"4 in a Row":label,arrow);
+    pin.onpointerenter=control.onpointerenter=()=>highlightExhibit(i);
+    pin.onpointerleave=control.onpointerleave=()=>highlightExhibit(null);
+    control.onfocus=()=>highlightExhibit(i);
+    control.onblur=()=>highlightExhibit(null);
    }else pin.textContent="+";
    pin.onclick=pick;pin.hidden=true;
    exhibitPins.append(pin);open.buttons.push(pin);
   });
   cabinet.setOpen(open.progress);
   el("exhibit-title").focus({preventScroll:true});
+ }
+ function highlightExhibit(index){
+  const o=openBuilding;
+  if(!o?.isPlayroom)return;
+  const next=index??-1;
+  if(o.highlight===next)return;
+  const last=o.highlight;
+  o.props[last]?.setHighlighted(false);
+  o.buttons[last]?.removeAttribute("data-highlighted");
+  o.highlight=next;
+  o.props[next]?.setHighlighted(true);
+  o.buttons[next]?.setAttribute("data-highlighted","");
  }
  function leaveBuilding(){
   if(!openBuilding||openBuilding.closing)return;
@@ -216,14 +242,23 @@ function init(){
  function positionExhibits(view){
   const o=openBuilding;
   if(!o||o.closing||o.progress<.77)return;
+  if(o.pinsLayout!==layout){
+   o.pinsLayout=layout;
+   o.pinWidths=o.buttons.map(button=>{
+    const wasHidden=button.hidden;button.hidden=false;
+    const width=button.offsetWidth;button.hidden=wasHidden;
+    return width;
+   });
+  }
   const pins=o.props.map(({anchor},i)=>{
    anchor.getWorldPosition(work).project(view);
-   return {button:o.buttons[i],x:work.x,y:work.y,z:work.z};
+   return {button:o.buttons[i],width:o.pinWidths[i],x:work.x,y:work.y,z:work.z};
   });
   // The list remains usable if small exhibit targets would overlap on a phone.
   pins.forEach((pin,i)=>{
-   const {button,x,y,z}=pin;
-   button.hidden=z>=1||Math.abs(x)>.95||Math.abs(y)>.92||pins.some((other,j)=>j<i&&!other.button.hidden&&Math.abs(x-other.x)*world.clientWidth<74&&Math.abs(y-other.y)*world.clientHeight<68);
+   const {button,width,x,y,z}=pin;
+   button.hidden=z>=1||Math.abs(x)*world.clientWidth>world.clientWidth-width-8||Math.abs(y)>.92||
+    pins.some((other,j)=>j<i&&!other.button.hidden&&Math.abs(x-other.x)*world.clientWidth<width+other.width+8&&Math.abs(y-other.y)*world.clientHeight<58);
    if(!button.hidden){button.style.left=((x+1)*50)+"%";button.style.top=((1-y)*50)+"%";}
   });
  }
@@ -272,7 +307,12 @@ function init(){
   return o?.userData.exhibitIndex??null;
  }
  c.addEventListener("click",e=>{const i=pickExhibit(e);if(i!==null){(openBuilding.buttons[i].hidden?el("exhibits").children[i]:openBuilding.buttons[i]).focus({preventScroll:true});if(openBuilding.isPlayroom)showPlayroomGame(i,openBuilding.controls[i]);else showCard(docked,i)}});
- c.addEventListener("pointermove",e=>{if(mode==="room")c.style.cursor=pickExhibit(e)===null?"":"pointer";else if(c.style.cursor)c.style.cursor=""});
+ c.addEventListener("pointermove",e=>{
+  if(mode==="room"){
+   const i=pickExhibit(e);c.style.cursor=i===null?"":"pointer";highlightExhibit(i);
+  }else if(c.style.cursor)c.style.cursor="";
+ });
+ c.addEventListener("pointerleave",()=>highlightExhibit(null));
  c.onpointerdown=e=>{if(mode!=="sail"||e.button!==0)return;touring=false;c.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,steer:0,drive:0};target=null};
  c.onpointermove=e=>{if(!drag)return;drag.steer=T.MathUtils.clamp((e.clientX-drag.x)/50,-1,1);drag.drive=T.MathUtils.clamp((drag.y-e.clientY)/45,-1,1)};
  c.onpointerup=c.onpointercancel=c.onlostpointercapture=()=>drag=null;
