@@ -1,6 +1,6 @@
 import * as T from "three";
 import {nightSky,waterShader,seaVertexShader,waveGLSL,waterHeight} from "./night.js";
-import {planTourLeg,advanceTourLeg,sidewaysMooring,newCameraRig,updateCameraRig,arrivalPose,stepSteering,startDeparture,departureFrame,closestCameraShore,nearbyIslandIndex,exhibitPose} from "./navigation.js";
+import {planTourLeg,advanceTourLeg,sidewaysMooring,newCameraRig,updateCameraRig,arrivalPose,stepSteering,startDeparture,departureFrame,closestCameraShore,nearbyIslandIndex,exhibitPose,placeExhibitPills} from "./navigation.js";
 import {projects} from "./projects.js";
 import {island,illum,boat,batchStatic,distantShore,lighthouseLamp,lighthouseAngle,bankAngle,waterWake,cherryFall,harborWildlife,constrainToLagoon,setIslandDaylight,playroomLogo} from "./scenery.js";
 const el=id=>document.getElementById(id);
@@ -64,7 +64,7 @@ function displayDetails(article,view,kicker,trigger=document.activeElement){
  if(!dialog.open)focusBack=trigger;
  dialog.dataset.view=view;
  el("details-kicker").textContent=kicker;
- el("dcontent").replaceChildren(article);if(!dialog.open)dialog.showModal();el("close").focus();
+ el("dcontent").replaceChildren(article);el("dcontent").scrollTop=0;if(!dialog.open)dialog.showModal();el("close").focus({preventScroll:true});
 }
 function showPlayroomGame(i,trigger=document.activeElement){
  const game=playroomGames[i];if(!game)return;
@@ -149,6 +149,7 @@ function init(){
  let chase=newCameraRig(heading), lastView=null, departure=null, approach=null;
  let openBuilding=null,nearby=-1,departed=-1;
  const galleryTextures=new WeakSet();
+ let mouseAt=null;
  const arrival=el("arrival"),islandPanel=el("island-panel");
  let panelMotion=null;
  const exhibitPins=el("exhibit-pins");
@@ -272,28 +273,29 @@ function init(){
   const p=projects[docked],cabinet=land[docked].cabinet,isPlayroom=docked===0,isStudio=docked===3;
   const names=isPlayroom?playroomGames.map(game=>game.name):isStudio?studioShots.map(shot=>shot.short):p[6].map(([label])=>label);
   const props=cabinet.furnish(names.length);
-  const open={cabinet,props,isPlayroom,isStudio,progress:reduced?1:0,closing:false,buttons:[],controls:[],highlight:-1,pinsLayout:-1,pinWidths:[],pickables:props.map(a=>a.object)};
+  const open={cabinet,props,isPlayroom,isStudio,progress:reduced?1:0,closing:false,buttons:[],controls:[],highlight:-1,pinsLayout:-1,pinSizes:[],leaders:[],pickables:props.map(a=>a.object)};
   openBuilding=open;mode="room";ui();exhibitPins.replaceChildren();el("exhibits").replaceChildren();
   el("exhibit-controls").toggleAttribute("data-playroom",isPlayroom);
   el("exhibit-controls").toggleAttribute("data-studio",isStudio);
-  el("exhibit-hint").textContent=isPlayroom?'I built this browser arcade so game night could start with one link, without app installs or accounts. Pick a game to see it in action.':isStudio?'Six Dribbble shots. Pick a display to see the full design and the idea behind it.':'Pick an object to explore.';
+  const story=el("studio-story");story.hidden=!isStudio;
+  const leaders=document.createElementNS("http://www.w3.org/2000/svg","svg");
+  leaders.classList.add("exhibit-leaders");leaders.setAttribute("aria-hidden","true");exhibitPins.append(leaders);
+  el("exhibit-hint").textContent=isPlayroom?'I built this browser arcade so game night could start with one link, without app installs or accounts. Pick a game to see it in action.':isStudio?'Six projects, one approach: make the next step obvious.':'Pick an object to explore.';
   el("exhibit-title").textContent=docked===6?"Inside the keeper’s cottage":"Inside "+p[1];
   names.forEach((label,i)=>{
    const control=document.createElement("button");
    const pick=()=>{if(openBuilding===open&&!open.closing)openExhibit(i,control);};
-   control.type="button";control.textContent=isPlayroom||isStudio?label:label+" ↗";control.onclick=pick;el("exhibits").append(control);open.controls.push(control);
+   control.type="button";control.dataset.exhibitIndex=i;control.textContent=isPlayroom||isStudio?label:label+" ↗";control.onclick=pick;el("exhibits").append(control);open.controls.push(control);
    const pin=document.createElement("button");
-   pin.type="button";pin.title=label;pin.setAttribute("aria-label",label);if(open.isPlayroom||open.isStudio){
+   pin.type="button";pin.dataset.exhibitIndex=i;pin.title=label;pin.setAttribute("aria-label",label);if(open.isPlayroom||open.isStudio){
     pin.className="game-exhibit-hit";pin.tabIndex=-1;
     const arrow=document.createElement("span");arrow.textContent="↗";arrow.setAttribute("aria-hidden","true");
     pin.append(label==="Four in a Row"?"4 in a Row":label,arrow);
-    pin.onpointerenter=control.onpointerenter=()=>highlightExhibit(i);
-    pin.onpointerleave=control.onpointerleave=()=>highlightExhibit(null);
-    control.onfocus=()=>highlightExhibit(i);
-    control.onblur=()=>highlightExhibit(null);
    }else pin.textContent="+";
    pin.onclick=pick;pin.hidden=true;
    exhibitPins.append(pin);open.buttons.push(pin);
+   const guide=document.createElementNS("http://www.w3.org/2000/svg","line");
+   guide.style.display="none";leaders.append(guide);open.leaders.push(guide);
   });
   if(isStudio&&!galleryTextures.has(cabinet)){
    galleryTextures.add(cabinet);
@@ -305,6 +307,7 @@ function init(){
    }));
   }
   cabinet.setOpen(open.progress);
+  islandPanel.scrollTop=0;
   resizeIntoRoom(before);
   el("exhibit-title").focus({preventScroll:true});
  }
@@ -321,9 +324,11 @@ function init(){
   const last=o.highlight;
   o.props[last]?.setHighlighted?.(false);
   o.buttons[last]?.removeAttribute("data-highlighted");
+  o.controls[last]?.removeAttribute("data-highlighted");
   o.highlight=next;
   o.props[next]?.setHighlighted?.(true);
   o.buttons[next]?.setAttribute("data-highlighted","");
+  o.controls[next]?.setAttribute("data-highlighted","");
  }
  function leaveBuilding(){
   if(!openBuilding||openBuilding.closing)return;
@@ -346,22 +351,33 @@ function init(){
   if(!o||o.closing||o.progress<.77)return;
   if(o.pinsLayout!==layout){
    o.pinsLayout=layout;
-   o.pinWidths=o.buttons.map(button=>{
+   o.pinSizes=o.buttons.map(button=>{
     const wasHidden=button.hidden;button.hidden=false;
-    const width=button.offsetWidth;button.hidden=wasHidden;
-    return width;
+    const size={width:button.offsetWidth,height:button.offsetHeight};button.hidden=wasHidden;
+    return size;
    });
   }
-  const pins=o.props.map(({anchor},i)=>{
+  const width=world.clientWidth,height=world.clientHeight;
+  const worldRect=world.getBoundingClientRect();
+  const block=(element)=>{
+   const r=element.getBoundingClientRect();
+   return {left:r.left-worldRect.left,right:r.right-worldRect.left,top:r.top-worldRect.top,bottom:r.bottom-worldRect.top};
+  };
+  const anchors=o.props.map(({anchor},i)=>{
    anchor.getWorldPosition(work).project(view);
-   return {button:o.buttons[i],width:o.pinWidths[i],x:work.x,y:work.y,z:work.z};
+   return {x:(work.x+1)*width/2,y:(1-work.y)*height/2,hidden:work.z>=1,...o.pinSizes[i]};
   });
-  // The list remains usable if small exhibit targets would overlap on a phone.
-  pins.forEach((pin,i)=>{
-   const {button,width,x,y,z}=pin;
-   button.hidden=z>=1||Math.abs(x)*world.clientWidth>world.clientWidth-width-8||Math.abs(y)>.92||
-    pins.some((other,j)=>j<i&&!other.button.hidden&&Math.abs(x-other.x)*world.clientWidth<width+other.width+8&&Math.abs(y-other.y)*world.clientHeight<58);
-   if(!button.hidden){button.style.left=((x+1)*50)+"%";button.style.top=((1-y)*50)+"%";}
+  const positions=placeExhibitPills(anchors,width,height,[block(islandPanel),block(header)]);
+  positions.forEach((p,i)=>{
+   const button=o.buttons[i],guide=o.leaders[i],anchor=anchors[i];
+   button.hidden=!p;
+   guide.style.display=p?.shifted?"":"none";
+   if(!p)return;
+   button.style.left=p.x+"px";button.style.top=p.y+"px";
+   if(p.shifted){
+    guide.setAttribute("x1",anchor.x);guide.setAttribute("y1",anchor.y);
+    guide.setAttribute("x2",p.x);guide.setAttribute("y2",p.y);
+   }
   });
  }
  function startGuidedTour(){touring=true;route(0)}
@@ -417,12 +433,23 @@ function init(){
   return o?.userData.exhibitIndex??null;
  }
  c.addEventListener("click",e=>{const i=pickExhibit(e);if(i!==null){(openBuilding.buttons[i].hidden?el("exhibits").children[i]:openBuilding.buttons[i]).focus({preventScroll:true});openExhibit(i,openBuilding.controls[i])}});
- c.addEventListener("pointermove",e=>{
-  if(mode==="room"){
-   const i=pickExhibit(e);c.style.cursor=i===null?"":"pointer";highlightExhibit(i);
-  }else if(c.style.cursor)c.style.cursor="";
- });
- c.addEventListener("pointerleave",()=>highlightExhibit(null));
+ function refreshExhibitHover(){
+  if(mode!=="room"||openBuilding?.closing||dialog.open||directory.open){
+   if(c.style.cursor)c.style.cursor="";
+   highlightExhibit(null);return;
+  }
+  const under=mouseAt?document.elementFromPoint(mouseAt.clientX,mouseAt.clientY):null;
+  const pill=under?.closest("[data-exhibit-index]");
+  const focused=document.activeElement?.matches("#exhibits button:focus-visible")?document.activeElement:null;
+  const onModel=under===c?pickExhibit(mouseAt):null;
+  const index=pill?Number(pill.dataset.exhibitIndex):onModel??(focused?Number(focused.dataset.exhibitIndex):null);
+  c.style.cursor=onModel===null?"":"pointer";
+  highlightExhibit(index);
+ }
+ world.addEventListener("pointermove",e=>{mouseAt=e.pointerType==="touch"?null:{clientX:e.clientX,clientY:e.clientY};refreshExhibitHover();},{passive:true});
+ world.addEventListener("pointerleave",()=>{mouseAt=null;refreshExhibitHover();});
+ addEventListener("blur",()=>{mouseAt=null;});
+ addEventListener("keydown",e=>{if(e.key==="Tab")mouseAt=null;});
  c.onpointerdown=e=>{if(mode!=="sail"||e.button!==0)return;touring=false;c.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,steer:0,drive:0};target=null};
  c.onpointermove=e=>{if(!drag)return;drag.steer=T.MathUtils.clamp((e.clientX-drag.x)/50,-1,1);drag.drive=T.MathUtils.clamp((drag.y-e.clientY)/45,-1,1)};
  c.onpointerup=c.onpointercancel=c.onlostpointercapture=()=>drag=null;
@@ -542,6 +569,7 @@ function init(){
   petals?.update(time,view.position,mode==="sail"||mode==="land"||mode==="room"||mode==="intro",blendDay);
   for(const halo of lanternHalos)halo.quaternion.copy(view.quaternion);sky.visible=mode!=="chart";sky.position.copy(view.position);renderer.render(scene,view);
   positionExhibits(view);
+  if(mode==="room")refreshExhibitHover();
   if(!markers.hidden){
    const labels=[];
    land.forEach(({center},i)=>{

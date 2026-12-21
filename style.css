@@ -402,12 +402,10 @@
  background:color-mix(in srgb,var(--button-bg) 91%,transparent);color:var(--button-ink);
  border:1px solid color-mix(in srgb,var(--button-ink) 28%,transparent);
  box-shadow:0 1px 5px #14192328;cursor:pointer;font:650 11px/1 system-ui,sans-serif;
- transition:background-color .18s,color .18s,border-color .18s;
+ transition:background-color .12s,color .12s,border-color .12s;
 }
 #world#world #exhibit-pins button.game-exhibit-hit[hidden]{display:none}
 #world#world #exhibit-pins button.game-exhibit-hit span{opacity:.7}
-#world#world #exhibit-pins button.game-exhibit-hit:hover,
-#world#world #exhibit-pins button.game-exhibit-hit:focus-visible,
 #world#world #exhibit-pins button.game-exhibit-hit[data-highlighted]{
  background:var(--button-ink);color:var(--button-bg);border-color:var(--button-ink);
 }
@@ -543,4 +541,72 @@ body:has(#world[data-lighting="day"]) #details[data-view]{
 @media(max-width:700px){
  #details[data-view] .detail-grid{grid-template-columns:minmax(0,1fr)}
  #details[data-view] .detail-intro{margin-bottom:13px}
+}
+
+#exhibit-pins .exhibit-leaders{
+ position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;
+}
+#exhibit-pins .exhibit-leaders line{stroke:#edf0f4b0;stroke-width:1;filter:drop-shadow(0 1px 1px #141822)}
+#world[data-lighting] #exhibit-controls:is([data-playroom],[data-studio]) #exhibits button:not([data-highlighted]):hover{
+ background:transparent;color:var(--button-ink);
+ border-color:color-mix(in srgb,var(--button-ink) 25%,transparent);
+}
+#world[data-lighting] #exhibit-controls:is([data-playroom],[data-studio]) #exhibits button[data-highlighted]{
+ background:var(--button-ink);color:var(--button-bg);border-color:var(--button-ink);
+}
+#world[data-lighting] #exhibit-controls:is([data-playroom],[data-studio]) #exhibits button{
+ transition:background-color .12s ease,color .12s ease,border-color .12s ease;
+}
+#world[data-lighting] #studio-story{
+ border-top:1px solid color-mix(in srgb,currentColor 16%,transparent);
+ border-bottom:1px solid color-mix(in srgb,currentColor 16%,transparent);
+ margin:11px 0;padding:7px 0;
+}
+#world #studio-story[hidden]{display:none}
+#world #studio-story .studio-story-copy{display:grid;gap:7px;margin-top:8px}
+#world #studio-story .studio-story-copy p{margin:0;font-size:13px;line-height:1.42}
+@media(prefers-reduced-motion:reduce){
+ #world[data-lighting] #exhibit-controls:is([data-playroom],[data-studio]) #exhibits button{transition:none}
+}
+
+#world[data-lighting] #island-panel[data-spot="room"]{
+ max-height:min(57svh,540px);overflow:auto;overscroll-behavior:contain;
+}
+#world[data-lighting] #studio-story{
+ padding:10px 0;
+}
+#world #studio-story .studio-story-copy{margin-top:0;gap:8px}
+#world #studio-story .studio-story-copy p{font-size:13.5px;line-height:1.55}
+#world#world #exhibit-pins button.game-exhibit-hit,
+#world[data-lighting] #exhibit-controls:is([data-playroom],[data-studio]) #exhibits button{
+ transition-duration:0s;
+}
+@media(prefers-reduced-motion:no-preference){
+ #world#world #exhibit-pins button.game-exhibit-hit[data-highlighted],
+ #world[data-lighting] #exhibit-controls:is([data-playroom],[data-studio]) #exhibits button[data-highlighted]{
+  transition-duration:.11s;
+ }
+}
+
+#details[data-view][open]{display:flex;flex-direction:column;overflow:hidden}
+#details[data-view] #dcontent{
+ min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;
+}
+#details[data-view] .dialogbar{flex:none}
+#details #close,#details[data-view] #close{
+ display:grid;place-items:center;width:36px;height:36px;min-height:36px;padding:0;
+ color:var(--detail-ink,var(--ink));background:transparent;border:0;border-radius:50%;
+ transition:background-color .13s ease,color .13s ease;
+}
+#details #close:hover,#details[data-view] #close:hover{background:#3b3d42;color:#fff}
+#details #close:focus-visible{outline:2px solid var(--detail-ink,var(--ink));outline-offset:2px}
+#details[data-view] .detail-notes{gap:17px}
+#details[data-view] .detail-section h4{font-size:15px;line-height:1.34;margin:0 0 5px}
+#details[data-view] .detail-section p{font-size:15px;line-height:1.62;max-width:46ch}
+@media(min-width:701px){
+ #details[data-view] .detail-grid{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+}
+
+@media(max-width:700px){
+ #world[data-lighting] #island-panel[data-spot="room"]{max-height:min(43svh,390px)}
 }

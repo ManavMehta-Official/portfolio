@@ -239,3 +239,29 @@ export function exhibitPose(eye,look,target,progress,portrait){
  look.lerp(target,u*.79);
  eye.add(look);
 }
+
+
+// Resolve screen-space label collisions instead of silently dropping a label.
+const pillOffsets=[];
+for(const dx of [0,-12,12,-24,24,-38,38,-54,54,-72,72]){
+ for(const dy of [0,-12,12,-24,24,-36,36,-50,50,-68,68,-90,90])pillOffsets.push({dx,dy});
+}
+pillOffsets.sort((a,b)=>(a.dx*a.dx+a.dy*a.dy*1.12)-(b.dx*b.dx+b.dy*b.dy*1.12));
+const overlapped=(a,b,gap)=>a.left<b.right+gap&&a.right>b.left-gap&&a.top<b.bottom+gap&&a.bottom>b.top-gap;
+export function placeExhibitPills(anchors,width,height,blockers=[]){
+ const rendered=[];
+ return anchors.map((a)=>{
+  if(!a||a.hidden||!a.width||!a.height||a.x<0||a.x>width||a.y<0||a.y>height)return null;
+  const hw=a.width/2,hh=a.height/2;
+  if(width<2*hw+12||height<2*hh+12)return null;
+  for(const {dx,dy} of pillOffsets){
+   const x=Math.round(Math.max(hw+6,Math.min(width-hw-6,a.x+dx))*4)/4;
+   const y=Math.round(Math.max(hh+6,Math.min(height-hh-6,a.y+dy))*4)/4;
+   const bounds={left:x-hw,right:x+hw,top:y-hh,bottom:y+hh};
+   if(blockers.some(b=>overlapped(bounds,b,5))||rendered.some(b=>overlapped(bounds,b,5)))continue;
+   rendered.push(bounds);
+   return {x,y,shifted:Math.hypot(x-a.x,y-a.y)>10};
+  }
+  return null;
+ });
+}
