@@ -1181,16 +1181,16 @@ const keeperPaint={
  oak:0xb88a67, walnut:0x725146, plaster:0xe0bd98, ink:0x41373f, apricot:0xf0ac76,
  stone:0x93877f, berry:0xa55e5a, linen:0xf4daaa
 };
-const keeperSite={x:-1.35,z:2.48,yaw:0,spread:1};
+const keeperSite={x:-4.25,z:2.10,yaw:-.30,depth:1.55};
 function keeperCottage(town){
- const c=keeperPaint, deck=.396, half=1.820, end=1.180, h=2.35;
- const {x:edgeX,z:edgeZ,yaw,spread}=keeperSite;
- // Keep the original footprint; a taller clapboard story and loft raise the silhouette.
- const g=group(town,edgeX-Math.cos(yaw)*half*spread,0,edgeZ+Math.sin(yaw)*half*spread);
- g.rotation.y=yaw;g.scale.x=spread;
+ const c=keeperPaint, deck=.396, half=1.820, end=1.180, h=1.57;
+ const {x:siteX,z:siteZ,yaw,depth:stretch}=keeperSite;
+ // Keep the single-storey elevation and front width; extend behind the entrance.
+ // The angle lets the deeper rear and the four folding panels clear the tower.
+ const g=group(town,siteX,0,siteZ);g.rotation.y=yaw;g.scale.z=stretch;
  g.userData.facet="keeper-cottage";g.userData.batchBoundary=true;
- // Sink the masonry course into the existing shoreline grade.
- inkBox(g,0,-.164,.020,3.652,.283,2.427,0x82756e);
+ // Sink the masonry course into the slope at the extended rear.
+ inkBox(g,0,-.205,.020,3.652,.365,2.427,0x82756e);
  const footing=inkBox(g,0,.155,.02,3.68,.37,2.46,c.stone);footing.name="keeper-stone-footing";
  inkBox(g,0,.335,.02,3.75,.12,2.49,c.walnut);
  for(let j=0;j<2;j++)for(let k=0;k<9;k++){
@@ -1211,9 +1211,9 @@ function keeperCottage(town){
   inkBox(p,0,h*.5,.011,width,h,.119,c.cloud);
   box(p,0,h*.27,-.058,width-.027,h*.51,.035,c.sage);
   box(p,0,h*.53,-.076,width-.046,.045,.025,c.walnut);
-  for(let i=0;;i++){
-   const y=.08+i*.153;if(y>h-.08)break;
-   box(p,0,y,.075,width-.032,.023,.020,i%5===4?0xcbb095:0xd0b69a);
+  for(let i=0;i<10;i++){
+   const y=.08+i*.153;
+   box(p,0,y,.075,width-.032,.023,.020,i===9?0xcbb095:0xd0b69a);
   }
   for(const u of [-1,1]){
    box(p,u*(width*.5-.048),h*.5,.084,.078,h,.061,c.trim);
@@ -1240,10 +1240,7 @@ function keeperCottage(town){
     inkBox(p,u,.923,.135,.120,.757,.073,c.moss);
     for(let j=0;j<5;j++)box(p,u,.923+(j-2)*.119,.176,.085,.016,.018,c.sage);
    }
-   // Loft windows make the vertical extension part of the house.
-   window(-.868,1.909,.654,.385,false);window(.567,1.909,.573,.385,false);
-   box(p,0,1.568,.097,width-.06,.045,.047,c.trim);
-   // A cedar joint, a door light, and a small brass nameplate finish the entry.
+   // A cedar joint, a door light and a small brass nameplate.
    box(p,-.159,.783,.094,.037,1.44,.047,c.trim);
    inkBox(p,1.258,.976,.135,.136,.291,.096,c.walnut);
    luminous(box(p,1.258,.988,.193,.070,.183,.047,c.linen),0xf2c184);
@@ -1264,10 +1261,8 @@ function keeperCottage(town){
    }
   }else if(name==="back"){
    window(-.76,.89,.655,.673);window(.76,.89,.655,.673);
-   window(-.76,1.903,.515,.386,false);window(.76,1.903,.515,.386,false);
   }else{
-   window(name==="left"?.10:-.10,.928,.727,.717);
-   window(0,1.910,.56,.390,false);
+   window(-.533,.919,.344,.717);window(.533,.919,.344,.717);
    if(name==="right"){
     const brace=box(p,.76,.498,.134,.046,.669,.048,c.moss);brace.rotation.z=-.23;
    }
@@ -1275,7 +1270,7 @@ function keeperCottage(town){
   return w;
  });
  const roof=group(g,0,deck,0);roof.name="keeper-gable-roof";roof.userData.batchBoundary=true;
- const x=1.948,rise=1.12,eave=h-.016,depth=2.70;
+ const x=1.948,rise=.89,eave=h-.016,depth=2.70;
  const profile=new T.Shape().moveTo(-half,eave-.039).lineTo(half,eave-.039).lineTo(0,eave+rise-.036).closePath();
  const gables=mesh(roof,new T.ExtrudeGeometry(profile,{depth:2.377,bevelEnabled:false}),c.cloud,0,0,-1.188);
  gables.name="keeper-closed-gable-ends";gables.userData.draftedEdge=true;
@@ -1283,7 +1278,7 @@ function keeperCottage(town){
   const board=group(roof,side*x*.5,eave+rise*.5,0);board.rotation.z=-side*Math.atan2(rise,x);
   const slope=Math.hypot(x,rise);
   inkBox(board,0,0,0,slope,.097,depth,c.slate);
-  for(let j=1;j<13;j++)box(board,0,.056,(j-6.5)*.198,slope,.016,.018,j%3===0?c.stone:c.ridge);
+  for(let j=1;j<20;j++)box(board,0,.056,(j-10)*.131,slope,.016,.018,j%4===0?c.stone:c.ridge);
   for(const z of [-1.356,1.356])box(board,0,-.008,z,slope+.026,.154,.083,c.trim);
   inkBox(board,side*slope*.5,-.032,0,.098,.138,depth,c.ridge);
  }
@@ -1362,9 +1357,9 @@ export function island(scene,i,preset){
   if(i===4&&Math.abs(Math.abs(x)-3.95)<1.44&&Math.abs(z-.82)<1.95)continue;
   if(i===0&&Math.abs(Math.abs(x)-4.25)<.77&&Math.abs(z)<1.83)continue;
   if(i===6){
-   const {x:edgeX,z:edgeZ,yaw,spread}=keeperSite,cs=Math.cos(yaw),sn=Math.sin(yaw);
-   const dx=x-edgeX,dz=z-edgeZ,along=(dx*cs-dz*sn)/spread+1.82,across=dx*sn+dz*cs;
-   if(Math.abs(along)<2.54&&Math.abs(across)<2.47)continue; // clear the cottage and its folding panels
+   const {x:cx,z:cz,yaw,depth}=keeperSite,cs=Math.cos(yaw),sn=Math.sin(yaw);
+   const dx=x-cx,dz=z-cz,side=dx*cs-dz*sn,along=(dx*sn+dz*cs)/depth;
+   if(Math.abs(side)<2.57&&Math.abs(along)<2.30)continue; // clear the cottage and its folding panels
   }
   if(j<13){
    const h=.9+1.12*random(j+11,i);
@@ -2524,7 +2519,7 @@ function keeperFoldout(home){
    object.name=["keeper-ginger-cat","keeper-twitter","keeper-github","keeper-linkedin"][i];
    object.userData.exhibitIndex=i;object.userData.homeHeight=y;
    // Spread the exhibits with the room but keep the cat and brand marks at natural proportions.
-   object.scale.x=1/home.scale.x;
+   object.scale.z=1/home.scale.z;
    let detail={};
    if(i===0)gingerKeeperCat(object);else detail=keeperPlaque(object,i-1);
    const anchor=group(object,0,i===0?.910:i===1?.151:.654,i===0?.15:i===1?.283:.092);

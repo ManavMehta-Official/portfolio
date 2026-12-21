@@ -14,8 +14,20 @@ test("Keeper's cottage uses four outward folding walls and carries four directly
  assert.ok(base);
  const length=base.localToWorld(new Vector3(-1.77,0,0)).distanceTo(base.localToWorld(new Vector3(1.77,0,0)));
  assert.ok(length>=3.5&&length<=3.65,`the closed foundation stays at its original width, got ${length}`);
- const bounds=new Box3().setFromObject(home);
- assert.ok(bounds.getSize(new Vector3()).y>3.85,"the closed house is taller, with loft and roof");
+ const depth=base.localToWorld(new Vector3(0,0,-1.20)).distanceTo(base.localToWorld(new Vector3(0,0,1.20)));
+ assert.ok(depth>3.65&&depth<3.8,`the foundation extends front to back, got ${depth}`);
+ const roofTop=new Box3().setFromObject(c.roof).max.y;
+ assert.ok(roofTop>3.9&&roofTop<4.07,"the single-storey cottage keeps its original roof height");
+ scene.updateMatrixWorld(true);
+ const terrain=[];
+ a.object.traverse(o=>{if(o.userData.facet?.startsWith("painted-island-"))terrain.push(o)});
+ const groundRay=new Raycaster();
+ for(const x of [-1.81,0,1.81])for(const z of [-1.19,0,1.19]){
+  const p=home.localToWorld(new Vector3(x,0,z));
+  groundRay.set(new Vector3(p.x,12,p.z),new Vector3(0,-1,0));
+  assert.ok(groundRay.intersectObjects(terrain)[0]?.point.y>.44,"the whole cottage footprint stays on the island");
+ }
+
 
 
  c.prepare();batchStatic(scene);
@@ -27,6 +39,10 @@ test("Keeper's cottage uses four outward folding walls and carries four directly
    const {axis,dir,start}=wall.userData.fold;
    assert.ok(wall.children.some(o=>o.isMesh));
    const angle=wall.rotation[axis]*dir;
+   for(const across of [-1,-.5,0,.5,1])for(const y of [0,.45,.90,1.35,1.55]){
+    const p=wall.localToWorld(new Vector3(axis==="x"?across*1.82:0,y,axis==="z"?across*1.18:0));
+    assert.ok(Math.hypot(p.x-a.center.x,p.z-a.center.z)>1.27,"outward wings stay clear of lighthouse");
+   }
    if(u<=start)assert.equal(Math.abs(angle),0);
    else if(u===1){
     const p=home.worldToLocal(wall.getWorldPosition(new Vector3())),t=home.worldToLocal(wall.localToWorld(new Vector3(0,1,0))).sub(p);
