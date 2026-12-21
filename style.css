@@ -197,6 +197,9 @@
 
 /* Pair the harbor entry buttons without making them look interchangeable. */
 #world #opening-tour,#world #enter-harbor{display:flex;align-items:center;justify-content:center;gap:8px;inline-size:clamp(124px,13vw,174px);min-height:46px;padding:10px 12px;border-radius:4px;font-size:clamp(14px,1.15vw,17px);font-weight:780;line-height:1.1;letter-spacing:.015em;white-space:nowrap}
-#world #opening-tour{background:#cbd2e8;color:#272841;border-color:#aab6d8;box-shadow:0 3px 0 #66718f}
-#world #opening-tour:hover{background:#dde3f6}
-#opening-tour svg{flex:none;color:#4b5077;width:18px;height:18px}
+#world #opening-tour{background:#191b39d9;color:#faedda;border-color:#b48f9e;box-shadow:0 3px 0 #19162e}
+#world #opening-tour:hover{background:#3a3153}
+#opening-tour svg{flex:none;color:#f4d1bb;width:18px;height:18px}
+
+#opening h1{font-family:"Avenir Next","Century Gothic","Trebuchet MS",system-ui,sans-serif;font-weight:750;letter-spacing:.032em}
+.opening-button-label{inline-size:4.8em;text-align:center}
