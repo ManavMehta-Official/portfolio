@@ -792,3 +792,17 @@ body:has(#world[data-lighting="day"]) #details[data-view]{
  .mobile-detail-label{display:inline}
  #island-cue{font-size:15px}
 }
+
+/* One clear primary action for the lab's single exhibit. */
+#world[data-lighting] #exhibit-controls[data-case-lab] #exhibits button{
+ flex:1 1 100%;min-height:43px;justify-content:center;
+}
+@media(max-width:660px),(pointer:coarse){
+ #world[data-lighting] #island-panel #exhibit-controls[data-case-lab] #room-actions{
+  flex:1 1 auto;min-width:0;
+ }
+ #world[data-lighting] #island-panel #exhibit-controls[data-case-lab] #browse-exhibits{
+  flex:1 1 auto;
+  border-color:color-mix(in srgb,var(--button-ink) 23%,transparent);
+ }
+}

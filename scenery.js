@@ -965,7 +965,7 @@ function labStamp(p,label,x,y,z,unit,color){
  geo.setAttribute("position",new T.Float32BufferAttribute(verts,3));geo.computeVertexNormals();
  return luminous(mesh(p,geo,color,0,0,z),color);
 }
-const labColors={ink:0x293747,metal:0x53697d,edge:0x98a4a4,panel:0x697c8b,steel:0xb9c5bc,
+const labColors={ink:0x293747,shell:0xfffbf4,metal:0x7f919e,edge:0xb3bfc6,panel:0xf2f5f3,steel:0xd1dbe0,
  glass:0x3b6271,cyan:0x97ded9,warm:0xe3bc91,paper:0xf7e4bd};
 function fieldLab(town){
  const c=labColors,lab=group(town,0,0,-.72);
@@ -982,7 +982,7 @@ function fieldLab(town){
  lab.labHatch=hatch;
  const profile=new T.Shape().moveTo(-1.729,.323).lineTo(1.729,.323).lineTo(1.729,1.64)
   .bezierCurveTo(1.65,2.31,.98,2.90,0,2.90).bezierCurveTo(-.98,2.90,-1.65,2.31,-1.729,1.64).closePath();
- const vault=mesh(shroud,new T.ExtrudeGeometry(profile,{depth:3.09,bevelEnabled:false,curveSegments:10}),c.metal,0,0,-1.52);
+ const vault=mesh(shroud,new T.ExtrudeGeometry(profile,{depth:3.09,bevelEnabled:false,curveSegments:10}),c.shell,0,0,-1.52);
  vault.name="case-lab-barrel-vault";vault.userData.draftedEdge=true;
  const front=1.581;
  const pane=new T.Shape().moveTo(-1.48,.578).lineTo(1.48,.578).lineTo(1.48,1.60)
@@ -1008,7 +1008,7 @@ function fieldLab(town){
  for(const sign of [-1,1]){
   const x=sign*2.249;
   inkBox(shroud,x,1.026,-.072,1.25,1.40,3.19,c.panel);
-  inkBox(shroud,x,1.766,-.095,1.38,.137,3.23,c.ink);
+  inkBox(shroud,x,1.766,-.095,1.38,.137,3.23,c.shell);
   inkBox(shroud,x,1.863,-.124,1.28,.068,3.17,c.edge);
   inkBox(shroud,x,1.112,1.571,1.04,.780,.081,c.ink);
   for(let j=0;j<4;j++){
@@ -1026,6 +1026,57 @@ function fieldLab(town){
  for(const y of [.36,.49,.61])box(mast,0,y,0,.38,.026,.027,c.edge);
  luminous(sphere(mast,0,.674,0,.052,c.warm),c.warm);
  return lab;
+}
+
+function caseLabEquipment(island){
+ const c=labColors;
+ const pad=(x,z,name)=>{
+  const g=group(island,x,.72,z);g.userData.facet=name;g.userData.batchBoundary=true;
+  cyl(g,0,.052,0,.89,.94,.13,c.ink,16);
+  cyl(g,0,.132,0,.83,.87,.055,c.shell,16);
+  return g;
+ };
+ const scope=pad(-3.94,.44,"case-lab-telescope");
+ for(const a of [.31,2.4,4.5]){
+  const x=Math.sin(a)*.61,z=Math.cos(a)*.61;
+  bough(scope,[x,.18,z],[x*.19,.91,z*.19],.057,c.ink);
+  box(scope,x,.172,z,.16,.035,.16,c.edge);
+ }
+ cyl(scope,0,.675,0,.113,.15,.80,c.edge,12);
+ const tube=group(scope,0,1.13,0);
+ tube.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(-.37,.54,.68).normalize());
+ cyl(tube,0,.19,0,.235,.217,1.36,c.shell,20);
+ cyl(tube,0,.79,0,.258,.258,.24,c.edge,20);
+ cyl(tube,0,.908,0,.213,.234,.038,c.ink,20);
+ cyl(tube,0,.929,0,.165,.165,.014,c.cyan,20);
+ cyl(tube,0,-.495,0,.137,.149,.19,c.ink,14);
+ cyl(tube,0,-.619,0,.076,.088,.151,c.metal,12);
+ box(tube,.13,.34,-.19,.095,.46,.098,c.ink);
+ cyl(tube,.13,.567,-.19,.049,.049,.055,c.cyan,10);
+
+ const radar=pad(3.91,.48,"case-lab-radar");
+ inkBox(radar,0,.31,0,.90,.27,.69,c.panel);
+ cyl(radar,0,.69,0,.145,.224,.69,c.metal,14);
+ cyl(radar,0,.942,0,.25,.25,.177,c.ink,14);
+ const dish=group(radar,0,1.53,0);
+ dish.rotation.set(.88,.354,-.10);
+ for(const x of [-.26,.26])bough(radar,[x,.965,0],[x,1.53,0],.063,c.edge);
+ const r=.81,rise=.325;
+ const point=(a,s)=>[Math.cos(a)*r*s,rise*s*s,Math.sin(a)*r*s];
+ const curve=Array.from({length:10},(_,i)=>{
+  const t=i/9;return new T.Vector2(.006+r*t,rise*t*t);
+ });
+ const bowl=mesh(dish,new T.LatheGeometry(curve,28),c.panel,0,0,0);
+ bowl.material=celPaint(bowl.material.clone());bowl.material.side=T.DoubleSide;
+ const rim=mesh(dish,new T.TorusGeometry(r,.028,8,32),c.ink,0,rise,0);
+ rim.rotation.x=Math.PI/2;
+ for(let k=0;k<8;k++)for(let j=0;j<4;j++){
+  const a=k*Math.PI/4,u=point(a,j/4),v=point(a,(j+1)/4);
+  u[1]+=.013;v[1]+=.013;bough(dish,u,v,.014,c.edge);
+ }
+ for(const a of [.22,2.31,4.40])bough(dish,point(a,.89),[0,.64,0],.018,c.ink);
+ cyl(dish,0,.638,0,.079,.095,.15,c.ink,14);
+ luminous(sphere(dish,0,.725,0,.049,c.cyan),c.cyan);
 }
 
 function landmark(p,i){
@@ -1082,6 +1133,7 @@ export function island(scene,i,preset){
  for(let j=0;j<27;j++){
   const a=random(j+5,i)*Math.PI*2,r=4.05+2.25*random(j+22,i);const x=Math.cos(a)*r,z=Math.sin(a)*r*.74;
   if(z>2.8&&Math.abs(x)<3.83)continue;
+  if(i===4&&Math.abs(Math.abs(x)-3.95)<1.44&&Math.abs(z-.82)<1.95)continue;
   if(j<13){
    const h=.9+1.12*random(j+11,i);
    if([2,3,4,5].includes(i)&&j%4===1)cherry(p,x,.72,z,h*1.17,j+i*29);
@@ -1098,6 +1150,7 @@ export function island(scene,i,preset){
  }
  if(i!==6)box(p,0,.91,-.80,6.53,.53,4.25,0x945e58);
  const cabinet=openingBuilding(town,landmark(town,i),i);
+ if(i===4)caseLabEquipment(p);
  if(i===2||i===3)torii(p,i===3?1.85:-2.7,.73,2.22,.73);
  timberLanding(p,i);
  for(let n=0;n<5;n++){

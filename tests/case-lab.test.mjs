@@ -32,3 +32,26 @@ test("Case Studies lab opens and the UPI paper is directly selectable at desktop
   assert.ok(directlySelectable,`paper occluded at ${w}×${h}`);
  }
 });
+test("the lab has a white shell and both instruments are visible on approach",()=>{
+ const scene=new Scene(),a=island(scene,4);
+ assert.equal(a.object.getObjectByName("case-lab-barrel-vault").material.color.getHex(),0xfffbf4);
+ scene.updateMatrixWorld(true);
+ for(const [w,h] of [[1200,800],[390,844],[320,568]]){
+  const cam=new PerspectiveCamera(55,w/h,.2,340),eye=new Vector3(),look=new Vector3();
+  arrivalPose(a.center,a.dock,w<661,eye,look);
+  cam.position.copy(eye);cam.lookAt(look);cam.updateMatrixWorld(true);
+  for(const [name,height] of [["case-lab-telescope",1.44],["case-lab-radar",1.67]]){
+   let item;
+   a.object.traverse(o=>{if(o.userData.facet===name)item=o;});
+   assert.ok(item);
+   const target=item.localToWorld(new Vector3(0,height,0));
+   const projected=target.clone().project(cam);
+   assert.ok(Math.abs(projected.x)<1&&Math.abs(projected.y)<1,`${name} out of frame at ${w}`);
+   const ray=new Raycaster(eye,target.sub(eye).normalize());
+   const first=ray.intersectObject(a.object,true).find(hit=>hit.object.isMesh);
+   let inInstrument=false;
+   for(let p=first?.object;p;p=p.parent)if(p===item)inInstrument=true;
+   assert.ok(inInstrument,`${name} occluded at ${w}`);
+  }
+ }
+});

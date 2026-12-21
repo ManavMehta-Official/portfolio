@@ -293,7 +293,8 @@ function init(){
   openBuilding=open;mode="room";ui();exhibitPins.replaceChildren();el("exhibits").replaceChildren();
   el("exhibit-controls").toggleAttribute("data-playroom",isPlayroom);
   el("exhibit-controls").toggleAttribute("data-studio",isStudio);
-  el("browse-exhibits").textContent=isPlayroom?"Browse games":isStudio?"Browse artwork":isLab?"View paper":"View exhibits";
+  el("exhibit-controls").toggleAttribute("data-case-lab",isLab);
+  el("browse-exhibits").textContent=isPlayroom?"Browse games":isStudio?"Browse artwork":isLab?"Read paper":"View exhibits";
   const story=el("studio-story");story.hidden=!isStudio;
   const leaders=document.createElementNS("http://www.w3.org/2000/svg","svg");
   leaders.classList.add("exhibit-leaders");leaders.setAttribute("aria-hidden","true");exhibitPins.append(leaders);
@@ -308,7 +309,7 @@ function init(){
   names.forEach((label,i)=>{
    const control=document.createElement("button");
    const pick=()=>{if(openBuilding===open&&!open.closing)openExhibit(i,control);};
-   control.type="button";control.dataset.exhibitIndex=i;control.textContent=isLab?"Read the UPI paper":isPlayroom||isStudio?label:label+" ↗";
+   control.type="button";control.dataset.exhibitIndex=i;control.textContent=isLab?"Read paper":isPlayroom||isStudio?label:label+" ↗";
    if(isLab)control.setAttribute("aria-label",label);control.onclick=pick;el("exhibits").append(control);open.controls.push(control);
    const pin=document.createElement("button");
    pin.type="button";pin.dataset.exhibitIndex=i;pin.title=label;pin.setAttribute("aria-label",label);if(open.isPlayroom||open.isStudio||open.isLab){
