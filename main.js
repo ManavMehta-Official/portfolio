@@ -1,6 +1,6 @@
 import * as T from "three";
 import {nightSky,waterShader,seaVertexShader,waveGLSL,waterHeight} from "./night.js";
-import {routeAround,newCameraRig,updateCameraRig,arrivalPose,stepSteering,startDeparture,departureFrame,closestCameraShore,exhibitPose} from "./navigation.js";
+import {routeAround,newCameraRig,updateCameraRig,arrivalPose,stepSteering,startDeparture,departureFrame,closestCameraShore,nearbyIslandIndex,exhibitPose} from "./navigation.js";
 import {projects} from "./projects.js";
 import {island,illum,boat,batchStatic,distantShore,lighthouseLamp,lighthouseAngle,bankAngle,waterWake,cherryFall,harborWildlife,constrainToLagoon,setIslandDaylight,playroomLogo} from "./scenery.js";
 const el=id=>document.getElementById(id);
@@ -86,7 +86,8 @@ function init(){
  const spawn=new T.Vector3(11,0,47), pos=spawn.clone(), pivot=new T.Vector3(0,0,5), camPos=new T.Vector3(12,11.5,60), focus=new T.Vector3(-.8,2.1,24), keys=new Set(), seen=new Set();
  const pins=projects.map((p,i)=>{const b=document.createElement("button");b.textContent=p[1];if(i===0){b.classList.add("playroom-pin");b.insertAdjacentHTML("afterbegin",playroomLogo);}b.addEventListener("click",()=>route(i));markers.append(b);return b});
  let chase=newCameraRig(heading), lastView=null, departure=null, approach=null;
- let openBuilding=null;
+ let openBuilding=null,nearby=-1,departed=-1;
+ const arrival=el("arrival");
  const exhibitPins=el("exhibit-pins");
  let touring=false,tourScrollAt=0,touchStart=null,wheelSum=0,lastWheel=0;
  const opening=el("opening"), header=world.querySelector("header"), controls=header.querySelector(".actions");
@@ -97,11 +98,23 @@ function init(){
  new ResizeObserver(resize).observe(world);resize();
  function ui(){
   controls.inert=mode==="intro";
-  el("statusbar").hidden=!["sail","chart"].includes(mode);el("touch").hidden=mode!=="sail";el("arrival").hidden=mode!=="land";el("exhibit-controls").hidden=mode!=="room";el("dock").hidden=true;
+  el("statusbar").hidden=!["sail","chart"].includes(mode);el("touch").hidden=mode!=="sail";if(mode!=="sail"||target!==null)nearby=-1;syncIslandCard();el("exhibit-controls").hidden=mode!=="room";
   el("chart-label").textContent=mode==="chart"?"Back to sea":"Chart";
   markers.hidden=!["sail","chart"].includes(mode);
   exhibitPins.hidden=mode!=="room";
   el("island-count").textContent=seen.size+"/"+projects.length;
+ }
+ function syncIslandCard(){
+  const preview=mode==="sail",i=mode==="land"?docked:preview?nearby:-1;
+  arrival.hidden=i<0;
+  if(i<0)return;
+  arrival.toggleAttribute("data-nearby",preview);
+  const p=projects[i];
+  el("arr-type").textContent=p[2];el("arr-title").textContent=p[1];el("arr-hook").textContent=p[3];
+  el("arr-description").textContent=p[4];
+  el("arr-navigation").hidden=preview;
+  el("tour-scroll-hint").hidden=preview||!touring||i>=land.length-1;
+  el("prev").disabled=i===0;el("next").disabled=i===projects.length-1;
  }
  function enterHarbor(withTour=false){
   if(mode!=="intro")return;
@@ -155,7 +168,11 @@ function init(){
   waypoints=routeAround(pos,land[i].dock,centers);
   mode="sail";target=waypoints.length?i:null;ui();el("tips").textContent="Sailing to "+projects[i][1]+" · steer to take over";
  }
- function arrive(i){tourScrollAt=performance.now()+600;el("tour-scroll-hint").hidden=!touring||i>=land.length-1;docked=i;seen.add(i);target=null;speed=0;drag=null;keys.clear();pos.copy(land[i].dock);mode="land";ui();const p=projects[i];el("arr-type").textContent=p[2];el("arr-title").textContent=p[1];el("arr-hook").textContent=p[3];el("prev").disabled=i===0;el("next").disabled=i===projects.length-1;el("arr-title").focus({preventScroll:true})}
+ function arrive(i,focusTitle=true){
+  tourScrollAt=performance.now()+600;docked=i;seen.add(i);nearby=-1;departed=-1;
+  target=null;speed=0;drag=null;keys.clear();pos.copy(land[i].dock);mode="land";ui();
+  if(focusTitle)el("arr-title").focus({preventScroll:true});
+ }
  function clearBuilding(){
   if(!openBuilding)return;
   openBuilding.cabinet.setOpen(0);openBuilding=null;exhibitPins.replaceChildren();
@@ -213,7 +230,18 @@ function init(){
  function startGuidedTour(){touring=true;route(0)}
  el("startTour").onclick=startGuidedTour;
  el("chart").onclick=()=>{touring=false;if(mode==="chart"){mode=previousChart;ui();return}clearBuilding();previousChart="sail";target=null;mode="chart";speed=0;ui()};
- el("inside").onclick=goInside;el("card").onclick=()=>showCard(docked);el("prev").onclick=()=>route(docked-1);el("next").onclick=()=>route(docked+1);el("depart").onclick=()=>{if(docked>=0)pos.copy(land[docked].dock).add(new T.Vector3(0,0,1.8));sail()};el("out").onclick=leaveBuilding;
+ function enterIsland(){
+  if(mode==="sail"&&nearby>=0)arrive(nearby,false);
+  goInside();
+ }
+ el("inside").onclick=enterIsland;
+ el("card").onclick=()=>{const i=mode==="land"?docked:nearby;if(i>=0)showCard(i);};
+ el("prev").onclick=()=>route(docked-1);el("next").onclick=()=>route(docked+1);
+ el("depart").onclick=()=>{
+  if(docked>=0){departed=docked;pos.copy(land[docked].dock).add(new T.Vector3(0,0,1.8));}
+  sail();world.focus({preventScroll:true});
+ };
+ el("out").onclick=leaveBuilding;
 
  function steerStart(){touring=false;if(mode==="chart"){mode="sail";ui()}target=null;el("tips").textContent="WASD or arrows · Space to boost"}
  const codes=new Set(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","KeyW","KeyA","KeyS","KeyD","Space"]);
@@ -226,7 +254,6 @@ function init(){
    return;
   }
   if(mode==="room"&&e.key==="Escape"){e.preventDefault();leaveBuilding();return;}
-  if(e.code==="Enter"&&mode==="sail"&&!el("dock").hidden&&e.target===document.body){e.preventDefault();el("dock").click();return}
   if(!codes.has(e.code)||!["chart","sail"].includes(mode)||(e.code==="Space"&&e.target.matches("a,button")))return;
   e.preventDefault();steerStart();keys.add(e.code)
  });
@@ -288,10 +315,14 @@ function init(){
    }
    if(constrainToLagoon(pos)&&target===null)speed*=.62;
    for(const a of land)if(pos.distanceToSquared(a.center)<7.65**2){const v=pos.clone().sub(a.center).setLength(7.66);pos.copy(a.center).add(v);if(target===null)speed*=.62;}
-   let near=-1,min=4;
-   land.forEach((a,i)=>{const d=pos.distanceTo(a.dock);if(d<min){min=d;near=i}});
-   el("dock").hidden=mode!=="sail"||near<0||target!==null;
-   if(near>=0){el("dock").textContent="Go ashore · "+projects[near][1];el("dock").onclick=()=>arrive(near)}
+   if(mode==="sail"&&target===null){
+    if(departed>=0&&pos.distanceToSquared(land[departed].center)>13**2)departed=-1;
+    const next=nearbyIslandIndex(land,pos,nearby,departed);
+    if(next!==nearby){
+     if(next<0&&arrival.contains(document.activeElement))world.focus({preventScroll:true});
+     nearby=next;syncIslandCard();
+    }
+   }
   }
   if(mode!=="sail"||dialog.open)yawRate=stepSteering(yawRate,0,dt).rate;
   wake.update(time,pos,heading,speed,!reduced&&mode==="sail",blendDay);

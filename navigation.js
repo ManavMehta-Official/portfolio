@@ -62,6 +62,19 @@ export function closestCameraShore(land,boat){
  return closest;
 }
 
+// Announce an island from any shore, with a wider exit radius to avoid flicker.
+export function nearbyIslandIndex(land,boat,current=-1,skip=-1){
+ const range2=(i)=>{const p=land[i].center;return (boat.x-p.x)**2+(boat.z-p.z)**2};
+ if(land[current]&&current!==skip&&range2(current)<=13**2)return current;
+ let best=-1,range=11.8**2;
+ for(let i=0;i<land.length;i++){
+  if(i===skip)continue;
+  const d=range2(i);
+  if(d<=range){range=d;best=i}
+ }
+ return best;
+}
+
 export function newCameraRig(heading) {
  return {heading,pace:0,dock:0,fov:55};
 }
