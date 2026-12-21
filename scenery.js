@@ -1870,107 +1870,101 @@ function deccanHeadquarters(town){
 }
 
 
-// House of Oviya: original modeled architecture interpreting the layered lotus mark.
-// The exterior is shaped geometry and painted vertex colors, not a logo texture.
+// House of Oviya pavilion: an all-angle, hand-painted lotus built from solid curved petals.
 function oviyaLotusPavilion(town){
  const g=group(town,0,0,-.55);g.name="oviya-lotus-pavilion";g.userData.facet="oviya-lotus-pavilion";
- const ivory=0xf4e5cb,stone=0xd9c3b0,clay=0xa25b70,gold=0xb88574;
  const plinth=group(g);plinth.name="oviya-lotus-plinth";
- const foot=cyl(plinth,0,.080,0,1,1,.163,stone,48);foot.scale.set(3.92,1,2.45);
- const upper=cyl(plinth,0,.183,0,1,1,.095,ivory,48);upper.scale.set(3.82,1,2.36);
- const lowerLine=cyl(plinth,0,.141,0,1,1,.032,gold,48);lowerLine.scale.set(3.88,1,2.41);
- const lip=cyl(plinth,0,.216,0,1,1,.027,0xe8c8b9,48);lip.scale.set(3.74,1,2.26);
- const outerLeft=group(g,-.688,.527,.312),outerRight=group(g,.688,.527,.312);
- const crown=group(g,0,.320,.121),rear=group(g,0,.298,-1.279);
- for(const [p,name] of [[outerLeft,"oviya-petals-left"],[outerRight,"oviya-petals-right"],
-  [crown,"oviya-petals-crown"],[rear,"oviya-petals-rear"]]){
-  p.name=name;p.userData.batchBoundary=true;
- }
- g.oviyaPetals=[outerLeft,outerRight,crown,rear];
- g.lotus={outerLeft,outerRight,crown,rear,plinth};
- const satin=celPaint(new T.MeshLambertMaterial({color:0xffffff,vertexColors:true,flatShading:false}));
- // Hand-drawn profiles in proportional sketch coordinates, independent of the uploaded asset.
- const sym=(seq,side=1)=>{
-  const shape=new T.Shape();
-  for(const [code,...v] of seq){
-   const a=[];for(let i=0;i<v.length;i+=2)a.push(side*(v[i]-350)*.01225,(565-v[i+1])*.01055+.375);
-   if(code==="m")shape.moveTo(...a);else if(code==="l")shape.lineTo(...a);
-   else if(code==="c")shape.bezierCurveTo(...a);else shape.quadraticCurveTo(...a);
-  }
-  shape.closePath();return shape;
+ const tier=(y,h,rx,rz,color)=>{
+  const slab=cyl(plinth,0,y,0,1,1,h,color,64);slab.scale.set(rx,1,rz);return slab;
  };
- const crownForm=[["m",350,4],["c",421,70,466,164,450,252],["c",444,328,405,381,352,390],
-  ["c",302,383,250,325,250,236],["c",241,147,282,75,350,4]];
- const inlayForm=[["m",350,120],["c",378,170,435,227,431,297],["c",429,345,396,383,350,389],
-  ["c",306,384,273,345,270,297],["c",265,226,324,169,350,120]];
- const heartForm=[["m",350,143],["c",379,189,421,237,419,296],["c",416,342,394,376,350,384],
-  ["c",312,377,282,342,282,295],["c",281,236,321,186,350,143]];
- const highForm=[["m",184,40],["c",221,55,246,72,269,94],["c",257,115,247,147,241,178],
-  ["c",217,154,193,140,169,129],["c",170,99,175,70,184,40]];
- const sideForm=[["m",56,135],["c",133,120,200,150,241,194],["c",231,284,269,352,312,380],
-  ["c",249,362,177,318,147,235],["c",161,295,194,348,251,373],["c",184,350,129,311,103,258],["c",80,211,77,166,56,135]];
- const wideForm=[["m",7,299],["c",44,281,75,276,103,275],["c",137,334,191,377,286,395],
-  ["c",207,414,156,416,101,396],["c",59,382,31,348,7,299]];
- const lowForm=[["m",64,493],["c",75,459,97,430,129,415],["c",194,424,250,419,280,409],
-  ["c",264,431,252,456,256,478],["c",185,521,122,485,64,493]];
- const locketForm=[["m",350,397],["c",395,405,433,429,432,466],["c",427,502,388,524,350,560],
-  ["c",312,523,277,500,270,468],["c",268,433,306,404,350,397]];
- const pale=new T.Color(0xf5aabd),rose=new T.Color(0xe6819e),wine=new T.Color(0xad405c),divider=new T.Color(ivory),dividerShade=new T.Color(stone);
- function petal(p,shape,{z=0,thick=.188,dip=.28,roll=.022,paleShift=.0,cream=false,name="oviya-petal",origin=0,sy=1}={}){
-  const geo=new T.ExtrudeGeometry(shape,{depth:thick,bevelEnabled:true,bevelSize:cream?.013:.033,
-   bevelThickness:cream?.010:.030,bevelSegments:2,curveSegments:14});
-  const pos=geo.attributes.position,colors=new Float32Array(pos.count*3);geo.computeBoundingBox();
-  const span=Math.max(geo.boundingBox.max.y-geo.boundingBox.min.y,.01),base=geo.boundingBox.min.y;
-  const col=new T.Color();
-  for(let i=0;i<pos.count;i++){
-   const x=pos.getX(i), yy=pos.getY(i), d=pos.getZ(i), t=Math.max(0,Math.min(1,(yy-base)/span));
-   // Convex ceramic tile section, shallow but truly three-dimensional front to back.
-   const bulge=dip*(1-Math.pow(2*t-1,2))-.021*x*x+roll*x;
-   pos.setXYZ(i,x-p.position.x,origin+(yy-origin)*sy-p.position.y,z+d+bulge-p.position.z);
-   if(cream)col.copy(divider).lerp(dividerShade,.11+.06*Math.sin(t*Math.PI));
-   else{
-    col.copy(wine).lerp(rose,Math.min(1,t*1.49)).lerp(pale,Math.max(0,(t-.36)/.64));
-    col.lerp(pale,Math.max(0,paleShift));
-    if(d<0)col.lerp(wine,.11);
+ tier(.073,.149,3.925,3.794,0xc79891);
+ tier(.155,.053,3.869,3.742,0xf3dcc6);
+ tier(.203,.063,3.778,3.663,0xe2bfb1);
+ tier(.232,.012,3.647,3.537,0xf0dcc8);
+ for(let j=0;j<18;j++){
+  const a=j/18*Math.PI*2, trim=box(plinth,Math.sin(a)*3.721,.226,Math.cos(a)*3.608,.071,.019,.108,0xbc8f80);
+  trim.rotation.y=a;
+ }
+ const blush=new T.Color(0xf2a0b1),rose=new T.Color(0xdd7592),bottom=new T.Color(0xaa4968);
+ const cream=new T.Color(0xf7dfc9),milkPink=new T.Color(0xf7becc),dark=new T.Color(0xb45170);
+ const ceramic=celPaint(new T.MeshLambertMaterial({color:0xffffff,vertexColors:true,flatShading:false}));
+ const petals=[];
+ // r, rise, reach, half-width, transverse cup, foot height, start spread and ring twist.
+ // Tall inner petals lean in and overlap, forming a real closed central bud.
+ const rings=[
+  {n:9,r:.846,h:2.721,z:3.430,w:1.425,cup:.261,y:.246,spread:.16,lead:0,phase:.12},
+  {n:8,r:.498,h:4.19,z:2.293,w:1.274,cup:.299,y:.300,spread:.31,lead:0,phase:.44},
+  {n:6,r:.252,h:5.640,z:-.179,w:.898,cup:.214,y:.346,spread:.18,lead:1.680,phase:.17}
+ ];
+ function carve(pivot,c,ring,i,angle){
+  const f=Math.sin(i*5.13+ring*1.77),q=Math.sin(i*2.67+ring*2.12);
+  const h=c.h+f*(ring===2?.109:.176), reach=c.z+(ring===2?0:q*.121);
+  const width=c.w*(1+q*.061);
+  const upper=ring===2?c.lead:reach*.696;
+  const arc=new T.CubicBezierCurve3(new T.Vector3(0,0,0),new T.Vector3(0,h*.247,c.spread),
+   new T.Vector3(0,h*.752,upper),new T.Vector3(0,h,reach));
+  const M=30,N=14,stride=N+1,layer=(M+1)*stride,vert=[],vertexColors=[],index=[];
+  const P=new T.Vector3(),tangent=new T.Vector3(),col=new T.Color();
+  for(let side=0;side<2;side++){
+   for(let j=0;j<=M;j++){
+    const t=j/M, sin=Math.sin(Math.PI*t), mid=Math.pow(Math.max(0,sin),.841);
+    const span=.014+width*mid*(.668+.454*t);
+    arc.getPoint(t,P);arc.getTangent(t,tangent);
+    for(let k=0;k<=N;k++){
+     const u=2*k/N-1, edge=u*u, bend=mid*edge;
+     const cupY=bend*c.cup*(ring===2?.55:1.05),cupZ=bend*c.cup*.71;
+     const ripple=Math.sin(Math.PI*t*1.91+q)*mid;
+     const curl=.069*f*u*ripple+q*.053*mid;
+     // A rounded solid shell: two fully curved faces plus a closed softly rolled rim.
+     const depth=(side===0?1:-1)*(.018+.070*Math.pow(Math.max(0,1-edge),.63)*mid);
+     vert.push(P.x+span*u+.105*f*mid,P.y+cupY+curl-tangent.z*depth,
+      P.z-cupZ+.055*q*u*mid+tangent.y*depth);
+     col.copy(bottom).lerp(rose,Math.min(1,.23+1.17*t)).lerp(ring===2?milkPink:blush,
+      T.MathUtils.smoothstep(t,.38,1)*.89);
+     if(side===1)col.lerp(dark,.14+.06*mid);
+     else col.lerp(milkPink,.079*(1-edge)*mid);
+     const lip=T.MathUtils.smoothstep(Math.abs(u),.77,1)*mid*.69;
+     col.lerp(cream,lip+(1-lip)*T.MathUtils.smoothstep(t,.94,1)*.34);
+     vertexColors.push(col.r,col.g,col.b);
+    }
    }
-   colors.set([col.r,col.g,col.b],i*3);
   }
-  pos.needsUpdate=true;
-  geo.setAttribute("color",new T.BufferAttribute(colors,3));geo.computeVertexNormals();geo.computeBoundingSphere();
-  const m=new T.Mesh(geo,satin);m.name=name;p.add(m);return m;
+  for(let j=0;j<M;j++)for(let k=0;k<N;k++){
+   const a=j*stride+k,b=a+1,d=a+stride,e=d+1;
+   index.push(a,b,d,b,e,d,a+layer,d+layer,b+layer,b+layer,d+layer,e+layer);
+  }
+  const join=(a,b)=>{index.push(a,a+layer,b,b,a+layer,b+layer);};
+  for(let j=0;j<M;j++){
+   join((j+1)*stride,j*stride);
+   join(j*stride+N,(j+1)*stride+N);
+  }
+  for(let k=0;k<N;k++){
+   join(k,k+1);
+   join(M*stride+k+1,M*stride+k);
+  }
+  const geo=new T.BufferGeometry();
+  geo.setAttribute("position",new T.Float32BufferAttribute(vert,3));
+  geo.setAttribute("color",new T.Float32BufferAttribute(vertexColors,3));
+  geo.setIndex(index);geo.computeVertexNormals();geo.computeBoundingSphere();
+  const petal=new T.Mesh(geo,ceramic);
+  petal.name=["oviya-outer-petal","oviya-middle-petal","oviya-bud-petal"][ring];
+  pivot.add(petal);
+  // Closed transforms stay zero; tipping the local X pivot swings the tip radially outward.
+  pivot.name=`oviya-petal-pivot-${ring}-${i}`;
+  pivot.userData.ring=ring;pivot.userData.angle=angle;pivot.userData.batchBoundary=true;
  }
- // The two fans have different depth layers: their negative contours are transparent ivory channels.
- for(const [s,p] of [[1,outerLeft],[-1,outerRight]]){
-  petal(p,sym(highForm,s),{z:-.390,thick:.268,dip:.221,roll:s*.026,paleShift:.06,name:"oviya-high-sepal"});
-  petal(p,sym(sideForm,s),{z:.166,thick:.265,dip:.289,roll:s*.025,paleShift:.025,name:"oviya-sweeping-petal"});
-  petal(p,sym(wideForm,s),{z:.312,thick:.283,dip:.342,roll:s*.030,name:"oviya-wide-wing"});
-  petal(p,sym(lowForm,s),{z:.456,thick:.269,dip:.258,roll:s*.020,name:"oviya-lower-fan"});
- }
- petal(crown,sym(crownForm),{z:.007,thick:.344,dip:.273,paleShift:.04,name:"oviya-heart-crown"});
- petal(crown,sym(inlayForm),{z:.373,thick:.141,dip:.255,cream:true,name:"oviya-ivory-heart-inlay"});
- petal(crown,sym(heartForm),{z:.529,thick:.065,dip:.255,name:"oviya-pink-heart"});
- petal(crown,sym(locketForm),{z:.633,thick:.287,dip:.223,paleShift:.02,name:"oviya-lower-teardrop"});
- // Three sculpted rear shells wrap the interior rather than leaving the mark as a billboard.
- const rearCore=group(rear,0,0,0);rearCore.rotation.y=Math.PI;
- const rearLeft=group(rear,-.22,.075,-.11),rearRight=group(rear,.22,.075,-.11);
- rearLeft.rotation.y=-2.53;rearRight.rotation.y=2.53;
- petal(rearCore,sym(crownForm),{z:.555,thick:.252,dip:.173,origin:.37,sy:.645,paleShift:.14,name:"oviya-rear-crown"});
- petal(rearLeft,sym(sideForm,-1),{z:.245,thick:.240,dip:.229,origin:1.8,sy:.851,paleShift:.09,name:"oviya-rear-port"});
- petal(rearRight,sym(sideForm),{z:.245,thick:.240,dip:.229,origin:1.8,sy:.851,paleShift:.09,name:"oviya-rear-starboard"});
- // Ivory inlays and rose-colored bronze describe the mechanical mount at floor level.
- for(const s of [-1,1]){
-  const backRail=mesh(rear,new T.TorusGeometry(1.419,.025,8,32,Math.PI*.89),gold,s*.694,.796,-.491);
-  backRail.rotation.x=-.17;backRail.rotation.z=s*.070-.227;
-  inkBox(plinth,s*2.29,.262,.468,.818,.073,.644,clay);
-  for(const z of [-1.25,.905]){
-   const corner=cyl(plinth,s*2.93,.263,z,.134,.152,.112,gold,12);
-   const pin=cyl(plinth,s*2.93,.338,z,.091,.104,.067,ivory,10);
-   luminous(pin,0xf3d4aa);
+ for(const [ring,c] of rings.entries()){
+  for(let i=0;i<c.n;i++){
+   const angle=c.phase+i*2*Math.PI/c.n;
+   const heading=group(g);heading.name=`oviya-petal-heading-${ring}-${i}`;heading.rotation.y=angle;
+   const pivot=group(heading,0,c.y,c.r);
+   carve(pivot,c,ring,i,angle);
+   petals.push({pivot,ring,angle});
   }
  }
+ g.oviyaBloom=petals;g.lotus={plinth};
  return g;
 }
-
 
 function oviyaGardens(p){
  const court=group(p);court.name="oviya-gardens";
@@ -2034,8 +2028,8 @@ function oviyaCraftDisplay(p){
 }
 
 function oviyaLotusFoldout(shell){
- const {outerLeft,outerRight,crown,rear}=shell.lotus;
- const petals=[outerLeft,outerRight,crown,rear];
+ const bloom=shell.oviyaBloom;
+ const petals=bloom.map(({pivot})=>pivot);
  for(const o of petals)o.userData.batchBoundary=true;
  const focus=group(shell,0,.879,.197);
  let room, props=[];
@@ -2056,26 +2050,23 @@ function oviyaLotusFoldout(shell){
   batchStatic(room);
   return props;
  }
- const rest=petals.map(g=>({rotation:g.rotation.clone(),p:g.position.clone()}));
  function setOpen(amount){
   const u=T.MathUtils.clamp(amount,0,1);
-  const sides=T.MathUtils.smoothstep(u,0,.83);
-  const center=T.MathUtils.smoothstep(u,.17,1);
-  const back=T.MathUtils.smoothstep(u,.11,1);
-  outerLeft.rotation.z=rest[0].rotation.z+sides*.86;
-  outerRight.rotation.z=rest[1].rotation.z-sides*.86;
-  outerLeft.position.x=rest[0].p.x-sides*.365;
-  outerRight.position.x=rest[1].p.x+sides*.365;
-  crown.rotation.x=rest[2].rotation.x-center*1.19;
-  crown.position.z=rest[2].p.z-center*.16;
-  rear.rotation.x=rest[3].rotation.x-back*1.33;
+  for(const {pivot,ring,angle} of bloom){
+   const near=(1+Math.cos(angle))*.5;
+   const outer=ring===0,inner=ring>=2;
+   const unfold=T.MathUtils.smoothstep(u,outer?.015:inner?.21:.09,outer?.82:.99);
+   // Open a low path on the dock side; the back stays raised as the gallery's canopy.
+   const tilt=(outer?.33:inner?.94:.63)+near*(outer?.25:inner?.24:.26);
+   pivot.rotation.x=tilt*unfold;
+  }
   if(room){
    const lift=T.MathUtils.smoothstep(u,.44,.96);
    room.visible=u>.40;
    props[0].object.position.y=.34-(1-lift)*.50;
   }
  }
- return {prepare,furnish,setOpen,focus,petals};
+ return {prepare,furnish,setOpen,focus,petals,bloom};
 }
 
 function landmark(p,i){

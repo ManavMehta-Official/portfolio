@@ -25,7 +25,7 @@ test("House of Oviya is the ninth stop, with a petal-shaped shore and a working 
 test("the pink lotus opens in-world and exposes the craft exhibit at phone and desktop sizes",()=>{
  const scene=new Scene(),a=island(scene,8),{cabinet}=a;
  const shell=scene.getObjectByName("oviya-lotus-pavilion");
- assert(shell&&cabinet.petals.length===4);
+ assert(shell&&cabinet.petals.length>=16,"a full ring of petals is used at each tier");
  const size=new Box3().setFromObject(shell).getSize(new Vector3());
  assert(size.x>6&&size.y>3.8);
  const [craft]=cabinet.furnish(1);
@@ -33,9 +33,10 @@ test("the pink lotus opens in-world and exposes the craft exhibit at phone and d
  cabinet.prepare();batchStatic(scene);
  const shown=o=>o?.visible&&(!o.parent||shown(o.parent));
  cabinet.setOpen(0);scene.updateMatrixWorld(true);assert(!shown(craft.object));
- const tip=cabinet.petals[2].quaternion.clone();
+ const chosen=cabinet.bloom.find(({ring,angle})=>ring>=2&&Math.cos(angle)>.65).pivot;
+ const tip=chosen.quaternion.clone();
  cabinet.setOpen(1);scene.updateMatrixWorld(true);assert(shown(craft.object));
- assert(cabinet.petals[2].quaternion.angleTo(tip)>.6);
+ assert(chosen.quaternion.angleTo(tip)>.6);
  for(const [w,h] of [[320,568],[390,844],[1200,800]]){
   const eye=new Vector3(),look=new Vector3(),cam=new PerspectiveCamera(55,w/h,.2,340),phone=w<661;
   arrivalPose(a.center,a.dock,phone,eye,look);
@@ -50,5 +51,28 @@ test("the pink lotus opens in-world and exposes the craft exhibit at phone and d
   assert(hit,`craft visible at ${w}×${h}`);
  }
  cabinet.setOpen(0);assert(!shown(craft.object));
- assert(cabinet.petals[2].quaternion.angleTo(tip)<1e-7);
+ assert(chosen.quaternion.angleTo(tip)<1e-7);
+});
+
+test("the bloom is built in staggered radial tiers with a substantial silhouette from all sides",()=>{
+ const scene=new Scene(),a=island(scene,8),{cabinet}=a;
+ scene.updateMatrixWorld(true);
+ const rings=new Set(cabinet.bloom.map(p=>p.ring));
+ assert(rings.size>=3);
+ for(const ring of rings){
+  const angles=cabinet.bloom.filter(p=>p.ring===ring).map(p=>(p.angle+Math.PI*2)%(Math.PI*2)).sort((a,b)=>a-b);
+  assert(angles.length>=5);
+  assert(Math.max(...angles.map((x,i)=>((angles[(i+1)%angles.length]-x+Math.PI*2)%(Math.PI*2))))<Math.PI*.47);
+ }
+ const verts=[];
+ for(const {pivot} of cabinet.bloom)pivot.traverse(mesh=>{
+  const p=mesh.geometry?.getAttribute("position");if(!p)return;
+  for(let i=0;i<p.count;i+=2)verts.push(new Vector3().fromBufferAttribute(p,i).applyMatrix4(mesh.matrixWorld));
+ });
+ for(let j=0;j<8;j++){
+  const theta=j*Math.PI/4,side=new Vector3(Math.cos(theta),0,-Math.sin(theta));
+  const eligible=verts.filter(v=>v.y>2.75&&v.y<5.1);
+  const xs=eligible.map(v=>v.clone().sub(a.center).dot(side));
+  assert(Math.max(...xs)-Math.min(...xs)>4.6,`thick petal silhouette at ${j*45}°`);
+ }
 });
