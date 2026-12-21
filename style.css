@@ -209,3 +209,24 @@
  color:#f4f4f4;background:rgba(48,48,48,.56);border:1px solid rgba(255,255,255,.15);
  box-shadow:none;border-radius:999px;padding:9px 15px;backdrop-filter:blur(9px);font:600 12px/1.2 system-ui,sans-serif;
 }
+
+/* Keep the in-world UI on the same translucent charcoal as the steering hint. */
+#world{--hud-glass:rgba(48,48,48,.56);--hud-edge:rgba(255,255,255,.15)}
+#world .harbor-name,#world[data-lighting="day"] .harbor-name{color:#fff;text-shadow:none}
+#world :is(#chart,#day-night,header .actions a,#dock,#tips,#progress),
+#world :is(#statusbar,#beacons,#touch,#arrival,#exhibit-controls) button{
+ background:var(--hud-glass);color:#f4f4f4;border:1px solid var(--hud-edge);
+ box-shadow:none;border-radius:999px;backdrop-filter:blur(9px);font-family:system-ui,sans-serif;
+}
+#world :is(#chart,#day-night,header .actions a),#world #statusbar button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+#world :is(#chart,#day-night,header .actions a,#dock):hover,
+#world :is(#statusbar,#beacons,#touch,#arrival,#exhibit-controls) button:hover:not(:disabled){
+ background:rgba(58,58,58,.8);color:#fff;
+}
+#world :is(#chart,#day-night,header .actions a,#dock):focus-visible,
+#world :is(#statusbar,#beacons,#touch,#arrival,#exhibit-controls) button:focus-visible{outline-color:#fff}
+#world #beacons button:before{background:#ffffff78}
+#world #beacons button span{color:#e8e8e8;background:none;border:0;padding-inline:0}
+#world #startTour svg,.control-icon{color:currentColor;flex:none}
+#world:not([data-lighting="day"]) .sun-mark,#world[data-lighting="day"] .moon-mark{display:none}
+@media(max-width:480px){.control-icon{width:13px;height:13px}}

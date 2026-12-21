@@ -19,7 +19,7 @@ document.querySelectorAll("[data-project-directory]").forEach(link=>link.onclick
 });
 el("close-directory").onclick=()=>directory.close();
 directory.addEventListener("close",()=>directoryFocus?.focus({preventScroll:true}));
-let audio=null,wave=null,mute=true, focusBack=null;
+let focusBack=null;
 function showCard(i,selected){
  focusBack=document.activeElement;
  const p=projects[i], a=cardSource.getElementById(p[0]).cloneNode(true);a.removeAttribute('id');
@@ -29,17 +29,6 @@ function showCard(i,selected){
 }
 el("close").addEventListener("click",()=>dialog.close());
 dialog.addEventListener("close",()=>focusBack?.focus?.({preventScroll:true}));
-el("sound").addEventListener("click",()=>{
- try {
- if(!audio){
-  audio=new AudioContext();const noise=audio.createBuffer(1,audio.sampleRate*2,audio.sampleRate),a=noise.getChannelData(0);let last=0;
-  for(let j=0;j<a.length;j++){last=(last+(Math.random()*2-1)*.027)/1.027;a[j]=last*3.3}
-  const src=audio.createBufferSource();src.buffer=noise;src.loop=true;const filter=audio.createBiquadFilter();filter.type="lowpass";filter.frequency.value=480;
-  wave=audio.createGain();wave.gain.value=0;src.connect(filter).connect(wave).connect(audio.destination);src.start();
- }
- mute=!mute;audio.resume().catch(()=>{});wave.gain.setTargetAtTime(mute?0:.24,audio.currentTime,.18);el("sound").ariaPressed=String(!mute);el("sound").textContent=mute?"Sound off":"Sound on";
- }catch{}
-});
 function init(){
  const scene=new T.Scene();scene.background=new T.Color(0x141f43);scene.fog=new T.FogExp2(0x242e51,.0082);const sky=nightSky(scene);
 
@@ -54,7 +43,7 @@ function init(){
   const day=dayMode==="day";world.dataset.lighting=dayMode;dayButton.ariaPressed=String(day);
   // Keep the toggle's accessible name stable; aria-pressed conveys the mode.
   dayButton.title=day?"Switch to night":"Switch to day";
-  el("day-symbol").textContent=day?"☀":"☾";el("day-text").textContent=day?"Day":"Night";
+  el("day-text").textContent=day?"Day":"Night";
  }
  applyDayLabel();
  dayButton.onclick=()=>{dayMode=dayMode==="day"?"night":"day";applyDayLabel();try{localStorage.setItem(themeKey,dayMode)}catch{}};
@@ -86,7 +75,7 @@ function init(){
  function ui(){
   controls.inert=mode==="intro";
   el("statusbar").hidden=!["sail","chart"].includes(mode);el("touch").hidden=mode!=="sail";el("arrival").hidden=mode!=="land";el("exhibit-controls").hidden=mode!=="room";el("dock").hidden=true;
-  el("chart").textContent=mode==="chart"?"Back to sea":"Chart";
+  el("chart-label").textContent=mode==="chart"?"Back to sea":"Chart";
   markers.hidden=!["sail","chart"].includes(mode);
   el("progress").textContent=seen.size+" of "+projects.length+" islands visited";
  }
