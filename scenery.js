@@ -1311,7 +1311,7 @@ function openingBuilding(town,shell,i){
  function prepare(){batchStatic(hinge);}
  function setOpen(amount){
   const u=Math.max(0,Math.min(1,amount)),turn=u*u*(3-2*u);
-  hinge.rotation.x=-1.93*turn;
+  hinge.rotation.x=-1.23*turn;
   if(inside){
    inside.visible=u>.08;
    const reveal=Math.min(1,Math.max(.01,(u-.09)/.48));
