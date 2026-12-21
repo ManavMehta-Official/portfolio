@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
-import {Scene,PerspectiveCamera,Vector3,Raycaster} from "three";
+import {Scene,PerspectiveCamera,Vector3,Raycaster,Box3} from "three";
 import {island,lighthouseLamp,batchStatic} from "../scenery.js";
 import {arrivalPose,exhibitPose,placeExhibitPills} from "../navigation.js";
 
@@ -13,7 +13,10 @@ test("Keeper's cottage uses four outward folding walls and carries four directly
  const base=a.object.getObjectByName("keeper-stone-footing");
  assert.ok(base);
  const length=base.localToWorld(new Vector3(-1.77,0,0)).distanceTo(base.localToWorld(new Vector3(1.77,0,0)));
- assert.ok(length>=5.45,`the closed foundation must read as substantially longer, got ${length}`);
+ assert.ok(length>=3.5&&length<=3.65,`the closed foundation stays at its original width, got ${length}`);
+ const bounds=new Box3().setFromObject(home);
+ assert.ok(bounds.getSize(new Vector3()).y>3.85,"the closed house is taller, with loft and roof");
+
 
  c.prepare();batchStatic(scene);
  for(const u of [0,.21,.50,1,0]){
