@@ -446,3 +446,43 @@
  #world #arrival:not([data-nearby]){bottom:118px}
  #world #arr-navigation{right:16px;bottom:16px}
 }
+
+
+/* Both views share one shell; only its height and inner content change. */
+#world[data-lighting] #island-panel{
+ position:absolute;left:clamp(16px,4vw,56px);bottom:clamp(20px,4vh,48px);
+ width:min(350px,calc(100% - 32px));box-sizing:border-box;
+ background:var(--button-bg);
+ background:color-mix(in srgb,var(--button-bg) 87%,transparent);
+ color:var(--button-ink);
+ border:1px solid color-mix(in srgb,var(--button-ink) 20%,transparent);
+ border-radius:21px;
+ box-shadow:0 8px 25px #10182726;
+ -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+}
+#world[data-lighting] #island-panel[data-spot="near"]{bottom:clamp(88px,13vh,116px)}
+#world[data-lighting] #island-panel :is(#arrival,#exhibit-controls){
+ position:relative;inset:auto;width:auto;max-width:none;padding:14px 16px;
+ border:0;border-radius:0;background:none;color:inherit;box-shadow:none;
+ -webkit-backdrop-filter:none;backdrop-filter:none;animation:none;
+ display:flow-root;
+}
+#world[data-lighting] #island-panel[hidden],
+#world[data-lighting] #island-panel :is(#arrival,#exhibit-controls)[hidden]{display:none}
+#world[data-lighting] #island-panel #arrival[data-nearby] .arrival-actions{margin-bottom:2px}
+#world[data-lighting] #island-panel:not([hidden]){animation:island-card-in .32s cubic-bezier(.2,.8,.2,1) both}
+#world[data-lighting] #island-panel[data-spot="room"] #exhibit-controls{animation:island-room-content-in .26s .04s ease both}
+@keyframes island-room-content-in{
+ from{opacity:0;transform:translateY(3px)}
+ to{opacity:1;transform:translateY(0)}
+}
+@media(max-width:690px){
+ #world[data-lighting] #island-panel[data-spot="land"]{bottom:118px}
+}
+@media(max-width:660px),(pointer:coarse){
+ #world[data-lighting] #island-panel[data-spot="near"]{bottom:128px}
+}
+@media(prefers-reduced-motion:reduce){
+ #world[data-lighting] #island-panel:not([hidden]),
+ #world[data-lighting] #island-panel[data-spot="room"] #exhibit-controls{animation:none}
+}

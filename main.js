@@ -1,6 +1,6 @@
 import * as T from "three";
 import {nightSky,waterShader,seaVertexShader,waveGLSL,waterHeight} from "./night.js";
-import {routeAround,newCameraRig,updateCameraRig,arrivalPose,stepSteering,startDeparture,departureFrame,closestCameraShore,nearbyIslandIndex,exhibitPose} from "./navigation.js";
+import {planTourLeg,advanceTourLeg,newCameraRig,updateCameraRig,arrivalPose,stepSteering,startDeparture,departureFrame,closestCameraShore,nearbyIslandIndex,exhibitPose} from "./navigation.js";
 import {projects} from "./projects.js";
 import {island,illum,boat,batchStatic,distantShore,lighthouseLamp,lighthouseAngle,bankAngle,waterWake,cherryFall,harborWildlife,constrainToLagoon,setIslandDaylight,playroomLogo} from "./scenery.js";
 const el=id=>document.getElementById(id);
@@ -90,12 +90,13 @@ function init(){
  const beacon=lighthouseLamp(land[6]);
  seaUniforms.beaconOrigin.value.set(land[6].center.x,land[6].center.z);
  const vessel=boat(scene),wake=waterWake(scene,waveGLSL);
- let mode=location.hash==="#world"?"sail":"intro",previousChart="sail",last=performance.now(),speed=0,heading=-2.73, target=null,docked=-1,drag=null,waypoints=[],bank=0,yawRate=0,lastRender=0,renderKey="",layout=0;
+ let mode=location.hash==="#world"?"sail":"intro",previousChart="sail",last=performance.now(),speed=0,heading=-2.73, target=null,docked=-1,drag=null,tourLeg=null,bank=0,yawRate=0,lastRender=0,renderKey="",layout=0;
  const spawn=new T.Vector3(11,0,47), pos=spawn.clone(), pivot=new T.Vector3(0,0,5), camPos=new T.Vector3(12,11.5,60), focus=new T.Vector3(-.8,2.1,24), keys=new Set(), seen=new Set();
  const pins=projects.map((p,i)=>{const b=document.createElement("button");b.textContent=p[1];if(i===0){b.classList.add("playroom-pin");b.insertAdjacentHTML("afterbegin",playroomLogo);}b.addEventListener("click",()=>route(i));markers.append(b);return b});
  let chase=newCameraRig(heading), lastView=null, departure=null, approach=null;
  let openBuilding=null,nearby=-1,departed=-1;
- const arrival=el("arrival");
+ const arrival=el("arrival"),islandPanel=el("island-panel");
+ let panelMotion=null;
  const exhibitPins=el("exhibit-pins");
  let touring=false,tourScrollAt=0,touchStart=null,wheelSum=0,lastWheel=0;
  const opening=el("opening"), header=world.querySelector("header"), controls=header.querySelector(".actions");
@@ -115,6 +116,9 @@ function init(){
  function syncIslandCard(){
   const preview=mode==="sail",i=mode==="land"?docked:preview?nearby:-1;
   arrival.hidden=i<0;
+  islandPanel.hidden=i<0&&mode!=="room";
+  islandPanel.dataset.spot=mode==="room"?"room":preview?"near":"land";
+  if(islandPanel.hidden&&panelMotion){panelMotion.cancel();panelMotion=null;islandPanel.style.overflow="";}
   el("arr-navigation").hidden=mode!=="land";
   if(i<0)return;
   arrival.toggleAttribute("data-nearby",preview);
@@ -123,6 +127,22 @@ function init(){
   el("arr-description").textContent=p[4];
   el("tour-scroll-hint").hidden=preview||!touring||i>=land.length-1;
   el("prev").disabled=i===0;el("next").disabled=i===projects.length-1;
+ }
+ function measurePanel(){
+  return {height:islandPanel.getBoundingClientRect().height,bottom:parseFloat(getComputedStyle(islandPanel).bottom)};
+ }
+ function resizeIntoRoom(before){
+  if(reduced||!before.height)return;
+  const after=measurePanel();
+  islandPanel.style.overflow="clip";
+  const motion=islandPanel.animate([
+   {height:before.height+"px",bottom:before.bottom+"px"},
+   {height:after.height+"px",bottom:after.bottom+"px"}
+  ],{duration:425,easing:"cubic-bezier(.22,.76,.27,1)"});
+  panelMotion=motion;
+  motion.onfinish=()=>{
+   if(panelMotion===motion){panelMotion=null;islandPanel.style.overflow="";}
+  };
  }
  function enterHarbor(withTour=false){
   if(mode!=="intro")return;
@@ -173,8 +193,10 @@ function init(){
   if(mode==="intro")pos.copy(spawn);
   const centers=land.map(x=>x.center);
   for(const center of centers)if(pos.distanceTo(center)<8.0)pos.sub(center).setLength(8.05).add(center);
-  waypoints=routeAround(pos,land[i].dock,centers);
-  mode="sail";target=waypoints.length?i:null;ui();el("tips").textContent="Sailing to "+projects[i][1]+" · steer to take over";
+  if(pos.distanceToSquared(land[i].dock)<.14**2){arrive(i);return;}
+  tourLeg=planTourLeg(pos,land[i].dock,centers,heading);
+  mode="sail";target=tourLeg?i:null;ui();
+  el("tips").textContent=tourLeg?"Sailing to "+projects[i][1]+" · steer to take over":"WASD or arrows · Space to boost";
  }
  function arrive(i,focusTitle=true){
   tourScrollAt=performance.now()+600;docked=i;seen.add(i);nearby=-1;departed=-1;
@@ -185,7 +207,7 @@ function init(){
   if(!openBuilding)return;
   highlightExhibit(null);openBuilding.cabinet.setOpen(0);openBuilding=null;exhibitPins.replaceChildren();
  }
- function goInside(){
+ function goInside(before=measurePanel()){
   if(mode!=="land")return;
   const p=projects[docked],cabinet=land[docked].cabinet,isPlayroom=docked===0;
   const names=isPlayroom?playroomGames.map(game=>game.name):p[6].map(([label])=>label);
@@ -213,6 +235,7 @@ function init(){
    exhibitPins.append(pin);open.buttons.push(pin);
   });
   cabinet.setOpen(open.progress);
+  resizeIntoRoom(before);
   el("exhibit-title").focus({preventScroll:true});
  }
  function highlightExhibit(index){
@@ -270,8 +293,9 @@ function init(){
  el("startTour").onclick=startGuidedTour;
  el("chart").onclick=()=>{touring=false;if(mode==="chart"){mode=previousChart;ui();return}clearBuilding();previousChart="sail";target=null;mode="chart";speed=0;ui()};
  function enterIsland(){
+  const before=measurePanel();
   if(mode==="sail"&&nearby>=0)arrive(nearby,false);
-  goInside();
+  goInside(before);
  }
  el("inside").onclick=enterIsland;
  el("card").onclick=()=>{const i=mode==="land"?docked:nearby;if(i>=0)showCard(i);};
@@ -353,11 +377,10 @@ function init(){
   for(const line of shorelines)line.material.opacity=line.userData.shorelineOpacity*(.49+.51*blendDay);
   for(const lamp of lamps)lamp.material.opacity=lamp.userData.duskOpacity*(.13+.87*dusk);
   if(mode==="sail"&&!dialog.open){
-   if(target!==null){
-    const g=waypoints[0].clone().sub(pos),distance=g.length();
-    speed=T.MathUtils.damp(speed,19,4,dt);
-    if(distance<=Math.max(.015,speed*dt)){pos.copy(waypoints.shift());if(!waypoints.length)arrive(target)}
-    else{const turn=stepSteering(yawRate,T.MathUtils.clamp(angle(heading,Math.atan2(g.x,g.z))*5,-2.23,2.23),dt);yawRate=turn.rate;heading+=turn.delta;pos.addScaledVector(g,dt*speed/distance)}
+   if(target!==null&&tourLeg){
+    const glide=advanceTourLeg(tourLeg,dt,speed,heading,yawRate,pos);
+    ({speed,heading,yawRate}=glide);
+    if(glide.done)arrive(target);
    }else{
     const turn=(Number(down("ArrowLeft","KeyA"))-Number(down("ArrowRight","KeyD")))-(drag?.steer??0);
     const throttle=Number(down("ArrowUp","KeyW"))-Number(down("ArrowDown","KeyS"))+(drag?.drive??0);
@@ -386,6 +409,7 @@ function init(){
   const waveRoll=reduced?0:Math.max(-.10,Math.min(.10,(heightAt(fz*.6,-fx*.6)-heightAt(-fz*.6,fx*.6))*.55));
   vessel.position.set(pos.x,.036+(head+tail)*.5,pos.z);
   vessel.rotation.set(pitch,heading,bank+waveRoll,"YXZ");
+  vessel.userData.updateDriver?.(time,{reduced,speed,turnRate});
   const sweep=lighthouseAngle(time);
   beacon.rotation.y=sweep;beacon.visible=mode!=="chart"&&dusk>.006;
   beacon.userData.shaft.material.uniforms.brightness.value=dusk;beacon.userData.spot.intensity=168*dusk;

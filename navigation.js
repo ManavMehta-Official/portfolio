@@ -51,6 +51,82 @@ export function stepSteering(rate, goal, dt) {
  return {rate:rate+(goal-rate)*settled,delta:goal*dt+(rate-goal)*settled/response};
 }
 
+// Round the visibility graph's corners only where the whole curve stays in water.
+// Distances along the rounded polyline are used for steering, not frame counts.
+export function planTourLeg(start,dock,centers,heading){
+ const outward=dock.clone().add(new Vector3(0,0,4.6));
+ let end=outward;
+ let points=routeAround(start,end,centers);
+ if(!points.length||start.distanceTo(dock)<4.8||!waterLeg(outward,dock,centers)){
+  end=dock;points=routeAround(start,dock,centers);
+ }
+ if(!points.length)return null;
+ const lead=start.clone().add(new Vector3(Math.sin(heading)*2.9,0,Math.cos(heading)*2.9));
+ // Give the throttle a straight runway where the current heading permits it.
+ if(start.distanceTo(end)>9&&lead.distanceTo(end)<start.distanceTo(end)+1.2&&waterLeg(start,lead,centers)){
+  const fromLead=routeAround(lead,end,centers);
+  if(fromLead.length)points=[lead,...fromLead];
+ }
+ const knots=[start.clone(),...points,...(end===dock?[]:[dock.clone()])].filter((p,i,a)=>!i||p.distanceToSquared(a[i-1])>1e-6);
+ if(knots.length<2)return null;
+ const samples=[{pos:knots[0],distance:0}];
+ const push=(p)=>{
+  const prev=samples.at(-1),d=prev.pos.distanceTo(p);
+  if(d>1e-5)samples.push({pos:p,distance:prev.distance+d});
+ };
+ for(let i=1;i<knots.length-1;i++){
+  const a=knots[i-1],b=knots[i],c=knots[i+1];
+  const incoming=a.clone().sub(b),outgoing=c.clone().sub(b);
+  let r=Math.min(4.65,incoming.length()*.43,outgoing.length()*.43),rounded=false;
+  incoming.normalize();outgoing.normalize();
+  while(r>.17){
+   const entry=b.clone().addScaledVector(incoming,r),exit=b.clone().addScaledVector(outgoing,r);
+   const arc=[entry];
+   for(let k=1;k<=20;k++){
+    const t=k/20,s=1-t;
+    arc.push(entry.clone().multiplyScalar(s*s).addScaledVector(b,2*s*t).addScaledVector(exit,t*t));
+   }
+   if(arc.every((p,k)=>!k||waterLeg(arc[k-1],p,centers))){
+    arc.forEach(push);rounded=true;break;
+   }
+   r*=.55;
+  }
+  if(!rounded)push(b);
+ }
+ push(knots.at(-1));
+ return {samples,length:samples.at(-1).distance,distance:0};
+}
+function alongTour(route,distance,out){
+ const a=route.samples,target=Math.max(0,Math.min(route.length,distance));
+ let low=0,high=a.length-1;
+ while(high-low>1){const i=(low+high)>>1;if(a[i].distance<=target)low=i;else high=i}
+ const x=a[low],y=a[high];
+ return out.copy(x.pos).lerp(y.pos,(target-x.distance)/(y.distance-x.distance));
+}
+const tourBehind=new Vector3(),tourFront=new Vector3(),tourNext=new Vector3();
+const bearing=(a,b)=>Math.atan2(b.x-a.x,b.z-a.z);
+export function advanceTourLeg(route,dt,speed,heading,yawRate,out){
+ const left=route.length-route.distance,at=route.distance;
+ alongTour(route,at-.64,tourBehind);
+ alongTour(route,at+.84,tourFront);
+ alongTour(route,at+2.55,tourNext);
+ const tangent=bearing(tourBehind,tourFront);
+ const next=left>.89?bearing(tourFront,tourNext):tangent;
+ const turn=angularDelta(heading,tangent),bend=Math.abs(angularDelta(tangent,next));
+ const dockLimit=Math.sqrt(Math.max(0,left)*6.3);
+ const curveLimit=14.4/(1+bend*2.6);
+ const alignment=1-smooth(.30,1.14,Math.abs(turn));
+ const targetSpeed=Math.min(14.4,curveLimit,dockLimit)*alignment;
+ speed=Math.max(0,speed+Math.max(-8.1*dt,Math.min(3.85*dt,targetSpeed-speed)));
+ const steer=stepSteering(yawRate,Math.max(-1.95,Math.min(1.95,turn*5.0)),dt);
+ heading+=steer.delta;
+ route.distance=Math.min(route.length,at+speed*dt);
+ const done=route.length-route.distance<.048;
+ if(done){route.distance=route.length;speed=0}
+ alongTour(route,route.distance,out);
+ return {speed,heading,yawRate:steer.rate,done};
+}
+
 // The framing is keyed to the island perimeter, not to its dock.
 export const shoreCameraRange=13.9;
 export function closestCameraShore(land,boat){

@@ -1174,6 +1174,21 @@ function mooredBoat(p,x,z,heading,scale=1){
  bough(b,[0,.41,.75],[.83,.35,-.72],.025,0xe3a56f);
  return b;
 }
+// Fill the hull between port and starboard with an opaque longitudinal strip.
+function runaboutSurface(parent,name,sections,color,faceUp=true){
+ const xyz=[],indices=[];
+ for(const [port,starboard] of sections)xyz.push(...port,...starboard);
+ for(let i=0;i<sections.length-1;i++){
+  const a=i*2;
+  if(faceUp)indices.push(a,a+2,a+1,a+1,a+2,a+3);
+  else indices.push(a,a+1,a+2,a+1,a+3,a+2);
+ }
+ const geometry=new T.BufferGeometry();
+ geometry.setAttribute("position",new T.Float32BufferAttribute(xyz,3));
+ geometry.setIndex(indices);geometry.computeVertexNormals();
+ const surface=new T.Mesh(geometry,hullMaterial(color));surface.name=name;parent.add(surface);
+ return surface;
+}
 function retroRunabout(b){
  const milk=0xead8b5,wine=0x8e474b,wineDark=0x603d4a,chrome=0xc6c8bc,board=0x946449,dark=0x454a54;
  // Hard-chine inboard shape: broad square tail, flatter deck, long knife bow.
@@ -1205,6 +1220,25 @@ function retroRunabout(b){
   const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(xyz,3));geo.setIndex(idx);geo.computeVertexNormals();
   b.add(new T.Mesh(geo,hullMaterial(col)));
  }
+ // Close the keel, then fit the cockpit sole into the hull at its inside edges.
+ runaboutSurface(b,"closed-runabout-keel",stations.map(p=>[at(p,0,-1),at(p,0,1)]),wineDark,false);
+ const cockpit=group(b);cockpit.name="watertight-cockpit";cockpit.userData.batchBoundary=true;
+ const deck=stations.filter(p=>p.z>=-1.23&&p.z<=.70).map(p=>{
+  const y=.366+.025*T.MathUtils.smoothstep(Math.abs(p.z+.21),.29,1.04);
+  const upper=bands.findIndex(([,dy])=>p.y+dy>=y);
+  const walls=[-1,1].map(side=>{
+   const low=at(p,upper-1,side),high=at(p,upper,side),u=(y-low[1])/(high[1]-low[1]);
+   return low.map((v,i)=>T.MathUtils.lerp(v,high[i],u));
+  });
+  return walls;
+ });
+ runaboutSurface(cockpit,"solid-cockpit-sole",deck,0x805743);
+ // Longitudinal inlay gives the floor a clear wood read without open seams.
+ for(const x of [-.31,-.155,0,.155,.31]){
+  runaboutSurface(cockpit,"teak-floor-inlay",deck.map(([a,b])=>[
+   [x-.004,a[1]+.003,a[2]],[x+.004,b[1]+.003,b[2]],
+  ]),0xbd9065);
+ }
  // Cabin is absent: two mahogany-covered engine and bow decks frame the
  // small cockpit. The prop is below the hull, rather than an outboard block.
  const fore=new T.Shape().moveTo(-.632,.49).quadraticCurveTo(-.55,1.315,0,1.89)
@@ -1229,7 +1263,6 @@ function retroRunabout(b){
   luminous(rounded(b,side*.46,.604,.913,.07,.045,.094,lamp,.015),lamp);
  }
  // Almond-ivory seats, a dash with a small three-dial cluster, and split glass.
- rounded(b,0,.258,-.218,1.16,.079,.868,0xa5795e,.038);
  rounded(b,0,.422,-.621,1.128,.135,.325,milk,.058);
  const seat=rounded(b,0,.582,-.752,1.15,.263,.105,0xe1c79f,.050);seat.rotation.x=-.14;
  for(let j=-2;j<=2;j++)rounded(b,j*.183,.592,-.805,.010,.204,.015,0xbda07f,.004);
@@ -1295,26 +1328,53 @@ function mountSternHardware(b){
 export function boat(scene){
  const b=group(scene);b.userData.facet="burgundy-inboard-runabout";
  retroRunabout(b);
- // The original driver design and pose are deliberately retained.
- const driver=group(b,0,.52,-.26);driver.userData.facet="original-saffron-driver";
+ // Keep the original sailor, with a seated hip pivot, an independent look,
+ // and anchored hands so steering never makes the character float or slide.
+ const driver=group(b,0,.52,-.26);driver.userData.facet="original-saffron-driver";driver.userData.batchBoundary=true;
  box(driver,0,.035,-.03,.47,.10,.46,0x463f52);box(driver,0,.171,-.24,.49,.33,.075,0x4e495b);
  for(const k of [-1,1]){
   box(driver,k*.121,.18,.16,.17,.158,.35,0x30425b);
   box(driver,k*.12,.113,.29,.15,.11,.25,0x25384f);
  }
- const torso=box(driver,0,.353,-.035,.384,.44,.23,0xa85c43);torso.rotation.x=.10;
- box(driver,0,.408,-.16,.372,.075,.024,0xc58d5d);
- box(driver,0,.517,-.04,.24,.078,.23,0xc49469);
- cyl(driver,0,.584,-.025,.078,.088,.12,0xc89976,7);
- const head=mesh(driver,new T.SphereGeometry(.153,8,6),0xc89674,0,.712,-.008);head.scale.z=.89;
- const hair=mesh(driver,new T.SphereGeometry(.159,8,5),0x3b3541,0,.738,-.04);hair.scale.set(1,.81,.77);
- const brim=cyl(driver,0,.802,-.032,.223,.213,.037,0xcead74,10);brim.scale.z=1.10;
- cyl(driver,0,.855,-.028,.126,.159,.10,0xc8a16b,9);
- cyl(driver,0,.827,-.028,.16,.168,.034,0x72544c,9);
- for(const k of [-1,1]){
-  const arm=box(driver,k*.205,.344,.11,.117,.115,.325,0xa85c43);arm.rotation.x=.21;arm.rotation.y=-k*.20;
+ const body=group(driver,0,.24,-.11);body.name="driver-torso-pivot";body.userData.batchBoundary=true;
+ const torso=box(body,0,.113,.075,.384,.44,.23,0xa85c43);torso.rotation.x=.10;
+ box(body,0,.168,-.05,.372,.075,.024,0xc58d5d);
+ box(body,0,.277,.07,.24,.078,.23,0xc49469);
+ cyl(body,0,.344,.085,.078,.088,.12,0xc89976,7);
+ const look=group(body,0,.383,.085);look.name="driver-head-pivot";look.userData.batchBoundary=true;
+ const head=mesh(look,new T.SphereGeometry(.153,8,6),0xc89674,0,.089,.017);head.scale.z=.89;
+ const hair=mesh(look,new T.SphereGeometry(.159,8,5),0x3b3541,0,.115,-.015);hair.scale.set(1,.81,.77);
+ const brim=cyl(look,0,.179,-.007,.223,.213,.037,0xcead74,10);brim.scale.z=1.10;
+ cyl(look,0,.232,-.003,.126,.159,.10,0xc8a16b,9);
+ cyl(look,0,.204,-.003,.16,.168,.034,0x72544c,9);
+ const arms=group(driver);arms.name="driver-anchored-sleeves";arms.userData.batchBoundary=true;
+ const sleeves=[-1,1].map(k=>{
+  const shoulder=new T.Vector3(k*.17,.145,.052),wrist=new T.Vector3(k*.108,.31,.385);
+  const sleeve=box(arms,0,0,0,.117,.115,1,0xa85c43);
   box(driver,k*.108,.31,.409,.102,.091,.114,0xc89976);
- }
+  return {shoulder,wrist,sleeve};
+ });
+ const origin=new T.Vector3(),direction=new T.Vector3(),zAxis=new T.Vector3(0,0,1);
+ const restY=body.position.y;
+ b.userData.updateDriver=(time,{reduced=false,speed=0,turnRate=0}={})=>{
+  const t=Number.isFinite(time)?time:0;
+  const steering=reduced?0:T.MathUtils.clamp(turnRate/2.23,-1,1);
+  const pace=reduced?0:Math.min(1,Math.abs(speed)/16);
+  const idle=reduced?0:Math.sin(t*1.6);
+  const sway=reduced?0:Math.sin(t*.96+.43);
+  body.position.y=restY+idle*.009;
+  body.rotation.set(idle*.021+pace*.013,sway*.013+steering*.028,sway*.015-steering*.065);
+  look.rotation.set(-idle*.019,steering*.12+sway*.034,steering*.020-sway*.011);
+  for(const {shoulder,wrist,sleeve} of sleeves){
+   origin.copy(shoulder).applyQuaternion(body.quaternion).add(body.position);
+   direction.subVectors(wrist,origin);
+   sleeve.position.copy(origin).addScaledVector(direction,.5);
+   sleeve.scale.z=direction.length()+.066;
+   sleeve.quaternion.setFromUnitVectors(zAxis,direction.normalize());
+  }
+ };
+ b.userData.updateDriver(0,{reduced:true});
+ batchStatic(look);batchStatic(body);batchStatic(driver);
  batchStatic(b);
  mountSternHardware(b);
  return b;
