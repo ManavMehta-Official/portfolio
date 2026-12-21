@@ -191,7 +191,7 @@
 @media(prefers-reduced-motion:reduce){#world[data-opening="leaving"] .harbor-name{animation:none}}
 
 /* Opening bio and compact nautical CTA. */
-.opening-role{margin:0 0 .55em;color:#ffd6b6;font-size:clamp(16px,1.55vw,24px);font-weight:780;letter-spacing:-.018em;line-height:1.18;text-wrap:pretty;text-shadow:0 2px 12px #100d22}
+.opening-role{display:flex;align-items:center;gap:.6em;margin:0 0 .62em;color:#bde9d8;font-size:clamp(16px,1.45vw,23px);font-weight:740;letter-spacing:-.012em;line-height:1.2;text-wrap:pretty;text-shadow:0 2px 12px #101b29}
 .opening-summary{margin:0}
 #enter-harbor svg{flex:none;color:#6f463e;width:18px;height:18px}
 
@@ -203,3 +203,9 @@
 
 #opening h1{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-weight:750;letter-spacing:-.045em}
 .opening-button-label{text-align:center}
+
+.opening-role::before{content:"";display:block;inline-size:1em;block-size:2px;border-radius:2px;background:currentColor;opacity:.7;flex:none}
+#world[data-lighting="day"] #tips,#world:not([data-lighting="day"]) #tips{
+ color:#f4f4f4;background:rgba(48,48,48,.78);border:1px solid rgba(255,255,255,.15);
+ box-shadow:none;border-radius:999px;padding:9px 15px;backdrop-filter:blur(9px);
+}
