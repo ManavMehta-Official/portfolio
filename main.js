@@ -1,6 +1,6 @@
 import * as T from "three";
 import {nightSky,waterShader,seaVertexShader,waveGLSL,waterHeight} from "./night.js";
-import {planTourLeg,advanceTourLeg,sidewaysMooring,newCameraRig,updateCameraRig,arrivalPose,stepSteering,startDeparture,departureFrame,closestCameraShore,nearbyIslandIndex,exhibitPose,placeExhibitPills,joystickInput} from "./navigation.js";
+import {planTourLeg,advanceTourLeg,sidewaysMooring,newCameraRig,updateCameraRig,arrivalPose,stepSteering,startDeparture,departureFrame,closestCameraShore,nearbyIslandIndex,exhibitPose,placeExhibitPills,joystickInput,islandCueIndex,islandCueBearing} from "./navigation.js";
 import {projects} from "./projects.js";
 import {island,illum,boat,batchStatic,distantShore,lighthouseLamp,lighthouseAngle,bankAngle,waterWake,cherryFall,harborWildlife,constrainToLagoon,setIslandDaylight,playroomLogo} from "./scenery.js";
 const el=id=>document.getElementById(id);
@@ -97,9 +97,9 @@ function showStudioShot(i,trigger=document.activeElement){
  body.append(detailSection("Design intent",shot.copy),detailLink("View on Dribbble",shot.link));
  layout.append(body);a.append(layout);displayDetails(a,"studio","Design Studio / "+String(i+1).padStart(2,"0"),trigger);
 }
-function showCard(i,selected){
+function showCard(i,selected,trigger=document.activeElement){
  if(i===0){showPlayroomOverview();return;}
- focusBack=document.activeElement;
+ if(!dialog.open)focusBack=trigger;
  const p=projects[i],a=cardSource.getElementById(p[0]).cloneNode(true);a.removeAttribute("id");
  a.querySelector("h3").id="dtitle";
  if(i===2){
@@ -153,6 +153,8 @@ function init(){
  const arrival=el("arrival"),islandPanel=el("island-panel"),stick=el("boat-joystick");
  const mobileCards=matchMedia("(max-width: 660px), (pointer: coarse)");
  let stickPointer=null,stickSteer=0,stickDrive=0;
+ const islandCue=el("island-cue"),cueName=el("island-cue-name"),cueArrow=islandCue.querySelector("svg"),cueForward=new T.Vector3();
+ let cueIndex=-1;
  let panelMotion=null;
  const exhibitPins=el("exhibit-pins");
  let touring=false,tourScrollAt=0,touchStart=null,wheelSum=0,lastWheel=0;
@@ -168,7 +170,8 @@ function init(){
   controls.inert=mode==="intro";
   el("statusbar").hidden=!["sail","chart"].includes(mode);el("touch").hidden=mode!=="sail";if(mode!=="sail")resetStick();if(mode!=="sail"||target!==null)nearby=-1;syncIslandCard();el("exhibit-controls").hidden=mode!=="room";
   el("chart-label").textContent=mode==="chart"?"Back to sea":"Chart";
-  markers.hidden=!["sail","chart"].includes(mode);
+  markers.hidden=mode!=="chart";
+  if(mode!=="sail"){cueIndex=-1;islandCue.hidden=true;}
   exhibitPins.hidden=mode!=="room";
   el("island-count").textContent=seen.size+"/"+projects.length;
  }
@@ -282,10 +285,11 @@ function init(){
   const p=projects[docked],cabinet=land[docked].cabinet,isPlayroom=docked===0,isStudio=docked===3;
   const names=isPlayroom?playroomGames.map(game=>game.name):isStudio?studioShots.map(shot=>shot.short):p[6].map(([label])=>label);
   const props=cabinet.furnish(names.length);
-  const open={cabinet,props,isPlayroom,isStudio,progress:reduced?1:0,closing:false,buttons:[],controls:[],highlight:-1,pinsLayout:-1,pinSizes:[],leaders:[],pickables:props.map(a=>a.object)};
+  const open={cabinet,props,names,isPlayroom,isStudio,progress:reduced?1:0,closing:false,buttons:[],controls:[],highlight:-1,pinsLayout:-1,pinSizes:[],leaders:[],pickables:props.map(a=>a.object)};
   openBuilding=open;mode="room";ui();exhibitPins.replaceChildren();el("exhibits").replaceChildren();
   el("exhibit-controls").toggleAttribute("data-playroom",isPlayroom);
   el("exhibit-controls").toggleAttribute("data-studio",isStudio);
+  el("browse-exhibits").textContent=isPlayroom?"Browse games":isStudio?"Browse artwork":"View exhibits";
   const story=el("studio-story");story.hidden=!isStudio;
   const leaders=document.createElementNS("http://www.w3.org/2000/svg","svg");
   leaders.classList.add("exhibit-leaders");leaders.setAttribute("aria-hidden","true");exhibitPins.append(leaders);
@@ -326,8 +330,26 @@ function init(){
  function openExhibit(index,trigger){
   if(openBuilding.isPlayroom)showPlayroomGame(index,trigger);
   else if(openBuilding.isStudio)showStudioShot(index,trigger);
-  else showCard(docked,index);
+  else showCard(docked,index,trigger);
  }
+ function showRoomPicker(){
+  const o=openBuilding;if(mode!=="room"||!o||o.closing)return;
+  const a=node("article","entry portfolio-detail room-picker");
+  a.append(detailHeading("Inside the island",projects[docked][1]));
+  a.append(node("p","room-picker-intro",el("exhibit-hint").textContent));
+  if(o.isStudio){
+   const story=el("studio-story").cloneNode(true);story.removeAttribute("id");story.className="room-picker-story";
+   a.append(story);
+  }
+  const grid=node("div","room-picker-grid");
+  o.names.forEach((label,i)=>{
+   const item=node("button","",label);item.type="button";
+   item.onclick=()=>{if(openBuilding===o)openExhibit(i,el("browse-exhibits"));};grid.append(item);
+  });
+  a.append(grid);
+  displayDetails(a,"picker",o.isPlayroom?"Playroom / Games":o.isStudio?"Design Studio / Artwork":"Island / Exhibits",el("browse-exhibits"));
+ }
+ el("browse-exhibits").onclick=showRoomPicker;
  function highlightExhibit(index){
   const o=openBuilding;
   if(!o||!(o.isPlayroom||o.isStudio))return;
@@ -491,6 +513,26 @@ function init(){
  c.onpointerup=c.onpointercancel=c.onlostpointercapture=()=>drag=null;
  const down=(...k)=>k.some(x=>keys.has(x));
  function nose(h,out){return out.set(Math.sin(h),0,Math.cos(h))}
+ function updateIslandCue(view){
+  if(mode!=="sail"||dialog.open||directory.open){islandCue.hidden=true;cueIndex=-1;return;}
+  const next=islandCueIndex(land,pos,cueIndex);
+  if(next<0){cueIndex=-1;islandCue.hidden=true;return;}
+  if(next!==cueIndex){cueIndex=next;cueName.textContent=projects[next][1];}
+  islandCue.hidden=false;
+  view.getWorldDirection(cueForward);
+  const bearing=islandCueBearing(pos,land[next].center,cueForward);
+  const w=world.clientWidth,h=world.clientHeight,r=world.getBoundingClientRect(),half=islandCue.offsetWidth/2;
+  const top=(!islandPanel.hidden&&mobileCards.matches?islandPanel:header).getBoundingClientRect().bottom-r.top+22;
+  const bottom=Math.max(top+12,h-(mobileCards.matches?116:72)),midY=(top+bottom)/2;
+  const x=w/2+Math.sin(bearing)*Math.max(0,w/2-half-18);
+  let y=midY-Math.cos(bearing)*(bottom-top)/2;
+  if(!islandPanel.hidden&&!mobileCards.matches){
+   const p=islandPanel.getBoundingClientRect();
+   if(x-half<p.right-r.left+7&&x+half>p.left-r.left-7&&y>p.top-r.top-19)y=Math.max(top,p.top-r.top-19);
+  }
+  islandCue.style.left=x.toFixed(1)+"px";islandCue.style.top=y.toFixed(1)+"px";
+  cueArrow.style.transform="rotate("+bearing.toFixed(4)+"rad)";
+ }
  function loop(now){
   requestAnimationFrame(loop);
   if(!inWorld()||document.hidden){last=now;return}
@@ -604,6 +646,7 @@ function init(){
   wildlife.update(time,mode!=="chart",!reduced);
   petals?.update(time,view.position,mode==="sail"||mode==="land"||mode==="room"||mode==="intro",blendDay);
   for(const halo of lanternHalos)halo.quaternion.copy(view.quaternion);sky.visible=mode!=="chart";sky.position.copy(view.position);renderer.render(scene,view);
+  updateIslandCue(view);
   positionExhibits(view);
   if(mode==="room")refreshExhibitHover();
   if(!markers.hidden){

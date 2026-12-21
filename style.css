@@ -718,3 +718,72 @@ body:has(#world[data-lighting="day"]) #details[data-view]{
  #world #exhibit-controls[data-studio] #exhibits{grid-area:projects;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:0;align-self:center}
  #world #exhibit-controls[data-studio] #out{grid-area:exit;align-self:end}
 }
+
+
+/* Sailing is uncluttered: one edge cue, never a forest of world-space chips. */
+#island-cue{
+ position:absolute;z-index:2;display:inline-flex;gap:6px;align-items:center;
+ transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap;
+ color:#f7f7fa;font:720 14px/1.25 system-ui,sans-serif;
+ text-shadow:0 1px 3px #111827,0 1px 9px #111827bd;
+}
+#island-cue[hidden]{display:none}
+#island-cue svg{flex:none;filter:drop-shadow(0 1px 2px #111b32)}
+
+.mobile-detail-label,#browse-exhibits{display:none}
+#room-actions{display:contents}
+#details[data-view="picker"]{width:min(590px,calc(100% - 28px))}
+#details[data-view="picker"] .detail-intro{margin-bottom:12px}
+#details[data-view="picker"] .room-picker-intro,
+#details[data-view="picker"] .studio-story-copy p{font-size:15px;line-height:1.55;margin:0 0 10px}
+#details[data-view="picker"] .room-picker-story{margin:0 0 16px;padding:10px 0 2px;border-bottom:1px solid var(--detail-rule)}
+#details[data-view="picker"] .room-picker-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
+#details[data-view="picker"] .room-picker-grid button{
+ min-height:44px;padding:8px;border-radius:14px;border:1px solid var(--detail-rule);
+ background:transparent;color:var(--detail-ink);font-size:13px;font-weight:650;
+}
+#details[data-view="picker"] .room-picker-grid button:hover,
+#details[data-view="picker"] .room-picker-grid button:focus-visible{
+ background:var(--detail-ink);color:var(--detail-paper);
+}
+
+@media(max-width:660px),(pointer:coarse){
+ #world[data-lighting] #island-panel[data-spot]{
+  --mobile-card-padding:10px;
+  width:min(430px,calc(100% - 24px));left:50%;translate:-50% 0;
+  border-radius:16px;
+ }
+ #world[data-lighting] #island-panel[data-wide][data-spot="room"]{
+  width:min(430px,calc(100% - 24px));
+ }
+ #world[data-lighting] #island-panel[data-spot] #arrival,
+ #world[data-lighting] #island-panel[data-spot] #exhibit-controls:not([hidden]){
+  display:block;padding:var(--mobile-card-padding) 12px;
+ }
+ #world[data-lighting] #island-panel[data-spot] :is(#arrival,#exhibit-controls)[hidden]{display:none}
+ #world[data-lighting] #island-panel :is(#arr-title,#exhibit-title){
+  margin:0;font-size:clamp(19px,5vw,24px);line-height:1.12;letter-spacing:-.036em;
+ }
+ #world[data-lighting] #island-panel :is(#arr-type,#exhibit-controls>.eyebrow),
+ #world[data-lighting] #island-panel :is(#arr-description,#arr-hook,#tour-scroll-hint),
+ #world[data-lighting] #island-panel :is(#exhibit-hint,#exhibit-instruction,#studio-story,#exhibits){
+  display:none;
+ }
+ #world[data-lighting] #island-panel #arrival-primary-actions,
+ #world[data-lighting] #island-panel #room-actions{
+  display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0 0;align-items:stretch;
+ }
+ #world[data-lighting] #island-panel :is(#arrival,#exhibit-controls) :is(#card,#inside,#browse-exhibits,#out){
+  width:100%;min-height:40px;padding:6px 9px;margin:0;justify-content:center;
+  display:inline-flex;align-items:center;gap:5px;font-size:12px;
+ }
+ #world[data-lighting] #island-panel #exhibit-controls #browse-exhibits{
+  background:transparent;color:var(--button-ink);border-color:color-mix(in srgb,var(--button-ink) 25%,transparent);
+ }
+ #world[data-lighting] #island-panel #exhibit-controls #out svg{width:13px;height:13px}
+ .desktop-detail-label{display:none}
+ .mobile-detail-label{display:inline}
+ #inside .enter-arrow{width:22px;height:22px}
+ #inside .enter-arrow svg{width:13px;height:13px}
+ #island-cue{font-size:13px}
+}
