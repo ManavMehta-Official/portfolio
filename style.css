@@ -248,7 +248,7 @@
 #world[data-lighting="day"] :is(#chart,#day-night,header .actions a,#dock):focus-visible,
 #world[data-lighting="day"] :is(#statusbar,#beacons,#touch,#arrival,#exhibit-controls) button:focus-visible{outline-color:#263542}
 #world #progress{display:inline-flex;align-items:baseline;gap:7px;white-space:nowrap;padding:7px 12px;font:600 11px/1.1 system-ui,sans-serif}
-#island-count{font-size:clamp(17px,2vw,22px);font-variant-numeric:tabular-nums;letter-spacing:-.045em;font-weight:800}
+#island-count{font-size:clamp(26px,3.5vw,40px);font-variant-numeric:tabular-nums;letter-spacing:-.045em;font-weight:800}
 
 /* Progress is a quiet readout, not another control. */
 #world[data-lighting] #progress{
@@ -256,3 +256,12 @@
  padding:7px 0;
 }
 #world[data-lighting="day"] .harbor-name{color:#000}
+
+/* The opening is always moonlit, even when a saved sailing preference is day. */
+#world #opening :is(#opening-tour,#enter-harbor){
+ border:1px solid rgba(255,255,255,.15);border-radius:999px;
+ background:rgba(48,48,48,.56);color:#f4f4f4;box-shadow:none;
+ backdrop-filter:blur(9px);font-family:system-ui,sans-serif;font-weight:650;
+}
+#world #opening :is(#opening-tour,#enter-harbor):hover{background:rgba(69,69,69,.84)}
+#world #opening :is(#opening-tour,#enter-harbor) svg{color:currentColor}

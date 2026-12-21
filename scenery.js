@@ -492,44 +492,78 @@ function marqueeWord(p,name,y,z,unit=.052){
   x+=(rows[0].length+1)*unit;
  }
 }
+// Playroom's app icon, embedded so the portable build needs no extra request.
+const playroomLogo = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect x="21" y="9" width="37" height="39" rx="10" fill="#71618f" transform="rotate(13 39.5 28.5)"/>
+  <rect x="21" y="6" width="37" height="39" rx="10" fill="#c6b1ee" transform="rotate(13 39.5 25.5)"/>
+  <g transform="rotate(-11 26 35)">
+    <rect x="6" y="18" width="40" height="40" rx="10" fill="#236344"/>
+    <rect x="6" y="15" width="40" height="39" rx="10" fill="#9be584"/>
+    <path d="M22 25.5a1.8 1.8 0 0 1 2.8-1.5l13 8.9a1.8 1.8 0 0 1 0 3l-13 8.9a1.8 1.8 0 0 1-2.8-1.5z" fill="#143a2b"/>
+    <path d="M15.5 31v7" stroke="#266044" stroke-width="2.7" stroke-linecap="round"/>
+  </g>
+</svg>`;
+let playroomSignMaterial;
+function playroomBadge(p,y,z,size){
+ if(!playroomSignMaterial){
+  const texture=typeof document==="undefined" ? null : new T.TextureLoader().load("data:image/svg+xml;charset=utf-8,"+encodeURIComponent(playroomLogo));
+  if(texture)texture.colorSpace=T.SRGBColorSpace;
+  playroomSignMaterial=new T.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,toneMapped:false});
+ }
+ const plate=group(p,0,y,z);
+ const bezel=cyl(plate,0,0,0,size*.54,size*.54,.14,0xc99758,40);
+ bezel.rotation.x=Math.PI/2;
+ const field=cyl(plate,0,0,.067,size*.50,size*.50,.07,0x292238,40);
+ field.rotation.x=Math.PI/2;
+ const graphic=new T.Mesh(new T.PlaneGeometry(size,size),playroomSignMaterial);
+ graphic.position.z=.114;graphic.userData.facet="playroom-logo";plate.add(graphic);
+}
 function casinoHall(p){
  const g=group(p,0,0,-.72);g.userData.facet="playroom-casino";
- const shell=0xceaa83, trims=0xf4cf98, teal=0x3b6462, shadow=0x633d51;
- inkBox(g,0,.19,0,5.25,.38,3.61,shadow);
+ const shell=0xd9b890, gold=0xd7a768, cream=0xf5d6a4, plum=0x56405d, ink=0x30263f, red=0xa04f59;
+ // Symmetrical stepped wings flank a tall, projecting entrance.
+ inkBox(g,0,.18,-.10,6.22,.38,3.69,ink);
+ inkBox(g,0,.39,.19,6.08,.13,3.40,gold);
  for(const side of [-1,1]){
-  inkBox(g,side*1.73,1.22,-.22,1.66,2.09,2.83,shell);
-  rounded(g,side*2.09,1.26,.82,.81,2.05,.72,teal,.27);
-  for(let j=0;j<4;j++)inkBox(g,side*1.84,1.07+j*.24,1.18,.93,.072,.102,trims);
-  for(let j=0;j<3;j++)shoji(g,side*(1.36+j*.34),.60,1.239,.22,.74,true);
-  inkBox(g,side*1.98,2.31,-.17,1.47,.18,2.91,trims);
+  const x=side*2.05;
+  inkBox(g,x,1.61,-.12,1.96,2.42,2.85,shell);
+  inkBox(g,x,2.86,-.12,2.02,.15,2.97,gold);
+  inkBox(g,x,3.03,-.28,1.79,.20,2.54,plum);
+  connectedRoof(group(g,x,0,-.28),1.62,2.36,3.12,tiles,.34);
+  for(const dx of [-.71,0,.71]){
+   const col=cyl(g,x+dx,1.59,1.38,.087,.112,2.15,cream,10);
+   col.userData.draftedEdge=true;
+   for(const y of [.58,2.60])inkBox(g,x+dx,y,1.38,.25,.115,.29,gold);
+  }
+  for(const dx of [-.36,.36]){
+   inkBox(g,x+dx,1.58,1.329,.52,1.62,.075,ink);
+   shoji(g,x+dx,.85,1.38,.42,1.43,true);
+  }
+  inkBox(g,x,2.70,1.42,1.89,.15,.29,cream);
  }
- inkBox(g,0,1.56,.16,2.75,2.75,3.23,teal);
- inkBox(g,0,3.01,.08,2.57,.28,3.13,shell);
- inkBox(g,0,3.23,.11,1.93,.22,2.7,trims);
- inkBox(g,0,3.52,-.05,.90,.45,1.74,teal);
- inkBox(g,0,3.80,-.05,1.04,.11,1.83,trims);
- for(const side of [-1,1])for(let j=0;j<3;j++)
-  inkBox(g,side*(1.10+j*.094),1.87,1.805,.058,1.62,.13,trims);
- for(const x of [-.49,0,.49]){
-  inkBox(g,x,.76,1.805,.40,.89,.065,shadow);
-  inkBox(g,x,.70,1.844,.263,.74,.028,0x857469);
-  box(g,x,.83,1.864,.022,.48,.03,trims);
+ inkBox(g,0,2.12,.15,2.89,3.54,3.26,plum);
+ inkBox(g,0,3.95,.02,2.64,.22,2.94,gold);
+ inkBox(g,0,4.20,-.02,2.23,.32,2.60,ink);
+ connectedRoof(group(g,0,0,-.02),2.17,2.53,4.35,tiles,.42);
+ for(const side of [-1,1]){
+  inkBox(g,side*1.24,2.31,1.82,.18,3.02,.21,cream);
+  inkBox(g,side*1.42,1.10,1.98,.28,1.42,.29,gold);
+  paperLantern(g,side*1.37,1.66,2.23,.13);
  }
- inkBox(g,0,1.44,1.89,2.42,.145,.74,trims);
- inkBox(g,0,1.83,1.88,2.72,.54,.20,shadow);
- marqueeWord(g,"PLAYROOM",1.83,1.993);
- for(let j=0;j<16;j++)for(const y of [1.616,2.049])luminous(sphere(g,(j-7.5)*.154,y,2.010,.027,trims),0xffc581);
- // Perforated rooftop parapet and a projecting, fan-pattern cinema crown.
- const crest=new T.Shape().moveTo(-.71,0).quadraticCurveTo(-.62,.57,0,.62)
-  .quadraticCurveTo(.62,.57,.71,0).closePath();
- const face=mesh(g,new T.ShapeGeometry(crest,16),trims,0,2.29,1.83);
- face.material=printCard(0xe9b276);
- for(let j=0;j<9;j++){
-  const a=.17+j*.349;
-  bough(g,[0,2.315,1.85],[Math.cos(a)*.57,2.30+Math.sin(a)*.535,1.852],.021,shadow);
+ for(const x of [-.56,0,.56]){
+  inkBox(g,x,1.00,1.822,.52,1.23,.10,ink);
+  shoji(g,x,.46,1.89,.42,1.07,true);
  }
- const chip=cyl(g,0,3.51,1.0,.205,.205,.09,0x974b55,16);chip.rotation.x=Math.PI/2;
- const ring=mesh(g,new T.TorusGeometry(.128,.017,7,20),trims,0,3.51,1.054);
+ for(let n=0;n<3;n++)inkBox(g,0,.128+n*.13,2.61-n*.19,2.40-n*.095,.15,.83,gold);
+ inkBox(g,0,.427,2.57,1.04,.016,.43,red);
+ // The real Playroom mark sits above a full-width theater marquee.
+ playroomBadge(g,3.285,1.94,1.63);
+ inkBox(g,0,1.74,1.945,3.66,.75,.38,gold);
+ inkBox(g,0,1.75,2.151,3.42,.54,.07,ink);
+ marqueeWord(g,"PLAYROOM",1.75,2.194,.081);
+ for(let j=0;j<17;j++)for(const y of [1.426,2.054]){
+  luminous(sphere(g,(j-8)*.207,y,2.153,.031,cream),0xffcf8d);
+ }
  return g;
 }
 function classicLighthouse(p){
@@ -662,14 +696,7 @@ function torii(p,x,y,z,scale=1){
  return g;
 }
 function landmark(p,i){
- if(i===0){
-  const g=casinoHall(p);
-  const roof=group(g,0,0,-.16);
-  connectedRoof(roof,2.14,2.51,3.235,tiles,.36);
-  noren(g,0,1.40,2.267,1.69,.36,0x96504e);
-  for(const x of [-1.12,1.12])paperLantern(g,x,1.39,2.25,.16);
-  return;
- }
+ if(i===0){casinoHall(p);return;}
  if(i===6){
   machiya(p,-2.65,-1.40,2.15,2.0,1.24,0xe1d1ac,3);
   torii(p,2.06,0,.81,.71);classicLighthouse(p);return;
