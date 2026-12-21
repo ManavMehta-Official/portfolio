@@ -56,3 +56,14 @@ test("Menu Chart has a separate close control and no visited/boat legend",()=>{
  assert.match(main,/b\.append\(tick,document\.createTextNode\(p\[1\]\)\)/);
  assert.match(main,/toggleAttribute\("hidden",!visited\)/);
 });
+
+test("mobile island entry and exit have concise visible names and separate icons",()=>{
+ const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+ for(const [id,short,long] of [["inside","Enter","Step inside"],["out","Exit","Step outside"]]){
+  const button=html.match(new RegExp(`<button[^>]*id="${id}"[\\s\\S]*?</button>`))?.[0];
+  assert(button);
+  assert(button.includes('<svg class="island-mobile-icon" aria-hidden="true"'));
+  assert(button.includes(`<span class="mobile-island-label">${short}</span>`));
+  assert(button.includes(`<span class="desktop-island-label">${long}</span>`));
+ }
+});
