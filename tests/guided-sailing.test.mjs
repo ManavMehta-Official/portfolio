@@ -32,23 +32,23 @@ test("throttle and rudder ramp up, bank through the route and slow before arrivi
    const prev=pos.clone(),old=speed,axis=heading;
    const b=advanceTourLeg(route,dt,speed,heading,rate,pos);
    speed=b.speed;heading=b.heading;rate=b.yawRate;peak=Math.max(peak,speed);
-   assert.ok(pos.distanceTo(prev)<=18.1*dt+.05);
-   assert.ok(Math.abs(heading-axis)<=2.16*dt+1e-8 || b.done&&Math.abs(heading-route.mooring.heading)<1e-5);
-   assert.ok(speed-old<=5.3*dt+1e-8);
+   assert.ok(pos.distanceTo(prev)<=23.2*dt+.05);
+   assert.ok(Math.abs(heading-axis)<=2.28*dt+1e-8 || b.done&&Math.abs(heading-route.mooring.heading)<1e-5);
+   assert.ok(speed-old<=7.4*dt+1e-8);
    if(b.done){assert.ok(old<1.6,`arrived too fast: ${old}`);reached=true;break}
   }
-  assert.ok(reached&&peak>12,`tour leg to ${i} did not finish`);
+  assert.ok(reached&&peak>14,`tour leg to ${i} did not finish`);
  }
 });
 
-test("the long open leg returns to the original brisk cruise speed",()=>{
+test("the first guided leg reaches the faster cruise and still moors in under 6.4 seconds",()=>{
  const route=planTourLeg(spawn,docks[0],centers,-2.73),pos=spawn.clone();
- let speed=0,heading=-2.73,rate=0,peak=0,brisk=0;
+ let speed=0,heading=-2.73,rate=0,peak=0,brisk=0,finished=Infinity;
  for(let t=0;t<24;t+=1/60){
   const b=advanceTourLeg(route,1/60,speed,heading,rate,pos);
   speed=b.speed;heading=b.heading;rate=b.yawRate;
-  peak=Math.max(peak,speed);if(speed>16)brisk+=1/60;
-  if(b.done)break;
+  peak=Math.max(peak,speed);if(speed>20)brisk+=1/60;
+  if(b.done){finished=t;break}
  }
- assert.ok(peak>=17.8&&brisk>1.5,`peak ${peak}, brisk for ${brisk}`);
+ assert.ok(peak>=22.5&&brisk>.90&&finished<6.4,`peak ${peak}, brisk for ${brisk}, moored in ${finished}`);
 });

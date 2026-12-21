@@ -1189,6 +1189,54 @@ function runaboutSurface(parent,name,sections,color,faceUp=true){
  const surface=new T.Mesh(geometry,hullMaterial(color));surface.name=name;parent.add(surface);
  return surface;
 }
+// Companion to the islands' printed planes, kept local to the hero boat so
+// the rest of the coast and its original materials do not change.
+const runaboutPrint=new Map();
+function runaboutPrintMaterial(col,side=T.FrontSide){
+ const key=col+":"+side;
+ if(!runaboutPrint.has(key)){
+  const mat=new T.MeshLambertMaterial({color:col,side});
+  mat.userData.runaboutPrint=true;
+  mat.onBeforeCompile=shader=>{
+   shader.vertexShader="varying vec3 platePosition;\n"+shader.vertexShader;
+   shader.vertexShader=shader.vertexShader.replace("#include <project_vertex>",`
+    platePosition=transformed;
+    #include <project_vertex>
+   `);
+   shader.fragmentShader="varying vec3 platePosition;\n"+shader.fragmentShader;
+   shader.fragmentShader=shader.fragmentShader.replace("#include <opaque_fragment>",`
+    vec3 keyLight=normalize(mat3(viewMatrix)*vec3(-.56,.65,.40));
+    float light=dot(normal,keyLight);
+    float blocks=.68+.22*smoothstep(-.14,-.065,light)+.22*smoothstep(.43,.485,light);
+    float roll=abs(dot(normal,normalize(vViewPosition)));
+    float endInk=(1.-smoothstep(.10,.34,roll))*.22;
+    // Soft offsets like two overlapping ink passes, not noisy screen hatching.
+    float plate=sin(dot(platePosition,vec3(4.3,6.4,4.7))+.5*sin(platePosition.z*6.8));
+    vec3 shade=mix(vec3(.86,.85,.98),vec3(1.16,1.07,.85),smoothstep(-.19,.50,light));
+    vec3 printed=mix(outgoingLight,diffuseColor.rgb,.18);
+    printed*=shade*blocks*(.975+.028*smoothstep(-.1,.36,plate));
+    outgoingLight=mix(printed,vec3(.051,.035,.052),endInk);
+    #include <opaque_fragment>
+   `);
+  };
+  mat.customProgramCacheKey=()=>"runabout-illustrated-flat-ink-v1";
+  runaboutPrint.set(key,mat);
+ }
+ return runaboutPrint.get(key);
+}
+function printRunabout(o,col,side=T.FrontSide){
+ o.material=runaboutPrintMaterial(col,side);return o;
+}
+// The architectural stroke technique: authored, depth-tested contours over
+// the surfaces, with no edge filter and no strokes crossing the glass.
+function runaboutStrokes(p,name,paths,color,opacity=.73){
+ const pos=[];
+ for(const path of paths)for(let i=1;i<path.length;i++)pos.push(...path[i-1],...path[i]);
+ const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(pos,3));
+ const stamp=new T.LineSegments(geo,new T.LineBasicMaterial({color,transparent:true,opacity,depthWrite:false,toneMapped:false}));
+ stamp.name=name;stamp.userData.batchBoundary=true;stamp.userData.runaboutInk=true;
+ p.add(stamp);return stamp;
+}
 function retroRunabout(b){
  const milk=0xead8b5,wine=0x8e474b,wineDark=0x603d4a,chrome=0xc6c8bc,board=0x946449,dark=0x454a54;
  // Hard-chine inboard shape: broad square tail, flatter deck, long knife bow.
@@ -1218,8 +1266,21 @@ function retroRunabout(b){
   xyz.push(...at(stern,k,-1),...at(stern,k+1,-1),...at(stern,k,1),...at(stern,k+1,1));
   idx.push(a,a+1,a+2,a+2,a+1,a+3);
   const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(xyz,3));geo.setIndex(idx);geo.computeVertexNormals();
-  b.add(new T.Mesh(geo,hullMaterial(col)));
+  b.add(new T.Mesh(geo,runaboutPrintMaterial(col,T.DoubleSide)));
  }
+ const lines=[],rail=[];
+ for(const side of [-1,1]){
+  rail.push(stations.map(p=>[side*(p.x+.004),p.y+.040,p.z]));
+  lines.push(stations.map(p=>{
+   const [x,y,z]=at(p,2,side);return [x+side*.007,y+.004,z];
+  }));
+  for(const j of [4,5,6,8,9,33,34,36]){
+   const p=stations[j],q=stations[j+1],a=at(p,2,side),m=at(q,2,side),n=at(q,3,side);
+   lines.push([[a[0]+side*.008,a[1]+.002,a[2]],[side*.010+T.MathUtils.lerp(m[0],n[0],.63),T.MathUtils.lerp(m[1],n[1],.63),m[2]]]);
+  }
+ }
+ runaboutStrokes(b,"runabout-authored-chine-ink",lines,0x483442,.65);
+ runaboutStrokes(b,"runabout-authored-sheer-ink",rail,0x5c3b45,.69);
  // Close the keel, then fit the cockpit sole into the hull at its inside edges.
  runaboutSurface(b,"closed-runabout-keel",stations.map(p=>[at(p,0,-1),at(p,0,1)]),wineDark,false);
  const cockpit=group(b);cockpit.name="watertight-cockpit";cockpit.userData.batchBoundary=true;
@@ -1232,7 +1293,7 @@ function retroRunabout(b){
   });
   return walls;
  });
- runaboutSurface(cockpit,"solid-cockpit-sole",deck,0x805743);
+ printRunabout(runaboutSurface(cockpit,"solid-cockpit-sole",deck,0x805743),0x805743,T.DoubleSide);
  // Longitudinal inlay gives the floor a clear wood read without open seams.
  for(const x of [-.31,-.155,0,.155,.31]){
   runaboutSurface(cockpit,"teak-floor-inlay",deck.map(([a,b])=>[
@@ -1245,13 +1306,20 @@ function retroRunabout(b){
    .quadraticCurveTo(.55,1.315,.632,.49).quadraticCurveTo(0,.444,-.632,.49);
  const cap=new T.ExtrudeGeometry(fore,{depth:.037,bevelEnabled:true,bevelSegments:3,bevelThickness:.020,bevelSize:.023,curveSegments:20});
  cap.rotateX(-Math.PI*.5);cap.rotateY(Math.PI);
- useSoft(mesh(b,cap,board,0,.468,.005),board).rotation.x=-.089;
+ printRunabout(mesh(b,cap,board,0,.468,.005),board).rotation.x=-.089;
  for(const x of [-.243,-.123,0,.123,.243]){
   const end=1.76-Math.abs(x)*1.41;
   bough(b,[x,.530+.62*.089,.59],[x*.87,.527+end*.089,end],.0065,0xe7be87);
  }
- const aft=rounded(b,0,.442,-1.143,1.356,.122,.678,board,.033);aft.rotation.x=-.021;
- rounded(b,0,.511,-1.128,1.131,.038,.482,0xa97152,.018);
+ // Sparse inlay curves, arranged like the illustrated roof strokes.
+ const forehead=[];
+ for(const side of [-1,1])for(const z of [.77,1.03,1.23]){
+  const x=side*(.43-(z-.77)*.29),surface=z=>.527+z*.089;
+  forehead.push([[x,surface(z)+.006,z],[x*.93,surface(z+.09)+.006,z+.09],[x*.74,surface(z+.17)+.006,z+.17]]);
+ }
+ runaboutStrokes(b,"runabout-drawn-teak-grain",forehead,0xe7bc86,.60);
+ const aft=printRunabout(rounded(b,0,.442,-1.143,1.356,.122,.678,board,.033),board);aft.rotation.x=-.021;
+ printRunabout(rounded(b,0,.511,-1.128,1.131,.038,.482,0xa97152,.018),0xa97152);
  for(let j=-3;j<=3;j++){
   const x=j*.149;
   rounded(b,x,.530,-1.131,.012,.010,.462,0xe8bd88,.004);
@@ -1263,8 +1331,8 @@ function retroRunabout(b){
   luminous(rounded(b,side*.46,.604,.913,.07,.045,.094,lamp,.015),lamp);
  }
  // Almond-ivory seats, a dash with a small three-dial cluster, and split glass.
- rounded(b,0,.422,-.621,1.128,.135,.325,milk,.058);
- const seat=rounded(b,0,.582,-.752,1.15,.263,.105,0xe1c79f,.050);seat.rotation.x=-.14;
+ printRunabout(rounded(b,0,.422,-.621,1.128,.135,.325,milk,.058),milk);
+ const seat=printRunabout(rounded(b,0,.582,-.752,1.15,.263,.105,0xe1c79f,.050),0xe1c79f);seat.rotation.x=-.14;
  for(let j=-2;j<=2;j++)rounded(b,j*.183,.592,-.805,.010,.204,.015,0xbda07f,.004);
  rounded(b,0,.573,.395,.728,.140,.243,wineDark,.045);
  rounded(b,0,.662,.361,.72,.067,.222,board,.023);
@@ -1327,10 +1395,10 @@ function mountSternHardware(b){
 }
 function sculptedDriverShape(p,profile,col,x,y,z,sides=20){
  const g=new T.LatheGeometry(profile.map(([r,h])=>new T.Vector2(r,h)),sides);
- return useSoft(mesh(p,g,col,x,y,z),col);
+ return printRunabout(mesh(p,g,col,x,y,z),col);
 }
 function driverOval(p,x,y,z,xr,yr,zr,col){
- const o=useSoft(mesh(p,new T.SphereGeometry(1,16,10),col,x,y,z),col);
+ const o=printRunabout(mesh(p,new T.SphereGeometry(1,16,10),col,x,y,z),col);
  o.scale.set(xr,yr,zr);return o;
 }
 function driverSleeve(parent,side,color){
@@ -1344,7 +1412,7 @@ function driverSleeve(parent,side,color){
  }
  geometry.setIndex(indices);geometry.setAttribute("position",position);geometry.setAttribute("normal",normal);
  geometry.boundingSphere=new T.Sphere(new T.Vector3(0,.38,.16),.63);
- const sleeve=useSoft(mesh(parent,geometry,color,0,0,0),color);
+ const sleeve=printRunabout(mesh(parent,geometry,color,0,0,0),color);
  sleeve.name=side<0?"driver-port-sleeve":"driver-starboard-sleeve";
  sleeve.userData.ringSize=sides;
  const shoulder=new T.Vector3(side*.174,.145,.053),wrist=new T.Vector3(side*.108,.31,.385);
@@ -1395,6 +1463,12 @@ export function boat(scene){
   [.178,.061],[.188,.122],[.186,.171],[.166,.203],[.129,.226],[.08,.238],[0,.238],
  ],coat,0,.065,.079);
  torso.scale.z=.67;torso.rotation.x=.09;
+ const seamAt=(a,r,y)=>new T.Vector3(Math.sin(a)*r,y,Math.cos(a)*r).multiply(torso.scale).applyEuler(torso.rotation).add(torso.position).toArray();
+ const jacketYoke=[Array.from({length:15},(_,i)=>seamAt(2.25+i/14*1.78,.189,.185-.06*Math.sin(i/14*Math.PI)))];
+ for(const k of [-1,1]){
+  jacketYoke.push([[.175,.129],[.172,.065],[.158,-.018],[.147,-.072]].map(([r,y])=>seamAt(Math.PI+k*1.05,r+.006,y)));
+ }
+ runaboutStrokes(body,"sailor-drawn-jacket-seams",jacketYoke,0x633a47,.82);
  const lapel=useSoft(mesh(body,new T.TorusGeometry(.085,.020,8,24),collar,0,.298,.067),collar);
  lapel.rotation.x=Math.PI*.5-.1;lapel.scale.set(1.19,1.03,1);
  driverOval(body,0,.344,.085,.071,.060,.069,skin);
@@ -1420,6 +1494,11 @@ export function boat(scene){
   [.157,-.011],[.163,-.008],[.161,.009],[.155,.013],
  ],0x72544c,0,.199,-.031);
  hatBand.scale.z=1.04;hatBand.rotation.z=.035;
+ const hatStroke=Array.from({length:37},(_,i)=>{
+  const a=i/36*Math.PI*2;
+  return new T.Vector3(Math.cos(a)*.223,-.008,Math.sin(a)*.223).multiply(brim.scale).applyEuler(brim.rotation).add(brim.position).toArray();
+ });
+ runaboutStrokes(look,"sailor-drawn-hat-brim",[hatStroke],0x5b424b,.77);
  const arms=group(driver);arms.name="driver-anchored-sleeves";arms.userData.batchBoundary=true;
  const sleeves=[-1,1].map(k=>{
   const hand=driverOval(driver,k*.108,.31,.406,.052,.043,.066,skin);
