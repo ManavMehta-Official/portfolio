@@ -1076,40 +1076,6 @@ body:has(#world[data-lighting="day"]) #details[data-view]{
  block-size:15px;
  color:#9dbdd2;
 }
-#world[data-chart-open] #chart-map-key{
- position:absolute;
- z-index:3;
- inset-inline-end:max(var(--chart-gutter),env(safe-area-inset-right));
- inset-block-start:max(76px,calc(env(safe-area-inset-top) + 55px));
- display:flex;
- align-items:center;
- gap:8px;
- padding:5px 7px;
- border-radius:2px;
- border:1px solid #6a92ab4d;
- color:var(--chart-muted);
- background:#0a1b2dd9;
- font:600 10px/1.25 var(--mono,monospace);
- letter-spacing:.025em;
- pointer-events:none;
-}
-#world[data-chart-open] #chart-map-key .chart-compass{
- display:inline-grid;
- flex:none;
- place-items:center;
- min-inline-size:19px;
- color:#d1e1f5;
-}
-#world[data-chart-open] #chart-map-key .chart-compass svg{
- inline-size:20px;
- block-size:20px;
-}
-#world[data-chart-open] #chart-map-key .chart-legend{
- display:flex;
- align-items:center;
- gap:5px;
-}
-#world[data-chart-open] #chart-map-key :is(.chart-key-swatch,[data-visited]){color:var(--chart-accent)}
 #world[data-chart-open] #chart-boat-mark{
  position:absolute;
  z-index:3;
@@ -1192,13 +1158,8 @@ body:has(#world[data-lighting="day"]) #details[data-view]{
  }
  #world[data-chart-open] #chart-actions{inset-block-end:max(18px,calc(env(safe-area-inset-bottom) + 9px))}
  #world[data-chart-open] #chart-actions svg{inline-size:13px;block-size:13px}
- #world[data-chart-open] #chart-map-key{
-  inset-block-start:auto;
-  inset-block-end:max(81px,calc(env(safe-area-inset-bottom) + 71px));
- }
 }
 @media(max-width:359px){
- #world[data-chart-open] #chart-map-key{display:none}
  #world[data-chart-open] #chart-actions :is(button,a),
  #world[data-chart-open][data-lighting] #chart-actions :is(button,a){gap:4px;padding-inline:8px}
  #world[data-chart-open] #chart-actions svg{inline-size:12px;block-size:12px}
@@ -1208,7 +1169,6 @@ body:has(#world[data-lighting="day"]) #details[data-view]{
  #world[data-chart-open] #chart-heading{inset-block-start:13px}
  #world[data-chart-open] #chart-regions .chart-region{font-size:clamp(14px,3.85vh,24px)}
  #world[data-chart-open] #chart-actions{inset-block-end:11px}
- #world[data-chart-open] #chart-map-key{display:none}
 }
 @media(prefers-reduced-motion:reduce){
  #world[data-chart-open] #beacons button.chart-destination::after{transition:none}
@@ -1223,8 +1183,6 @@ body:has(#world[data-lighting="day"]) #details[data-view]{
 #world[data-chart-open] .chart-depth-line[data-depth="2"]{opacity:.46}
 #world[data-chart-open] #chart-map-key .chart-compass{width:34px;height:34px}
 #world[data-chart-open] .chart-legend span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
-.chart-legend-visited,.chart-legend-ship{display:inline-block;flex:none;background:#f08a73;height:2px;width:9px}
-.chart-legend-ship{background:#ffd9bc;height:9px;width:7px;clip-path:polygon(50% 0,100% 100%,50% 76%,0 100%)}
 /* The atlas uses a blue ink wash even when the sailing world is in daylight. */
 #world[data-chart-open] #scene::after{
  content:"";position:absolute;inset:0;pointer-events:none;
@@ -1237,69 +1195,63 @@ body:has(#world[data-lighting="day"]) #details[data-view]{
 }
 
 
-/* One continuous control pill; the chart itself remains the destination picker. */
+/* Menu Chart chrome: white typography and one neutral glass treatment. */
+#world[data-chart-open]{
+ --chart-ink:#fff;
+ --chart-panel:rgba(35,36,40,.78);
+ --chart-line:rgba(255,255,255,.27);
+ --chart-accent:#fff;
+}
+#world[data-chart-open] #chart-heading{inset-block-start:max(27px,env(safe-area-inset-top))}
+#world[data-chart-open] #chart-heading h2{color:#fff;font-size:clamp(21px,2.6vw,30px)}
+#world[data-chart-open] > header{display:none}
+#world[data-chart-open] #chart-atlas #chart-dismiss{
+ position:absolute;z-index:9;display:grid;place-items:center;
+ inset-block-start:max(16px,env(safe-area-inset-top));inset-inline-end:max(var(--chart-gutter),env(safe-area-inset-right));
+ width:46px;height:46px;min-width:44px;min-height:44px;padding:0;border:0;border-radius:50%;
+ color:#222327;background:#fff;box-shadow:0 4px 16px #0005;
+ pointer-events:auto;cursor:pointer;touch-action:manipulation;
+}
+#world[data-chart-open] #chart-dismiss:hover{background:#e8e8eb}
+#world[data-chart-open] #chart-dismiss:focus-visible{outline:2px solid #fff;outline-offset:4px}
 #world[data-chart-open] #chart-actions{
- border-radius:999px;padding:3px 4px;
- background:#142440;border-color:#7891b6;gap:2px;
+ border-radius:999px;padding:3px 4px;gap:2px;
+ background:var(--chart-panel);border-color:var(--chart-line);backdrop-filter:blur(12px);
 }
 #world[data-chart-open] #chart-actions > :not(:first-child){border-inline-start:0}
 #world[data-chart-open][data-lighting] #chart-actions button{border-radius:999px;padding-inline:clamp(13px,2vw,26px)}
+#world[data-chart-open][data-lighting] #chart-actions svg{color:#fff}
+#world[data-chart-open][data-lighting] #chart-actions button:is(:hover,:focus-visible){background:#ffffff19;color:#fff}
 #world[data-chart-open][data-lighting] #beacons button.chart-destination{
  border-radius:999px;gap:6px;padding-inline:10px;
+ color:#fff;background:var(--chart-panel);border-color:var(--chart-line);
+ backdrop-filter:blur(9px);
 }
-#world[data-chart-open] #beacons button.chart-destination::after{
- inset-inline:12px;inset-block-end:1px;border-radius:999px;
-}
-#world[data-chart-open][data-lighting] #day-night,
-#world[data-chart-open] #chart-map-key,
-#world[data-chart-open] #chart-groups-key span{
- border-radius:999px;
-}
-#world[data-chart-open] [data-chart-group="design"]{--region-ink:#ffc59f}
-#world[data-chart-open] [data-chart-group="products"]{--region-ink:#a3dfda}
-#world[data-chart-open] [data-chart-group="research"]{--region-ink:#c3c6ff}
-#world[data-chart-open] [data-chart-group="home"]{--region-ink:#f9db9f}
-#world[data-chart-open] #beacons .chart-destination[data-chart-group]{
- border-color:color-mix(in srgb,var(--region-ink) 59%,#496181);
-}
-#world[data-chart-open] #beacons .chart-destination[data-chart-group]:hover,
-#world[data-chart-open] #beacons .chart-destination[data-chart-group]:focus-visible{
- border-color:var(--region-ink);
-}
-#world[data-chart-open] #beacons button.chart-destination[data-chart-group="home"]{
- background:#263452;box-shadow:0 0 0 2px #e9c98235,0 3px 12px #0007;
-}
+#world[data-chart-open][data-lighting] #beacons button.chart-destination:is(:hover,:focus-visible){color:#fff;background:#393a40e6;border-color:#fff9}
+#world[data-chart-open] #beacons button.chart-destination::after{inset-inline:12px;inset-block-end:1px;border-radius:999px}
+#world[data-chart-open] #beacons button.chart-destination[data-chart-group="home"]{border-color:#fff7}
 #world[data-chart-open] #chart-regions .chart-region{
- color:var(--region-ink);font-size:clamp(16px,3vw,46px);inline-size:max-content;
+ color:#fff;opacity:1;font-size:clamp(16px,min(2.88vw,4.7vh),43px);inline-size:max-content;
 }
+#world[data-chart-open] #chart-regions .chart-region:is([data-chart-group="products"],[data-chart-group="research"]){max-inline-size:min(25vw,210px)}
+#world[data-chart-open] #chart-boat-mark{color:#fff}
 #chart-groups-key{display:none}
+#world[data-chart-open][data-chart-key-visible] #chart-groups-key:not([hidden]){
+ display:flex;justify-content:center;gap:5px;position:absolute;
+ inset-inline:8px;inset-block-end:max(82px,calc(env(safe-area-inset-bottom) + 71px));
+}
+#world[data-chart-open] #chart-groups-key span:not([hidden]){
+ color:#fff;white-space:nowrap;padding:4px 9px;border-radius:999px;
+ font:630 clamp(9px,2.4vw,12px)/1.3 system-ui,sans-serif;
+ background:var(--chart-panel);border:1px solid var(--chart-line);backdrop-filter:blur(9px);
+}
 @media(max-width:660px){
- #world[data-chart-open] #chart-regions .chart-region{font-size:clamp(14px,4.1vw,23px)}
- #world[data-chart-open] #chart-map-key{display:none}
- #world[data-chart-open] #chart-groups-key{
-  display:flex;justify-content:center;gap:4px;position:absolute;
-  inset-inline:8px;inset-block-end:max(70px,calc(env(safe-area-inset-bottom) + 63px));
- }
- #world[data-chart-open] #chart-groups-key span{
-  color:var(--region-ink);font:630 clamp(8px,2.55vw,11px)/1.2 system-ui,sans-serif;
-  white-space:nowrap;letter-spacing:.01em;padding:4px 6px;
-  border:1px solid color-mix(in srgb,var(--region-ink) 43%,transparent);
-  background:#172748;
+ #world[data-chart-open] #chart-heading{inset-block-start:max(25px,env(safe-area-inset-top))}
+ #world[data-chart-open] #chart-regions .chart-region{font-size:clamp(13px,3.7vw,23px)}
+ #world[data-chart-open][data-chart-key-visible] #chart-groups-key:not([hidden]){
+  inset-block-end:max(72px,calc(env(safe-area-inset-bottom) + 63px));
  }
 }
 @media(max-height:450px) and (orientation:landscape){
- #world[data-chart-open] #chart-groups-key{display:none}
-}
-
-#world[data-chart-open] #chart-regions .chart-region:is([data-chart-group="products"],[data-chart-group="research"]){max-inline-size:min(25vw,218px)}
-@media(min-width:661px){
- #world[data-chart-open][data-chart-key-visible] #chart-groups-key{
-  display:flex;justify-content:center;gap:6px;position:absolute;
-  inset-inline:8px;inset-block-end:max(82px,calc(env(safe-area-inset-bottom) + 71px));
- }
- #world[data-chart-open][data-chart-key-visible] #chart-groups-key span{
-  color:var(--region-ink);white-space:nowrap;padding:4px 8px;
-  font:650 11px/1.3 system-ui,sans-serif;background:#172748;
-  border:1px solid color-mix(in srgb,var(--region-ink) 44%,transparent);
- }
+ #world[data-chart-open][data-chart-key-visible] #chart-groups-key:not([hidden]){inset-block-end:62px}
 }

@@ -18,7 +18,13 @@ test("portrait and wide charts keep all ten destinations in safe, non-overlappin
    const p=center.clone().project(camera);
    return {x:(p.x+1)*width/2,y:(1-p.y)*height/2,width:Math.ceil(Math.max(64,projects[i][1].length*(width<660?6:8)+14)),height:44,rx:pixels*7.25,ry:pixels*5.95,preferred:angles[i]};
   });
-  const {tags}=placeChartLabels({stops,width,height,top:height<640?59:84,bottom:height<640?73:84});
+  const size=width<660?13:Math.min(43,width*.0288,height*.047);
+  const regions=chartGroups.map(({id,x,z})=>{
+   const p=new Vector3(x,0,z).project(camera);
+   return {x:(p.x+1)*width/2,y:(1-p.y)*height/2,width:size*5.1,height:size*1.9,priority:id==="products"?1:0};
+  });
+  const {tags,labels}=placeChartLabels({stops,regions,width,height,top:height<640?59:84,bottom:height<640?73:84});
+  assert(labels[1],`Products & tools has reserved map space at ${width}×${height}`);
   assert.equal(tags.length,10);
   for(let i=0;i<tags.length;i++){
    const {x,y}=tags[i],w=stops[i].width,h=stops[i].height;
@@ -39,4 +45,11 @@ test("the Lighthouse anchors three complete, geographically distinct groups, wit
  assert(chartGroups[0].projects.every(id=>site(id)[0]<-20));
  assert(chartGroups[1].projects.every(id=>site(id)[1]<-9));
  assert(chartGroups[2].projects.every(id=>site(id)[1]>17));
+});
+
+test("Menu Chart has a separate close control and no visited/boat legend",()=>{
+ const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+ assert.match(html,/<h2 id="chart-title" tabindex="-1">Menu Chart<\/h2>/);
+ assert.match(html,/<button id="chart-dismiss"[^>]+aria-label="Close chart"/);
+ assert.doesNotMatch(html,/chart-map-key|chart-legend/);
 });

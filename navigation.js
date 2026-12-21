@@ -475,6 +475,21 @@ export function placeChartLabels({stops,regions=[],width,height,top=74,bottom=72
  const occupied=[],boxes=stops.map(({x,y,rx,ry})=>keeperBox(x,y,rx*1.56,ry*1.52));
  const safe=b=>b.left>=5&&b.right<=width-5&&b.top>=top&&b.bottom<=height-bottom;
  const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
+ // Reserve the neighborhood titles before placing destination pills, so a long
+ // island name cannot make the nearby region disappear. Try nearby clear water
+ // first and then less restrictive locations on dense layouts.
+ const labelOrder=regions.map((r,i)=>({i,...r})).sort((a,b)=>(b.priority||0)-(a.priority||0));
+ const labels=regions.map(()=>null);
+ for(const {i,x,y,width:w,height:h} of labelOrder){
+  if(!w||!h)continue;
+  const offsets=[[0,0],[12,0],[-12,0],[0,16],[0,-16],[20,22],[-20,22],[20,-22],[-20,-22],[0,34],[0,-34],[34,0],[-34,0],[46,22],[-46,22],[46,-22],[-46,-22],[0,54],[0,-54],[63,0],[-63,0],[36,51],[-36,51],[36,-51],[-36,-51],[0,75],[0,-75],[69,44],[-69,44],[69,-44],[-69,-44],[90,0],[-90,0],[112,-32],[-112,-32],[112,32],[-112,32],[130,0],[-130,0]];
+  for(const [dx,dy] of offsets){
+   const px=clamp(x+dx,w/2+5,width-w/2-5),py=clamp(y+dy,top+h/2,height-bottom-h/2);
+   const b=keeperBox(px,py,w,h);
+   if(!safe(b)||occupied.some(o=>overlapped(b,o,7))||boxes.some(o=>overlapped(b,o,5)))continue;
+   occupied.push(b);labels[i]={x:px,y:py};break;
+  }
+ }
  const tags=stops.map(()=>null);
  const order=stops.map((s,i)=>({i,w:s.width})).sort((a,b)=>b.w-a.w);
  for(const {i} of order){
@@ -507,14 +522,5 @@ export function placeChartLabels({stops,regions=[],width,height,top=74,bottom=72
   occupied.push(result);
   tags[i]={x:(result.left+result.right)/2,y:(result.top+result.bottom)/2};
  }
- const labels=regions.map(({x,y,width:w,height:h})=>{
-  if(!w||!h)return null;
-  for(const [dx,dy] of [[0,0],[12,0],[-12,0],[0,16],[0,-16],[20,22],[-20,22],[20,-22],[-20,-22],[0,34],[0,-34],[34,0],[-34,0],[46,22],[-46,22],[46,-22],[-46,-22],[0,54],[0,-54],[63,0],[-63,0],[36,51],[-36,51],[36,-51],[-36,-51]]){
-   const b=keeperBox(x+dx,y+dy,w,h);
-   if(!safe(b)||occupied.some(o=>overlapped(b,o,7))||boxes.some(o=>overlapped(b,o,8)))continue;
-   occupied.push(b);return {x:x+dx,y:y+dy};
-  }
-  return null;
- });
  return {tags,labels};
 }

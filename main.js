@@ -194,7 +194,7 @@ function init(){
   el("chart-regions").append(element);
   const key=document.createElement("span");key.dataset.chartGroup=id;key.textContent=label;
   el("chart-groups-key").append(key);
-  return {element,x,z};
+  return {element,key,x,z,id};
  });
  let chartContourLayout=-1,chartPaintLayout=-1;
  let chase=newCameraRig(heading), lastView=null, departure=null, approach=null;
@@ -234,9 +234,9 @@ function init(){
    b.toggleAttribute("data-visited",seen.has(i));
    return {...screen(center.x,center.z),width:b.offsetWidth+6,height:b.offsetHeight+10,rx:pixels*7.25,ry:pixels*5.95,preferred:special[i]};
   });
-  const regions=regionNodes.map(({element,x,z})=>{
+  const regions=regionNodes.map(({element,x,z,id})=>{
    element.hidden=false;
-   return {...screen(x,z),width:element.offsetWidth,height:element.offsetHeight};
+   return {...screen(x,z),width:element.offsetWidth,height:element.offsetHeight,priority:id==="products"?1:0};
   });
   const short=height<640;
   const {tags,labels}=placeChartLabels({stops,regions,width,height,top:short?59:84,bottom:short?73:84});
@@ -249,9 +249,10 @@ function init(){
    const line=chartLeaders[i];line.setAttribute("d",`M${(from.x+dx*near).toFixed(1)},${(from.y+dy*near).toFixed(1)} L${x.toFixed(1)},${y.toFixed(1)}`);
   });
   labels.forEach((loc,i)=>{
-   const el=regionNodes[i].element;el.hidden=!loc;
+   const {element:el,key}=regionNodes[i];el.hidden=!loc;key.hidden=!!loc;
    if(loc){el.style.left=loc.x+"px";el.style.top=loc.y+"px";}
   });
+  el("chart-groups-key").hidden=labels.every(Boolean);
   world.toggleAttribute("data-chart-key-visible",labels.some(loc=>!loc));
   const own=screen(pos.x,pos.z);
   chartBoat.style.left=T.MathUtils.clamp(own.x,17,width-17)+"px";
@@ -587,6 +588,7 @@ function init(){
   el("chart-title").focus({preventScroll:true});
  };
  el("chart-close").onclick=closeChart;
+ el("chart-dismiss").onclick=closeChart;
  el("chart-tour").onclick=()=>{startGuidedTour();if(mode==="sail")world.focus({preventScroll:true});};
  function enterIsland(){
   const before=measurePanel();
