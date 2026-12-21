@@ -16,7 +16,7 @@ test("portrait and wide charts keep all ten destinations in safe, non-overlappin
   const angles=[2.64,.24,2.87,-.40,1.38,.34,1.57,-1.60,-.04,2.13];
   const stops=islands.map(({center},i)=>{
    const p=center.clone().project(camera);
-   return {x:(p.x+1)*width/2,y:(1-p.y)*height/2,width:Math.ceil(Math.max(64,projects[i][1].length*(width<660?6:8)+14)),height:44,rx:pixels*7.25,ry:pixels*5.95,preferred:angles[i]};
+   return {x:(p.x+1)*width/2,y:(1-p.y)*height/2,width:Math.ceil(Math.max(64,projects[i][1].length*(width<660?6:8)+14+(i%2===0?21:0))),height:44,rx:pixels*7.25,ry:pixels*5.95,preferred:angles[i]};
   });
   const size=width<660?13:Math.min(43,width*.0288,height*.047);
   const regions=chartGroups.map(({id,x,z})=>{
@@ -37,7 +37,7 @@ test("portrait and wide charts keep all ten destinations in safe, non-overlappin
 test("the Lighthouse anchors three complete, geographically distinct groups, with no extra picker",()=>{
  const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
  assert.doesNotMatch(html,/Browse islands|chart-directory/);
- assert.match(html,/<nav id="chart-actions"[\s\S]*Close chart[\s\S]*Guided tour/);
+ assert.match(html,/<nav id="chart-actions"[^>]*>\s*<button id="chart-tour"[\s\S]*Guided tour/);
  const ids=chartGroups.flatMap(g=>g.projects);
  assert.equal(new Set(ids).size,9);
  assert.deepEqual([...ids].sort(),projects.filter(x=>x[0]!=="home").map(x=>x[0]).sort());
@@ -51,5 +51,8 @@ test("Menu Chart has a separate close control and no visited/boat legend",()=>{
  const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
  assert.match(html,/<h2 id="chart-title" tabindex="-1">Menu Chart<\/h2>/);
  assert.match(html,/<button id="chart-dismiss"[^>]+aria-label="Close chart"/);
- assert.doesNotMatch(html,/chart-map-key|chart-legend/);
+ assert.doesNotMatch(html,/chart-map-key|chart-legend|id="chart-close"/);
+ const main=readFileSync(new URL("../main.js",import.meta.url),"utf8");
+ assert.match(main,/b\.append\(tick,document\.createTextNode\(p\[1\]\)\)/);
+ assert.match(main,/toggleAttribute\("hidden",!visited\)/);
 });

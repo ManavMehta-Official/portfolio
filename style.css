@@ -1255,3 +1255,17 @@ body:has(#world[data-lighting="day"]) #details[data-view]{
 @media(max-height:450px) and (orientation:landscape){
  #world[data-chart-open][data-chart-key-visible] #chart-groups-key:not([hidden]){inset-block-end:62px}
 }
+
+/* Leave the upper close control in place and keep the single tour action at the chart's edge. */
+#world[data-chart-open] #chart-actions{
+ inset-inline-start:auto;
+ inset-inline-end:max(var(--chart-gutter),calc(env(safe-area-inset-right) + 12px));
+ margin-inline:0;
+}
+#world[data-chart-open] #beacons button.chart-destination::after{display:none}
+#world[data-chart-open] #beacons .chart-visited-check{
+ inline-size:15px;block-size:15px;flex:none;
+ color:#70e7a4;fill:none;stroke:currentColor;stroke-width:2.35;
+ stroke-linecap:round;stroke-linejoin:round;
+}
+#world[data-chart-open] #beacons .chart-visited-check[hidden]{display:none}

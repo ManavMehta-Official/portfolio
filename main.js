@@ -181,7 +181,11 @@ function init(){
  const makeSvg=name=>document.createElementNS("http://www.w3.org/2000/svg",name);
  const chartLeaders=projects.map(()=>{const p=makeSvg("path");leaderLayer.append(p);return p;});
  const pins=projects.map((p,i)=>{
-  const b=document.createElement("button");b.type="button";b.className="chart-destination";b.textContent=p[1];
+  const b=document.createElement("button");b.type="button";b.className="chart-destination";
+  const tick=makeSvg("svg");tick.classList.add("chart-visited-check");tick.setAttribute("viewBox","0 0 24 24");
+  tick.setAttribute("aria-hidden","true");tick.setAttribute("hidden","");
+  const mark=makeSvg("path");mark.setAttribute("d","m5 12 4 4L19 6");tick.append(mark);
+  b.append(tick,document.createTextNode(p[1]));
   b.addEventListener("click",()=>visitFromChart(i));markers.append(b);
   const group=chartGroups.find(group=>group.projects.includes(p[0]));
   b.dataset.chartGroup=group?.id??"home";
@@ -231,7 +235,9 @@ function init(){
   const special=[2.64,.24,2.87,-.40,1.38,.34,1.57,-1.60,-.04,2.13];
   const stops=land.map(({center},i)=>{
    const b=pins[i];b.hidden=false;
-   b.toggleAttribute("data-visited",seen.has(i));
+   const visited=seen.has(i);b.toggleAttribute("data-visited",visited);
+   b.firstElementChild.toggleAttribute("hidden",!visited);
+   b.setAttribute("aria-description",(visited?"Visited. ":"")+(chartGroups.find(group=>group.id===b.dataset.chartGroup)?.label??"The center of the harbor"));
    return {...screen(center.x,center.z),width:b.offsetWidth+6,height:b.offsetHeight+10,rx:pixels*7.25,ry:pixels*5.95,preferred:special[i]};
   });
   const regions=regionNodes.map(({element,x,z,id})=>{
@@ -587,7 +593,6 @@ function init(){
   touring=false;clearBuilding();previousChart="sail";target=null;mode="chart";speed=0;keys.clear();ui();
   el("chart-title").focus({preventScroll:true});
  };
- el("chart-close").onclick=closeChart;
  el("chart-dismiss").onclick=closeChart;
  el("chart-tour").onclick=()=>{startGuidedTour();if(mode==="sail")world.focus({preventScroll:true});};
  function enterIsland(){
