@@ -820,3 +820,430 @@ body:has(#world[data-lighting="day"]) #details[data-view]{
 @media(prefers-reduced-motion:reduce){#cat-meow{animation:none}}
 
 #details[data-view="skyclub"] .sky-deployment-note{color:var(--detail-ink);opacity:.69;font-size:13px;margin-top:14px}
+/* Nautical chart UI. Canvas and destination anchors are owned by the scene. */
+#world[data-chart-open]{
+ --chart-ink:#f0f5ff;
+ --chart-muted:#aebeda;
+ --chart-sea:#101e3a;
+ --chart-panel:#18284a;
+ --chart-line:#748db3;
+ --chart-accent:#f08a73;
+ --chart-gutter:clamp(14px,2.9vw,44px);
+ --chart-map-inset-top:100px;
+ --chart-map-inset-bottom:90px;
+ min-height:0;
+ height:100svh;
+ background:var(--chart-sea);
+ color:var(--chart-ink);
+ color-scheme:dark;
+}
+#world[data-chart-open] #scene{z-index:0}
+#world[data-chart-open] #chart-atlas{
+ position:absolute;
+ inset:0;
+ z-index:2;
+ isolation:isolate;
+ pointer-events:none;
+ font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+#world[data-chart-open] #chart-atlas::before{
+ content:"";
+ position:absolute;
+ inset:0;
+ z-index:-1;
+ pointer-events:none;
+ background:
+  linear-gradient(180deg,#071321c2 0%,#07132126 15%,transparent 27%,transparent 75%,#07132166 91%,#071321df 100%),
+  radial-gradient(ellipse at 49% 44%,transparent 46%,#050f1d54 100%);
+}
+#world[data-chart-open] #chart-plot{
+ position:absolute;
+ inset:0;
+ z-index:0;
+ inline-size:100%;
+ block-size:100%;
+ overflow:hidden;
+ pointer-events:none;
+}
+#world[data-chart-open] #chart-plot .chart-coast-lines{
+ fill:none;
+ stroke:#526b97;
+ stroke-width:1;
+ stroke-linejoin:round;
+ opacity:.53;
+}
+#world[data-chart-open] #chart-plot .chart-coast-lines > *{
+ vector-effect:non-scaling-stroke;
+}
+#world[data-chart-open] #chart-plot .chart-leaders{
+ fill:none;
+ stroke:#9cb1cb;
+ stroke-width:1;
+ stroke-opacity:.56;
+ stroke-linecap:round;
+}
+#world[data-chart-open] #chart-plot .chart-leaders > *{
+ vector-effect:non-scaling-stroke;
+}
+#world[data-chart-open] #chart-heading{
+ position:absolute;
+ z-index:3;
+ inset-block-start:max(21px,env(safe-area-inset-top));
+ inset-inline-start:max(var(--chart-gutter),env(safe-area-inset-left));
+ max-inline-size:min(70vw,330px);
+ margin:0;
+ color:var(--chart-ink);
+ text-shadow:0 2px 10px #030a13;
+ pointer-events:none;
+}
+#world[data-chart-open] #chart-heading :is(.eyebrow,small,p:first-child:not(.chart-hint)){
+ display:block;
+ margin:0 0 4px;
+ color:var(--chart-muted);
+ font:650 10px/1.25 var(--mono,monospace);
+ letter-spacing:.15em;
+ text-transform:uppercase;
+}
+#world[data-chart-open] #chart-heading :is(h1,h2,h3){
+ margin:0;
+ font:770 clamp(18px,2.5vw,29px)/1.02 system-ui,sans-serif;
+ letter-spacing:-.045em;
+}
+#world[data-chart-open] #chart-heading p.chart-hint{
+ margin:5px 0 0;
+ color:#b9cfdf;
+ font:500 clamp(10px,1.1vw,13px)/1.35 system-ui,sans-serif;
+}
+#world[data-chart-open] #chart-regions{
+ position:absolute;
+ inset:0;
+ z-index:1;
+ overflow:hidden;
+ pointer-events:none;
+}
+#world[data-chart-open] #chart-regions .chart-region{
+ position:absolute;
+ display:block;
+ transform:translate(-50%,-50%) rotate(var(--chart-region-rotation,0deg));
+ max-inline-size:min(38vw,370px);
+ margin:0;
+ padding:0;
+ color:#f1f7fdeb;
+ font:790 clamp(15px,3.7vw,54px)/.94 system-ui,sans-serif;
+ letter-spacing:-.067em;
+ text-align:center;
+ text-wrap:balance;
+ white-space:normal;
+ text-shadow:0 3px 20px #061427d9,0 1px 4px #061427;
+ user-select:none;
+ pointer-events:none;
+}
+#world[data-chart-open] #beacons{
+ position:absolute;
+ inset:0;
+ z-index:4;
+ pointer-events:none;
+}
+#world[data-chart-open] #beacons button.chart-destination,
+#world[data-chart-open][data-lighting] #beacons button.chart-destination{
+ appearance:none;
+ position:absolute;
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ gap:4px;
+ transform:none; /* JS supplies top-left, not a pin tip or center. */
+ min-inline-size:44px;
+ inline-size:max-content;
+ max-inline-size:min(42vw,190px);
+ min-block-size:34px;
+ padding:6px 10px;
+ border:1px solid var(--chart-line);
+ border-radius:2px;
+ color:var(--chart-ink);
+ background:#182847ed;
+ box-shadow:0 3px 9px #020a1494,inset 0 1px 0 #b7deef0d;
+ font:525 clamp(12px,1.16vw,15px)/1.1 system-ui,sans-serif;
+ letter-spacing:0;
+ text-align:center;
+ text-decoration:none;
+ white-space:normal;
+ pointer-events:auto;
+ cursor:pointer;
+ touch-action:manipulation;
+}
+#world[data-chart-open] #beacons button.chart-destination span,
+#world[data-chart-open][data-lighting] #beacons button.chart-destination span{
+ margin:0;
+ padding:0;
+ border:0;
+ background:none;
+ color:inherit;
+ font:inherit;
+ opacity:1;
+}
+#world[data-chart-open] #beacons button.chart-destination .playroom-pin-mark{
+ flex:none;
+ inline-size:15px;
+ block-size:15px;
+ margin:0 2px 0 0;
+}
+#world[data-chart-open] #beacons button.chart-destination::before{
+ content:"";
+ position:absolute;
+ inset:-5px -3px;
+ inline-size:auto;
+ block-size:auto;
+ background:transparent;
+ pointer-events:auto; /* 44px effective minimum vertical tap area. */
+}
+#world[data-chart-open] #beacons button.chart-destination::after{
+ content:"";
+ position:absolute;
+ inset-inline:0;
+ inset-block-end:-1px;
+ block-size:2px;
+ opacity:0;
+ background:var(--chart-accent);
+ transform:scaleX(.36);
+ transform-origin:center;
+ transition:opacity 140ms ease,transform 160ms ease;
+ pointer-events:none;
+}
+#world[data-chart-open] #beacons button.chart-destination:is(.is-visited,.visited,[data-visited]:not([data-visited="false"]),[aria-current="location"],[aria-current="true"])::after{
+ opacity:1;
+ transform:scaleX(.81);
+}
+#world[data-chart-open] #beacons button.chart-destination:is(:hover,:focus-visible),
+#world[data-chart-open][data-lighting] #beacons button.chart-destination:is(:hover,:focus-visible){
+ z-index:2;
+ color:#fff;
+ background:#243c5b;
+ border-color:#aacddd;
+}
+#world[data-chart-open] #beacons button.chart-destination:is(:hover,:focus-visible)::after{
+ opacity:1;
+ transform:scaleX(1);
+}
+#world[data-chart-open] #chart-actions{
+ position:absolute;
+ z-index:7;
+ inset-inline:0;
+ inset-block-end:max(26px,calc(env(safe-area-inset-bottom) + 15px));
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ inline-size:max-content;
+ max-inline-size:calc(100% - max(24px,env(safe-area-inset-left) + env(safe-area-inset-right) + 12px));
+ margin-inline:auto;
+ padding:2px;
+ border:1px solid #587c94;
+ border-radius:3px;
+ background:#142440f5;
+ box-shadow:0 5px 15px #02091274;
+ pointer-events:auto;
+}
+#world[data-chart-open] #chart-actions :is(button,a),
+#world[data-chart-open][data-lighting] #chart-actions :is(button,a){
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ gap:6px;
+ min-block-size:44px;
+ min-inline-size:44px;
+ padding:0 clamp(10px,1.75vw,23px);
+ border:0;
+ border-radius:0;
+ color:var(--chart-ink);
+ background:transparent;
+ box-shadow:none;
+ font:590 clamp(11px,1.14vw,14px)/1 system-ui,sans-serif;
+ letter-spacing:.006em;
+ text-align:center;
+ text-decoration:none;
+ white-space:nowrap;
+ touch-action:manipulation;
+}
+#world[data-chart-open] #chart-actions > :not(:first-child){border-inline-start:1px solid #577b9447}
+#world[data-chart-open] #chart-actions :is(button,a):is(:hover,:focus-visible),
+#world[data-chart-open][data-lighting] #chart-actions :is(button,a):is(:hover,:focus-visible){
+ background:#243954;
+ color:#fff;
+}
+#world[data-chart-open] #chart-actions svg{
+ flex:none;
+ inline-size:15px;
+ block-size:15px;
+ color:#9dbdd2;
+}
+#world[data-chart-open] #chart-map-key{
+ position:absolute;
+ z-index:3;
+ inset-inline-end:max(var(--chart-gutter),env(safe-area-inset-right));
+ inset-block-start:max(76px,calc(env(safe-area-inset-top) + 55px));
+ display:flex;
+ align-items:center;
+ gap:8px;
+ padding:5px 7px;
+ border-radius:2px;
+ border:1px solid #6a92ab4d;
+ color:var(--chart-muted);
+ background:#0a1b2dd9;
+ font:600 10px/1.25 var(--mono,monospace);
+ letter-spacing:.025em;
+ pointer-events:none;
+}
+#world[data-chart-open] #chart-map-key .chart-compass{
+ display:inline-grid;
+ flex:none;
+ place-items:center;
+ min-inline-size:19px;
+ color:#d1e1f5;
+}
+#world[data-chart-open] #chart-map-key .chart-compass svg{
+ inline-size:20px;
+ block-size:20px;
+}
+#world[data-chart-open] #chart-map-key .chart-legend{
+ display:flex;
+ align-items:center;
+ gap:5px;
+}
+#world[data-chart-open] #chart-map-key :is(.chart-key-swatch,[data-visited]){color:var(--chart-accent)}
+#world[data-chart-open] #chart-boat-mark{
+ position:absolute;
+ z-index:3;
+ display:grid;
+ place-items:center;
+ inline-size:24px;
+ block-size:24px;
+ transform:translate(-50%,-50%) rotate(var(--chart-boat-angle,0deg));
+ color:#ffd9bc;
+ filter:drop-shadow(0 2px 3px #030b17d9);
+ pointer-events:none;
+}
+#world[data-chart-open] #chart-boat-mark svg{
+ display:block;
+ inline-size:100%;
+ block-size:100%;
+}
+#world[data-chart-open] #chart-boat-mark:empty::after{
+ content:"";
+ inline-size:15px;
+ block-size:19px;
+ background:currentColor;
+ clip-path:polygon(50% 0,100% 94%,50% 71%,0 94%);
+}
+#world[data-chart-open] > header{
+ z-index:6;
+ justify-content:flex-end;
+ padding:max(17px,env(safe-area-inset-top)) max(var(--chart-gutter),env(safe-area-inset-right)) 0 0;
+ pointer-events:none;
+}
+#world[data-chart-open] > header :is(.harbor-name,#chart,.actions a),
+#world[data-chart-open] #statusbar{
+ display:none;
+}
+#world[data-chart-open] button:is(#day-night,#chart-day-night,#chart-lighting),
+#world[data-chart-open][data-lighting] button:is(#day-night,#chart-day-night,#chart-lighting){
+ display:inline-grid;
+ place-items:center;
+ inline-size:44px;
+ min-inline-size:44px;
+ block-size:44px;
+ min-block-size:44px;
+ padding:0;
+ border:1px solid #648ca5;
+ border-radius:2px;
+ color:var(--chart-ink);
+ background:#182749ef;
+ box-shadow:0 3px 9px #020a1470;
+ pointer-events:auto;
+}
+#world[data-chart-open] #chart-atlas button:is(#chart-day-night,#chart-lighting){
+ position:absolute;
+ z-index:6;
+ inset-block-start:max(17px,env(safe-area-inset-top));
+ inset-inline-end:max(var(--chart-gutter),env(safe-area-inset-right));
+}
+#world[data-chart-open] button:is(#day-night,#chart-day-night,#chart-lighting):hover,
+#world[data-chart-open][data-lighting] button:is(#day-night,#chart-day-night,#chart-lighting):hover{
+ background:#243c5b;
+}
+#world[data-chart-open] #day-text{display:none}
+#world[data-chart-open] :is(#chart-actions button,#chart-actions a,#day-night,#chart-day-night,#chart-lighting,#beacons button.chart-destination):focus-visible,
+#world[data-chart-open][data-lighting] :is(#chart-actions button,#chart-actions a,#day-night,#chart-day-night,#chart-lighting,#beacons button.chart-destination):focus-visible{
+ outline:2px solid #d8effa;
+ outline-offset:3px;
+}
+@media(max-width:660px){
+ #world[data-chart-open]{--chart-map-inset-top:92px;--chart-map-inset-bottom:86px}
+ #world[data-chart-open] #chart-heading{inset-block-start:max(18px,env(safe-area-inset-top))}
+ #world[data-chart-open] #chart-regions .chart-region{
+  font-size:clamp(15px,4.2vw,25px);
+  max-inline-size:37vw;
+  letter-spacing:-.054em;
+ }
+ #world[data-chart-open] #beacons button.chart-destination,
+ #world[data-chart-open][data-lighting] #beacons button.chart-destination{
+  padding:5px 7px;
+  max-inline-size:43vw;
+  font-size:12px;
+ }
+ #world[data-chart-open] #chart-actions{inset-block-end:max(18px,calc(env(safe-area-inset-bottom) + 9px))}
+ #world[data-chart-open] #chart-actions svg{inline-size:13px;block-size:13px}
+ #world[data-chart-open] #chart-map-key{
+  inset-block-start:auto;
+  inset-block-end:max(81px,calc(env(safe-area-inset-bottom) + 71px));
+ }
+}
+@media(max-width:359px){
+ #world[data-chart-open] #chart-map-key{display:none}
+ #world[data-chart-open] #chart-actions :is(button,a),
+ #world[data-chart-open][data-lighting] #chart-actions :is(button,a){gap:4px;padding-inline:8px}
+ #world[data-chart-open] #chart-actions svg{inline-size:12px;block-size:12px}
+}
+@media(max-height:480px) and (orientation:landscape){
+ #world[data-chart-open]{--chart-map-inset-top:77px;--chart-map-inset-bottom:69px}
+ #world[data-chart-open] #chart-heading{inset-block-start:13px}
+ #world[data-chart-open] #chart-regions .chart-region{font-size:clamp(14px,3.85vh,24px)}
+ #world[data-chart-open] #chart-actions{inset-block-end:11px}
+ #world[data-chart-open] #chart-map-key{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+ #world[data-chart-open] #beacons button.chart-destination::after{transition:none}
+}
+
+#world[data-chart-open][data-lighting] #beacons button.chart-destination{
+ transform:translate(-50%,-50%);
+}
+#world[data-chart-open] #chart-regions .chart-region[hidden]{display:none}
+#world[data-chart-open] .chart-depth-line[data-depth="0"]{opacity:.94}
+#world[data-chart-open] .chart-depth-line[data-depth="1"]{opacity:.72}
+#world[data-chart-open] .chart-depth-line[data-depth="2"]{opacity:.46}
+#world[data-chart-open] #chart-map-key .chart-compass{width:34px;height:34px}
+#world[data-chart-open] .chart-legend span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.chart-legend-visited,.chart-legend-ship{display:inline-block;flex:none;background:#f08a73;height:2px;width:9px}
+.chart-legend-ship{background:#ffd9bc;height:9px;width:7px;clip-path:polygon(50% 0,100% 100%,50% 76%,0 100%)}
+#chart-directory{
+ width:min(565px,calc(100vw - 26px));max-height:82svh;
+ color:#edf3ff;background:#152543;border:1px solid #7289ab;border-radius:8px;
+ padding:14px 18px 18px;box-shadow:0 20px 70px #0008;color-scheme:dark;
+}
+#chart-directory::backdrop{background:#061128ad;backdrop-filter:blur(3px)}
+#chart-directory .dialogbar{display:flex;align-items:center;justify-content:space-between}
+#chart-directory .dialogbar h2{margin:0;font:760 22px/1.2 system-ui,sans-serif;letter-spacing:-.04em}
+#chart-directory .dialogbar button{
+ font:500 25px/1 system-ui,sans-serif;color:inherit;background:none;border:0;
+ width:44px;height:44px;padding:0;border-radius:4px
+}
+#chart-directory .dialogbar button:hover{background:#2c4265}
+#chart-directory-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding-top:9px}
+#chart-directory-list button{
+ display:grid;gap:3px;text-align:left;min-height:57px;padding:7px 10px;
+ border:1px solid #536e99;border-radius:3px;background:#1c3153;color:#edf3ff;
+ font-family:system-ui,sans-serif;box-shadow:none
+}
+#chart-directory-list button:hover,#chart-directory-list button:focus-visible{background:#294669;border-color:#b5c7dd}
+#chart-directory-list button span{color:#bacade;font-size:11px;line-height:1.2}
+#chart-directory-list button strong{font-size:14px;line-height:1.2}

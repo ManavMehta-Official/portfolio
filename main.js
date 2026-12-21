@@ -1,6 +1,6 @@
 import * as T from "three";
 import {nightSky,waterShader,seaVertexShader,waveGLSL,waterHeight} from "./night.js";
-import {planTourLeg,advanceTourLeg,sidewaysMooring,newCameraRig,updateCameraRig,arrivalPose,fitIslandChart,stepSteering,startDeparture,departureFrame,closestCameraShore,nearbyIslandIndex,exhibitPose,placeExhibitPills,placeKeeperOverlays,keeperMeowDelay,joystickInput,islandCueIndex,islandCueBearing,placeIslandCue,moveHull,planHullRecoil,advanceHullRecoil} from "./navigation.js";
+import {planTourLeg,advanceTourLeg,sidewaysMooring,newCameraRig,updateCameraRig,arrivalPose,fitIslandChart,placeChartLabels,stepSteering,startDeparture,departureFrame,closestCameraShore,nearbyIslandIndex,exhibitPose,placeExhibitPills,placeKeeperOverlays,keeperMeowDelay,joystickInput,islandCueIndex,islandCueBearing,placeIslandCue,moveHull,planHullRecoil,advanceHullRecoil} from "./navigation.js";
 import {projects} from "./projects.js";
 import {island,illum,boat,batchStatic,distantShore,lighthouseLamp,lighthouseAngle,bankAngle,waterWake,cherryFall,harborWildlife,harborGarden,harborGardenCollision,constrainToLagoon,setIslandDaylight,playroomLogo,islandCollision} from "./scenery.js";
 const el=id=>document.getElementById(id);
@@ -126,6 +126,7 @@ function init(){
  let dayMode="day";
  try{if(localStorage.getItem(themeKey)==="night")dayMode="night"}catch{}
  let blendDay=location.hash==="#world"?Number(dayMode==="day"):0;
+ const atlasAmbient=new T.Color(0x9eb4e0),atlasKey=new T.Color(0xaac5ed);
  const dayColors={night:[0x4a4569,0xa9a6da,0x4a3448,0xb2a4d8,0xffa468,0x252540].map(c=>new T.Color(c)),
   day:[0xb3bdaf,0xccd0de,0x8d8b97,0xffd8a5,0xe5c7a8,0xb9c1ae].map(c=>new T.Color(c))};
  function applyDayLabel(){
@@ -175,7 +176,26 @@ function init(){
  const vessel=boat(scene),wake=waterWake(scene,waveGLSL);
  let mode=location.hash==="#world"?"sail":"intro",previousChart="sail",last=performance.now(),speed=0,heading=-2.73, target=null,docked=-1,drag=null,tourLeg=null,bank=0,yawRate=0,recoil=null,lastRender=0,renderKey="",layout=0;
  const spawn=new T.Vector3(11,0,47), pos=spawn.clone(), pivot=new T.Vector3(0,0,5), camPos=new T.Vector3(12,11.5,60), focus=new T.Vector3(-.8,2.1,24), keys=new Set(), seen=new Set();
- const pins=projects.map((p,i)=>{const b=document.createElement("button");b.textContent=p[1];if(i===0){b.classList.add("playroom-pin");b.insertAdjacentHTML("afterbegin",playroomLogo);}b.addEventListener("click",()=>route(i));markers.append(b);return b});
+ const atlas=el("chart-atlas"),plot=el("chart-plot"),chartBoat=el("chart-boat-mark");
+ const coastLines=plot.querySelector(".chart-coast-lines"),leaderLayer=plot.querySelector(".chart-leaders");
+ const chartDirectory=el("chart-directory"),chartList=el("chart-directory-list");
+ const makeSvg=name=>document.createElementNS("http://www.w3.org/2000/svg",name);
+ const chartLeaders=projects.map(()=>{const p=makeSvg("path");leaderLayer.append(p);return p;});
+ const pins=projects.map((p,i)=>{
+  const b=document.createElement("button");b.type="button";b.className="chart-destination";b.textContent=p[1];
+  b.addEventListener("click",()=>visitFromChart(i));markers.append(b);
+  const item=document.createElement("button");item.type="button";
+  const name=document.createElement("strong"),kind=document.createElement("span");name.textContent=p[1];kind.textContent=p[2];
+  item.append(name,kind);item.addEventListener("click",()=>visitFromChart(i));chartList.append(item);
+  return b;
+ });
+ const regionNodes=[
+  ["Web & commerce",0,-44],["Design & play",-22,1],["Campus & research",-17,37],["Travel & ideas",21,11]
+ ].map(([name,x,z])=>{
+  const element=document.createElement("span");element.className="chart-region";element.textContent=name;
+  el("chart-regions").append(element);return {element,x,z};
+ });
+ let chartContourLayout=-1,chartPaintLayout=-1;
  let chase=newCameraRig(heading), lastView=null, departure=null, approach=null;
  let openBuilding=null,nearby=-1,departed=-1;
  const meow=el("cat-meow");
@@ -199,11 +219,71 @@ function init(){
  new ResizeObserver(resize).observe(world);resize();
  const topInset=()=>world.style.setProperty("--touch-card-top",Math.ceil(header.getBoundingClientRect().height+8)+"px");
  new ResizeObserver(topInset).observe(header);topInset();
+ function paintChart(){
+  chartPaintLayout=layout;
+  const width=world.clientWidth,height=world.clientHeight;
+  const screen=(x,z)=>{
+   work.set(x,0,z).project(ortho);
+   return {x:(work.x+1)*width*.5,y:(1-work.y)*height*.5};
+  };
+  const pixels=width/(ortho.right-ortho.left);
+  const special=[2.64,-1.57,.18,2.87,1.38,.34,.40,-1.88,-1.27,1.95];
+  const stops=land.map(({center},i)=>{
+   const b=pins[i];b.hidden=false;
+   b.toggleAttribute("data-visited",seen.has(i));
+   return {...screen(center.x,center.z),width:b.offsetWidth+6,height:b.offsetHeight+10,rx:pixels*7.25,ry:pixels*5.95,preferred:special[i]};
+  });
+  const regions=regionNodes.map(({element,x,z})=>{
+   element.hidden=false;
+   return {...screen(x,z),width:element.offsetWidth,height:element.offsetHeight};
+  });
+  const short=height<640;
+  const {tags,labels}=placeChartLabels({stops,regions,width,height,top:short?59:84,bottom:short?73:84});
+  plot.setAttribute("viewBox",`0 0 ${width} ${height}`);
+  tags.forEach(({x,y},i)=>{
+   const b=pins[i],from=stops[i];
+   b.style.left=x+"px";b.style.top=y+"px";
+   const dx=x-from.x,dy=y-from.y,dist=Math.hypot(dx,dy)||1;
+   const near=Math.min(.62,1/dist*(from.ry+3));
+   const line=chartLeaders[i];line.setAttribute("d",`M${(from.x+dx*near).toFixed(1)},${(from.y+dy*near).toFixed(1)} L${x.toFixed(1)},${y.toFixed(1)}`);
+  });
+  labels.forEach((loc,i)=>{
+   const el=regionNodes[i].element;el.hidden=!loc;
+   if(loc){el.style.left=loc.x+"px";el.style.top=loc.y+"px";}
+  });
+  const own=screen(pos.x,pos.z);
+  chartBoat.style.left=T.MathUtils.clamp(own.x,17,width-17)+"px";
+  chartBoat.style.top=T.MathUtils.clamp(own.y,short?65:85,height-73)+"px";
+  chartBoat.style.setProperty("--chart-boat-angle",`${Math.PI-heading}rad`);
+  // Inset lines trace the same rock outlines used by the boat collision, not unrelated wallpaper.
+  if(chartContourLayout!==layout){
+   chartContourLayout=layout;
+   const fragment=document.createDocumentFragment();
+   for(const [i,shore] of shores.entries()){
+    if(i>=land.length)continue;
+    for(const [level,grow] of [.15,.27,.44].entries()){
+     const p=makeSvg("path");p.classList.add("chart-depth-line");
+     p.dataset.depth=level;
+     const points=shore.contours[0].filter((_,k)=>k%2===0).map(([x,z],k)=>{
+      const f=1+grow*(1+.13*Math.sin(k*.21+i));
+      const q=screen(shore.x+(x-shore.x)*f,shore.z+(z-shore.z)*f);
+      return q.x.toFixed(1)+","+q.y.toFixed(1);
+     });
+     p.setAttribute("d","M"+points.join("L")+"Z");fragment.append(p);
+    }
+   }
+   coastLines.replaceChildren(fragment);
+  }
+ }
  function ui(){
   controls.inert=mode==="intro";
-  el("statusbar").hidden=!["sail","chart"].includes(mode);el("touch").hidden=mode!=="sail";if(mode!=="sail")resetStick();if(mode!=="sail"||target!==null)nearby=-1;syncIslandCard();el("exhibit-controls").hidden=mode!=="room";
+  el("statusbar").hidden=mode!=="sail";el("touch").hidden=mode!=="sail";if(mode!=="sail")resetStick();if(mode!=="sail"||target!==null)nearby=-1;syncIslandCard();el("exhibit-controls").hidden=mode!=="room";
   el("chart-label").textContent=mode==="chart"?"Back to sea":"Chart";
-  markers.hidden=mode!=="chart";
+  const chart=mode==="chart";
+  atlas.hidden=!chart;markers.hidden=!chart;
+  world.toggleAttribute("data-chart-open",chart);
+  el("chart").setAttribute("aria-expanded",String(chart));
+  if(chart)paintChart();
   if(mode!=="sail"){cueIndex=-1;islandCue.hidden=true;}
   exhibitPins.hidden=mode!=="room";
   el("island-count").textContent=seen.size+"/"+projects.length;
@@ -491,7 +571,25 @@ function init(){
  }
  function startGuidedTour(){touring=true;route(0)}
  el("startTour").onclick=startGuidedTour;
- el("chart").onclick=()=>{touring=false;if(mode==="chart"){mode=previousChart;ui();return}clearBuilding();previousChart="sail";target=null;mode="chart";speed=0;ui()};
+ function closeChart(){
+  if(mode!=="chart")return;
+  mode=previousChart;ui();el("chart").focus({preventScroll:true});
+ }
+ function visitFromChart(i){
+  if(chartDirectory.open)chartDirectory.close();
+  route(i);
+  if(mode==="sail")world.focus({preventScroll:true});
+ }
+ el("chart").onclick=()=>{
+  if(mode==="chart"){closeChart();return;}
+  touring=false;clearBuilding();previousChart="sail";target=null;mode="chart";speed=0;keys.clear();ui();
+  el("chart-title").focus({preventScroll:true});
+ };
+ el("chart-close").onclick=closeChart;
+ el("chart-browse").onclick=()=>{if(mode==="chart"&&!chartDirectory.open){chartDirectory.showModal();chartList.firstElementChild?.focus();}};
+ el("chart-directory-close").onclick=()=>chartDirectory.close();
+ chartDirectory.addEventListener("close",()=>{if(mode==="chart")el("chart-browse").focus({preventScroll:true});});
+ el("chart-tour").onclick=()=>{startGuidedTour();if(mode==="sail")world.focus({preventScroll:true});};
  function enterIsland(){
   const before=measurePanel();
   if(mode==="sail"&&nearby>=0)arrive(nearby,false);
@@ -523,6 +621,8 @@ function init(){
     !e.target.closest("a,button,input,textarea,select,summary,[role=button],[role=link],[contenteditable]")){
    e.preventDefault();enterIsland();return;
   }
+  if(chartDirectory.open)return;
+  if(mode==="chart"&&e.key==="Escape"){e.preventDefault();closeChart();return;}
   if(mode==="room"&&e.key==="Escape"){e.preventDefault();leaveBuilding();return;}
   if(!codes.has(e.code)||!["chart","sail"].includes(mode)||(e.code==="Space"&&e.target.matches("a,button")))return;
   e.preventDefault();steerStart();keys.add(e.code)
@@ -633,7 +733,12 @@ function init(){
   color(scene.fog.color,0);color(lights.ambient.color,1);color(lights.ambient.groundColor,2);
   color(lights.key.color,3);color(lights.rim.color,4);color(scene.background,5);
   lights.ambient.intensity=1.12+.62*blendDay;lights.key.intensity=2.08+1.15*blendDay;lights.rim.intensity=.56-.12*blendDay;
-  setIslandDaylight(blendDay);
+  if(mode==="chart"){
+   lights.ambient.color.copy(atlasAmbient);lights.ambient.groundColor.setHex(0x343b6c);
+   lights.key.color.copy(atlasKey);lights.ambient.intensity=.94+.26*blendDay;
+   lights.key.intensity=.96+.32*blendDay;lights.rim.intensity=.27;
+  }
+  setIslandDaylight(mode==="chart"?.16+.22*blendDay:blendDay);
   sky.material.uniforms.daylight.value=blendDay;sky.material.uniforms.driftTime.value=time;seaUniforms.daylight.value=blendDay;
   const dusk=(1-blendDay)**1.6;
   for(const line of shorelines)line.material.opacity=line.userData.shorelineOpacity*(.49+.51*blendDay);
@@ -678,6 +783,7 @@ function init(){
   const head=heightAt(fx*1.2,fz*1.2),tail=heightAt(-fx*1.15,-fz*1.15);
   const pitch=reduced?0:Math.max(-.19,Math.min(.19,Math.atan2(tail-head,2.35)))-Math.max(0,speed)*.001;
   const waveRoll=reduced?0:Math.max(-.10,Math.min(.10,(heightAt(fz*.6,-fx*.6)-heightAt(-fz*.6,fx*.6))*.55));
+  vessel.visible=mode!=="chart";
   vessel.position.set(pos.x,.036+(head+tail)*.5,pos.z);
   vessel.rotation.set(pitch,heading,bank+waveRoll,"YXZ");
   vessel.userData.updateDriver?.(time,{reduced,speed,turnRate});
@@ -741,25 +847,7 @@ function init(){
   updateIslandCue(view);
   positionExhibits(view);
   if(mode==="room")refreshExhibitHover();
-  if(!markers.hidden){
-   const labels=[];
-   land.forEach(({center},i)=>{
-    work.copy(center).add(new T.Vector3(0,i===0?7.15:i===6?5.5:i===7?5.25:i===8?6.4:i===9?4.9:3.35,0)).project(view);
-    if(work.z>=1||Math.abs(work.x)>=.92||Math.abs(work.y)>=.79){pins[i].hidden=true;return;}
-    const x=(work.x+1)*.5,y=(1-work.y)*.5;
-    labels.push({i,x,y,r:((projects[i][1].length*(portrait()?6.2:7.2)+22+(i===0?25:0))/2)/world.clientWidth,d:center.distanceTo(pos)-(i===6?7:0)});
-   });
-   // Overlapping signs obscure both the islands and their tap targets.
-   // The chart still lists all stops, independent of sailing distance.
-   labels.sort((a,b)=>(document.activeElement===pins[b.i])-(document.activeElement===pins[a.i])||a.d-b.d);
-   const accepted=[];
-   for(const label of labels){
-    const {i,x,y,r}=label;
-    const clash=mode==="sail"&&accepted.some(other=>Math.abs(other.x-x)<r+other.r&&Math.abs(other.y-y)<41/world.clientHeight);
-    pins[i].hidden=clash;
-    if(!clash){pins[i].style.left=(x*100)+"%";pins[i].style.top=(y*100)+"%";accepted.push(label);}
-   }
-  }
+  if(mode==="chart"&&chartPaintLayout!==layout)paintChart();
  }
  ui();requestAnimationFrame(loop);
 }

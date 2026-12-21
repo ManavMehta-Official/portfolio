@@ -225,8 +225,12 @@ export const waterShader=`
   float beamWash=smoothstep(3.,7.,along)*(1.-smoothstep(14.,26.,along))*(1.-smoothstep(.22,max(.8,along*.22),cross));
   ocean+=vec3(.23,.16,.067)*beamWash*(.66+.34*rough)*(1.-daylight);
 
-  float grid=1.-smoothstep(0.,.043,min(abs(fract(q.x*.1+.5)-.5),abs(fract(q.y*.1+.5)-.5)));
-  vec3 chart=mix(vec3(.105,.164,.297),vec3(.650,.790,.740),daylight)-grid*.035+detail*.10;
+  // Chart water is inked rather than reflective: low relief in navy, no bright grid.
+  float chartBands=smoothstep(.33,.37,field)+smoothstep(.57,.61,field);
+  float chartInk=contourStroke(field*5.1)*.016;
+  vec3 chart=mix(vec3(.069,.111,.224),vec3(.095,.146,.284),daylight);
+  chart+=vec3(.021,.028,.033)*chartBands+vec3(.18,.24,.34)*shelf*.17+chartInk;
+  chart-=vec3(.011,.015,.023)*smoothstep(24.,91.,dist);
   vec3 col=mix(ocean,chart,mapMode);
   col=mix(col,mix(vec3(.168,.177,.292),vec3(.552,.622,.617),daylight),smoothstep(94.,190.,dist)*(1.-mapMode)*.59);
   gl_FragColor=vec4(col,1.);

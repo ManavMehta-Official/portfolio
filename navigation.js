@@ -468,3 +468,53 @@ export function placeIslandCue({facing,bearing,width,height,labelWidth,labelHeig
  }
  return {x,y};
 }
+
+// Place the ten interactive labels around the islands, prioritizing an uncluttered map.
+// The second pass can tuck a label closer to its own shore on a small phone.
+export function placeChartLabels({stops,regions=[],width,height,top=74,bottom=72}){
+ const occupied=[],boxes=stops.map(({x,y,rx,ry})=>keeperBox(x,y,rx*1.56,ry*1.52));
+ const safe=b=>b.left>=5&&b.right<=width-5&&b.top>=top&&b.bottom<=height-bottom;
+ const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
+ const tags=stops.map(()=>null);
+ const order=stops.map((s,i)=>({i,w:s.width})).sort((a,b)=>b.w-a.w);
+ for(const {i} of order){
+  const {x,y,width:w,height:h,rx,ry,preferred=0}=stops[i];
+  const angles=[preferred,preferred+.77,preferred-.77,preferred+1.56,preferred-1.56,preferred+2.32,preferred-2.32,preferred+Math.PI];
+  const place=(tx,ty)=>keeperBox(clamp(tx,w/2+5,width-w/2-5),clamp(ty,top+h/2,height-bottom-h/2),w,h);
+  let result=null;
+  for(const strict of [true,false]){
+   const choices=[];
+   for(const extra of [0,12,26,43,62])for(const phi of angles){
+    const dx=Math.cos(phi),dy=Math.sin(phi);
+    const tx=x+dx*(rx+w*.46+extra+5),ty=y+dy*(ry+h*.5+extra+4);
+    choices.push(place(tx,ty));
+   }
+   result=choices.find(b=>safe(b)&&!occupied.some(o=>overlapped(b,o,3))&&
+    (!strict||!boxes.some(o=>overlapped(b,o,2))));
+   if(result)break;
+  }
+  // Dense or landscape viewports can use the closest free row rather than hiding a destination.
+  if(!result){
+   const free=[];
+   for(let ty=top+h*.5;ty<=height-bottom-h*.5;ty+=Math.max(8,h*.36)){
+    for(let tx=w*.5+5;tx<=width-w*.5-5;tx+=Math.max(8,w*.19)){
+     const b=place(tx,ty);
+     if(safe(b)&&!occupied.some(o=>overlapped(b,o,3)))free.push({b,d:(tx-x)**2+(ty-y)**2});
+    }
+   }
+   free.sort((a,b)=>a.d-b.d);result=free[0]?.b??place(x,y);
+  }
+  occupied.push(result);
+  tags[i]={x:(result.left+result.right)/2,y:(result.top+result.bottom)/2};
+ }
+ const labels=regions.map(({x,y,width:w,height:h})=>{
+  if(!w||!h)return null;
+  for(const [dx,dy] of [[0,0],[12,0],[-12,0],[0,16],[0,-16],[20,22],[-20,22],[20,-22],[-20,-22],[0,34],[0,-34],[34,0],[-34,0]]){
+   const b=keeperBox(x+dx,y+dy,w,h);
+   if(!safe(b)||occupied.some(o=>overlapped(b,o,7))||boxes.some(o=>overlapped(b,o,8)))continue;
+   occupied.push(b);return {x:x+dx,y:y+dy};
+  }
+  return null;
+ });
+ return {tags,labels};
+}
