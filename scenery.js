@@ -2153,60 +2153,54 @@ function scDevTechshila(town){
   ink:0x343e48,glass:0x4d6574,glassLow:0x6a7d82,clay:0x995e4d,green:0x72836e};
  const site=group(town,0,0,-.60);site.name="scdev-techshila-site";
  const g=group(site);g.name="scdev-techshila";g.userData.facet="scdev-techshila";
- const entry=group(site);entry.name="scdev-techshila-forecourt";
- // Keep the stone terrace and the asymmetric broad stairs stationary in cutaway.
- inkBox(entry,0,.087,.040,6.580,.219,3.220,c.stone);
- inkBox(entry,0,.190,1.668,6.616,.117,.902,c.cool);
- for(let j=0;j<12;j++){
-  const x=(j-5.5)*.535;
-  box(entry,x,.253,1.67,.015,.011,.864,0x8f9690);
-  box(entry,x,.252,1.700,.515,.011,.018,0xb1a99f);
+ const foundation=group(site);foundation.name="scdev-techshila-foundation";
+ inkBox(foundation,0,.087,.040,6.580,.219,3.220,c.stone);
+ function forecourt(back){
+  const entry=group(site,0,0,back?.030:0);entry.rotation.y=back?Math.PI:0;
+  entry.name=back?"scdev-techshila-rear-forecourt":"scdev-techshila-forecourt";
+  inkBox(entry,0,.190,1.668,6.616,.117,.902,c.cool);
+  for(let j=0;j<12;j++){
+   const x=(j-5.5)*.535;
+   box(entry,x,.253,1.67,.015,.011,.864,0x8f9690);
+   box(entry,x,.252,1.700,.515,.011,.018,0xb1a99f);
+  }
+  for(let j=0;j<4;j++){
+   const z=2.087+j*.151,y=.201-j*.056;
+   inkBox(entry,1.630,y-.056,z,2.978+j*.041,.112,.236,j%2?0x9a9e95:0xa6a79d);
+   box(entry,1.630,y+.007,z+.044,2.921+j*.041,.016,.106,c.cream);
+  }
+  const garden=group(entry,-1.339,.229,2.031);
+  inkBox(garden,0,.057,0,3.397,.132,.412,c.stone);
+  box(garden,0,.135,0,3.282,.036,.328,0x827b63);
+  for(let j=0;j<13;j++){
+   const x=(j-6)*.238,v=Math.sin(j*4.41),o=sphere(garden,x,.170+.014*v,.057*v,.135,j%4===0?0x849073:c.green);
+   o.scale.set(1.1,.77,.81);
+  }
+  if(back){
+   // Extend the rear landing down to the island rather than floating its stair over the lawn.
+   inkBox(entry,1.63,-.236,2.390,3.162,.406,.950,c.stone);
+   box(entry,1.63,-.027,2.713,3.152,.036,.349,0xb0aea3);
+  }
  }
- for(let j=0;j<4;j++){
-  const z=2.087+j*.151,y=.201-j*.056;
-  inkBox(entry,1.630,y-.056,z,2.978+j*.041,.112,.236,j%2?0x9a9e95:0xa6a79d);
-  box(entry,1.630,y+.007,z+.044,2.921+j*.041,.016,.106,c.cream);
- }
- const garden=group(entry,-1.339,.229,2.031);
- inkBox(garden,0,.057,0,3.397,.132,.412,c.stone);
- box(garden,0,.135,0,3.282,.036,.328,0x827b63);
- for(let j=0;j<13;j++){
-  const x=(j-6)*.238,v=Math.sin(j*4.41),o=sphere(garden,x,.170+.014*v,.057*v,.135,j%4===0?0x849073:c.green);
-  o.scale.set(1.1,.77,.81);
- }
- // Solid left third: individually bounded brick faces over the warm mortar mass.
- inkBox(g,-2.180,1.443,-.030,1.995,2.526,2.771,c.mortar);
- inkBox(g,.954,1.467,-.074,4.274,2.525,2.642,c.ink);
+ forecourt(false);forecourt(true);
+ const middle=group(g);middle.name="techshila-wall-core";
+ inkBox(middle,0,1.450,.015,6.092,2.53,2.289,c.ink);
  const bricks=[c.brick,0xb57256,0xa6614c,0xc07d60,0xaa624b,0x9a5c4a,c.brickDeep,0xb96d54];
- for(let row=0;row<18;row++){
-  const y=.263+row*.138;
-  for(let j=0;j<8;j++){
-   const a=Math.max(-3.151,-3.211+j*.294+(row%2)*.144),b=Math.min(-1.185,-3.211+(j+1)*.294+(row%2)*.144);
-   if(b-a>.037)box(g,(a+b)*.5,y,1.375,b-a-.013,.123,.038,bricks[(row*11+j*5)%bricks.length]);
-  }
-  for(let j=0;j<10;j++){
-   const a=Math.max(-1.414,-1.490+j*.299+(row%2)*.152),b=Math.min(1.350,-1.490+(j+1)*.299+(row%2)*.152);
-   if(b-a>.032)box(g,-3.196,y,(a+b)*.5,.037,.124,b-a-.013,bricks[(j*7+row*3)%bricks.length]);
-  }
- }
- // Dark patterned reflections remain geometric, not a texture or a photo backdrop.
  const panes=[0x384c58,0x4c6677,0x596d76,0x3b505b,0x67808d,0x435960,0x4a606b];
- for(let j=0;j<12;j++)for(let k=0;k<6;k++){
-  const x=-1.013+j*.351,y=.387+k*.383;
-  box(g,x,y,1.267,.326,.352,.063,panes[(j*5+k*3)%panes.length]);
- }
- for(let j=0;j<13;j++)box(g,-1.188+j*.351,1.351,1.310,.023,2.272,.028,c.ink);
- for(let k=0;k<7;k++)box(g,.923,.197+k*.383,1.314,4.248,.023,.031,c.ink);
- for(let j=0;j<6;j++)for(let k=0;k<6;k++){
-  box(g,3.106,.393+k*.382,-1.160+j*.465,.049,.349,.419,panes[(j*3+k*2+4)%panes.length]);
- }
- for(let j=0;j<7;j++)box(g,3.139,1.372,-1.391+j*.465,.033,2.382,.023,c.ink);
- for(let k=0;k<7;k++)box(g,3.141,.208+k*.382,-.004,.035,.023,2.782,c.ink);
- inkBox(g,.925,.328,-1.437,4.286,.242,.155,c.brick);
- inkBox(g,.932,2.649,-1.404,4.364,.227,.142,c.cream);
- for(const x of [-.835,-.027,.790,1.603,2.413]){
-  inkBox(g,x,1.507,-1.401,.091,2.083,.164,c.column);
-  for(const y of [.781,1.487,2.200])box(g,x+.261,y,-1.413,.395,.030,.105,c.ink);
+ // Both long sides repeat the glass, charcoal mullions and pale head/sill from the entrances.
+ for(const direction of [-1,1]){
+  const side=group(g);side.name=direction<0?"techshila-west-glazing":"techshila-east-glazing";
+  const at=direction*(direction<0?3.174:3.106);
+  const dx=(z)=>at+direction*z;
+  inkBox(side,dx(-.038),1.415,.015,.126,2.495,2.73,c.ink);
+  for(let j=0;j<6;j++)for(let k=0;k<6;k++){
+   const z=(j-2.5)*.448+.015,y=.393+k*.382;
+   box(side,dx(.020),y,z,.037,.349,.415,panes[(j*3+k*2+4)%panes.length]);
+  }
+  for(let j=0;j<7;j++)box(side,dx(.044),1.351,(j-3)*.448+.015,.037,2.284,.027,c.ink);
+  for(let k=0;k<7;k++)box(side,dx(.046),.208+k*.382,.015,.038,.025,2.692,c.ink);
+  inkBox(side,dx(.050),.223,.015,.127,.110,2.828,c.cool);
+  inkBox(side,dx(.048),2.659,.015,.135,.151,2.837,c.cream);
  }
  // Each lattice tile is masonry with four real triangular holes, open to the dark glass.
  const tile=new T.Shape().moveTo(-.112,-.114).lineTo(.112,-.114).lineTo(.112,.114).lineTo(-.112,.114).closePath();
@@ -2218,60 +2212,81 @@ function scDevTechshila(town){
  tri([-.089,-.011],[-.019,-.089],[-.089,-.089]);
  tri([.019,-.089],[.089,-.011],[.089,-.089]);
  const lattice=new T.ExtrudeGeometry(tile,{depth:.041,bevelEnabled:false});
- for(const [x,n,base] of [[-1.010,10,.336],[-.351,10,.336],[.087,10,.336],
-  [1.058,5,1.606],[1.411,5,1.606],[1.772,5,1.606],[2.140,5,1.606],[2.501,5,1.606]]){
-  for(let j=0;j<n;j++){
-   const a=mesh(g,lattice,j%3===0?0xb6795e:c.clay,x,base+j*.227,1.333);
-   a.name="techshila-jaali-tile";
+ function elevation(back){
+  const facade=group(g,0,0,back?.030:0);facade.rotation.y=back?Math.PI:0;
+  facade.name=back?"techshila-rear-elevation":"techshila-front-elevation";
+  // The original asymmetrical brick bay stays on the left as seen from either entrance.
+  inkBox(facade,-2.180,1.443,1.246,1.995,2.526,.210,c.mortar);
+  inkBox(facade,.954,1.467,1.171,4.274,2.525,.150,c.ink);
+  for(let row=0;row<18;row++){
+   const y=.263+row*.138;
+   for(let j=0;j<8;j++){
+    const a=Math.max(-3.151,-3.211+j*.294+(row%2)*.144),b=Math.min(-1.185,-3.211+(j+1)*.294+(row%2)*.144);
+    if(b-a>.037)box(facade,(a+b)*.5,y,1.375,b-a-.013,.123,.038,bricks[(row*11+j*5)%bricks.length]);
+   }
+  }
+  for(let j=0;j<12;j++)for(let k=0;k<6;k++){
+   const x=-1.013+j*.351,y=.387+k*.383;
+   box(facade,x,y,1.267,.326,.352,.063,panes[(j*5+k*3)%panes.length]);
+  }
+  for(let j=0;j<13;j++)box(facade,-1.188+j*.351,1.351,1.310,.023,2.272,.028,c.ink);
+  for(let k=0;k<7;k++)box(facade,.923,.197+k*.383,1.314,4.248,.023,.031,c.ink);
+  for(const [x,n,base] of [[-1.010,10,.336],[-.351,10,.336],[.087,10,.336],
+   [1.058,5,1.606],[1.411,5,1.606],[1.772,5,1.606],[2.140,5,1.606],[2.501,5,1.606]]){
+   for(let j=0;j<n;j++){
+    const a=mesh(facade,lattice,j%3===0?0xb6795e:c.clay,x,base+j*.227,1.333);
+    a.name="techshila-jaali-tile";
+   }
+  }
+  // White rectangular entrance portal sits forward of the right-hand glazing.
+  for(const x of [.584,2.709])inkBox(facade,x,.831,1.360,.159,1.404,.209,c.cream);
+  inkBox(facade,1.646,1.456,1.376,2.292,.323,.226,c.cream);
+  box(facade,1.645,1.286,1.551,2.123,.043,.366,c.cool);
+  inkBox(facade,1.644,.256,1.394,2.242,.123,.352,c.cool);
+  for(const x of [.956,1.413,1.870,2.327]){
+   box(facade,x,.748,1.438,.433,.969,.046,x<1.5?c.glassLow:0x819194);
+   box(facade,x,.821,1.468,.411,.153,.019,0xa6afa8);
+   box(facade,x+.216,.772,1.474,.022,.960,.034,c.ink);
+  }
+  for(const x of [1.585,1.691])box(facade,x,.691,1.505,.036,.200,.047,c.cool);
+  // Thin vector strokes and serif terminals approximate the actual architectural lettering.
+  const sign=group(facade,1.651,1.466,1.498);sign.name=back?"techshila-rear-wordmark":"techshila-wordmark";
+  const glyph={
+   T:[[[0,.20],[.16,.20]],[[.08,.20],[.08,0]],[[.043,0],[.117,0]]],
+   E:[[[.146,.20],[.018,.20],[.018,0],[.151,0]],[[.018,.103],[.126,.103]]],
+   C:[[[.154,.179],[.123,.198],[.070,.201],[.032,.178],[.013,.140],[.012,.062],[.032,.025],[.073,.003],[.130,.004],[.156,.023]]],
+   H:[[[.018,0],[.018,.20]],[[.142,0],[.142,.20]],[[.018,.10],[.142,.10]]],
+   S:[[[.145,.178],[.116,.197],[.061,.200],[.021,.175],[.021,.141],[.055,.117],[.120,.090],[.145,.065],[.140,.032],[.108,.006],[.052,.005],[.016,.023]]],
+   I:[[[.041,.20],[.119,.20]],[[.08,.20],[.08,0]],[[.041,0],[.119,0]]],
+   L:[[[.024,.20],[.024,0],[.148,0]],[[.003,.20],[.062,.20]]],
+   A:[[[.005,0],[.080,.204],[.156,0]],[[.034,.068],[.127,.068]]]
+  };
+  const strokes=[];
+  for(const [j,ch] of [..."TECHSHILA"].entries()){
+   for(const pts of glyph[ch])for(let i=1;i<pts.length;i++){
+    const [x,y]=pts[i-1],[u,v]=pts[i],length=Math.hypot(u-x,v-y), r=.0092;
+    const dx=(v-y)/length*r,dy=-(u-x)/length*r,k=(j-4)*.200-.080;
+    strokes.push(k+x+dx,y-.100+dy,0,k+u+dx,v-.100+dy,0,k+u-dx,v-.100-dy,0,
+     k+x+dx,y-.100+dy,0,k+u-dx,v-.100-dy,0,k+x-dx,y-.100-dy,0);
+   }
+  }
+  const textGeo=new T.BufferGeometry();textGeo.setAttribute("position",new T.Float32BufferAttribute(strokes,3));textGeo.computeVertexNormals();
+  mesh(sign,textGeo,c.ink,0,0,0);
+  // Cylindrical reddish columns, capitals and structural concrete immediately below the roof.
+  for(const [j,x] of [-2.990,-1.794,-.690,.486,2.987].entries()){
+   const z=1.655;
+   inkBox(facade,x,.248,z,.342,.132,.349,c.cream);
+   cyl(facade,x,.331,z,.165,.187,.111,c.brickDeep,16);
+   cyl(facade,x,1.555,z,.101,.133,2.426,j%2?c.column:0xab6b59,22);
+   cyl(facade,x,2.732,z,.158,.104,.147,c.column,18);
+   inkBox(facade,x,2.830,z,.361,.122,.351,c.tile);
   }
  }
- // White rectangular entrance portal sits forward of the right-hand glazing.
- for(const x of [.584,2.709])inkBox(g,x,.831,1.360,.159,1.404,.209,c.cream);
- inkBox(g,1.646,1.456,1.376,2.292,.323,.226,c.cream);
- box(g,1.645,1.286,1.551,2.123,.043,.366,c.cool);
- inkBox(g,1.644,.256,1.394,2.242,.123,.352,c.cool);
- for(const x of [.956,1.413,1.870,2.327]){
-  box(g,x,.748,1.438,.433,.969,.046,x<1.5?c.glassLow:0x819194);
-  box(g,x,.821,1.468,.411,.153,.019,0xa6afa8);
-  box(g,x+.216,.772,1.474,.022,.960,.034,c.ink);
- }
- for(const x of [1.585,1.691])box(g,x,.691,1.505,.036,.200,.047,c.cool);
- // Thin vector strokes and serif terminals approximate the actual architectural lettering.
- const sign=group(g,1.651,1.466,1.498);sign.name="techshila-wordmark";
- const glyph={
-  T:[[[0,.20],[.16,.20]],[[.08,.20],[.08,0]],[[.043,0],[.117,0]]],
-  E:[[[.146,.20],[.018,.20],[.018,0],[.151,0]],[[.018,.103],[.126,.103]]],
-  C:[[[.154,.179],[.123,.198],[.070,.201],[.032,.178],[.013,.140],[.012,.062],[.032,.025],[.073,.003],[.130,.004],[.156,.023]]],
-  H:[[[.018,0],[.018,.20]],[[.142,0],[.142,.20]],[[.018,.10],[.142,.10]]],
-  S:[[[.145,.178],[.116,.197],[.061,.200],[.021,.175],[.021,.141],[.055,.117],[.120,.090],[.145,.065],[.140,.032],[.108,.006],[.052,.005],[.016,.023]]],
-  I:[[[.041,.20],[.119,.20]],[[.08,.20],[.08,0]],[[.041,0],[.119,0]]],
-  L:[[[.024,.20],[.024,0],[.148,0]],[[.003,.20],[.062,.20]]],
-  A:[[[.005,0],[.080,.204],[.156,0]],[[.034,.068],[.127,.068]]]
- };
- const strokes=[];
- for(const [j,ch] of [..."TECHSHILA"].entries()){
-  for(const pts of glyph[ch])for(let i=1;i<pts.length;i++){
-   const [x,y]=pts[i-1],[u,v]=pts[i],length=Math.hypot(u-x,v-y), r=.0092;
-   const dx=(v-y)/length*r,dy=-(u-x)/length*r,k=(j-4)*.200-.080;
-   strokes.push(k+x+dx,y-.100+dy,0,k+u+dx,v-.100+dy,0,k+u-dx,v-.100-dy,0,
-    k+x+dx,y-.100+dy,0,k+u-dx,v-.100-dy,0,k+x-dx,y-.100-dy,0);
-  }
- }
- const textGeo=new T.BufferGeometry();textGeo.setAttribute("position",new T.Float32BufferAttribute(strokes,3));textGeo.computeVertexNormals();
- mesh(sign,textGeo,c.ink,0,0,0);
- // Cylindrical reddish columns, capitals and structural concrete immediately below the roof.
- for(const [j,x] of [-2.990,-1.794,-.690,.486,2.987].entries()){
-  const z=1.655;
-  inkBox(g,x,.248,z,.342,.132,.349,c.cream);
-  cyl(g,x,.331,z,.165,.187,.111,c.brickDeep,16);
-  cyl(g,x,1.555,z,.101,.133,2.426,j%2?c.column:0xab6b59,22);
-  cyl(g,x,2.732,z,.158,.104,.147,c.column,18);
-  inkBox(g,x,2.830,z,.361,.122,.351,c.tile);
- }
+ elevation(false);elevation(true);
  // A shallow uninterrupted pitched roof with terracotta seams and a wide pale soffit.
  const roof=group(g);roof.name="techshila-terracotta-roof";
- inkBox(roof,0,2.903,.093,6.891,.137,3.334,c.cream);
- box(roof,0,2.858,1.681,6.855,.067,.156,0xd5c4a9);
+ inkBox(roof,0,2.903,.015,6.891,.137,3.490,c.cream);
+ for(const z of [1.681,-1.651])box(roof,0,2.858,z,6.855,.067,.156,0xd5c4a9);
  for(const dir of [-1,1]){
   const slope=Math.hypot(1.717,.136),plane=group(roof,0,3.006,dir*.842+.015);
   plane.rotation.x=dir*Math.atan2(.136,1.717);

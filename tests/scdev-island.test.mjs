@@ -34,3 +34,40 @@ test("Student Council Dev is the tenth stop, with accessible mooring and the Tec
  while(hit&&hit!==desk.object)hit=hit.parent;
  assert(hit,"the studio model does not block the workbench");
 });
+
+test("Techshila repeats the front on the rear and has visible glass on both sides",()=>{
+ const scene=new Scene(),a=island(scene,9),{cabinet}=a;
+ const shell=scene.getObjectByName("scdev-techshila");
+ const front=shell.getObjectByName("techshila-front-elevation"),rear=shell.getObjectByName("techshila-rear-elevation");
+ assert(front&&rear);
+ const signature=facade=>{
+  const meshes=[];
+  facade.traverse(o=>{if(o.isMesh)meshes.push([
+   o.geometry.type,o.geometry.attributes.position.count,o.material.color.getHex(),o.position.toArray(),o.rotation.toArray()
+  ]);});
+  return meshes;
+ };
+ assert.deepEqual(signature(front),signature(rear));
+ assert.equal(rear.rotation.y,Math.PI);
+ assert(front.getObjectByName("techshila-wordmark"));
+ assert(rear.getObjectByName("techshila-rear-wordmark"));
+ assert.equal(front.children.filter(o=>o.name==="techshila-jaali-tile").length,55);
+ const gardens=["scdev-techshila-forecourt","scdev-techshila-rear-forecourt"].map(name=>scene.getObjectByName(name));
+ assert(gardens.every(Boolean));
+ scene.updateMatrixWorld(true);
+ const fixed=gardens.map(o=>o.getWorldPosition(new Vector3()));
+ cabinet.prepare();batchStatic(scene);scene.updateMatrixWorld(true);
+ // The windows are the first visible surface from either flank, not hidden behind masonry.
+ for(const dir of [-1,1]){
+  const side=shell.getObjectByName(dir<0?"techshila-west-glazing":"techshila-east-glazing");
+  assert(side);
+  for(const z of [-1.105,-.209,.687])for(const y of [.393,1.157,1.921]){
+   const origin=shell.localToWorld(new Vector3(dir*11,y,z));
+   const target=shell.localToWorld(new Vector3(0,y,z));
+   const hit=new Raycaster(origin,target.sub(origin).normalize()).intersectObject(cabinet.hinge,true).find(h=>h.object.isMesh);
+   assert([0x384c58,0x4c6677,0x596d76,0x3b505b,0x67808d,0x435960,0x4a606b].includes(hit?.object.material.color.getHex()),`glass at flank ${dir}, ${y}, ${z}`);
+  }
+ }
+ cabinet.setOpen(1);scene.updateMatrixWorld(true);
+ assert(gardens.every((g,i)=>g.getWorldPosition(new Vector3()).distanceTo(fixed[i])<1e-8));
+});
