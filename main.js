@@ -190,7 +190,7 @@ function init(){
   return b;
  });
  const regionNodes=[
-  ["Web & commerce",0,-44],["Design & play",-22,1],["Campus & research",-17,37],["Travel & ideas",21,11]
+  ["Web & commerce",0,-44],["Design & play",-22,1],["Campus &\nresearch",-20,29],["Travel &\nideas",25,7]
  ].map(([name,x,z])=>{
   const element=document.createElement("span");element.className="chart-region";element.textContent=name;
   el("chart-regions").append(element);return {element,x,z};
