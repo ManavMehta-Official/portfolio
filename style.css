@@ -249,3 +249,10 @@
 #world[data-lighting="day"] :is(#statusbar,#beacons,#touch,#arrival,#exhibit-controls) button:focus-visible{outline-color:#263542}
 #world #progress{display:inline-flex;align-items:baseline;gap:7px;white-space:nowrap;padding:7px 12px;font:600 11px/1.1 system-ui,sans-serif}
 #island-count{font-size:clamp(17px,2vw,22px);font-variant-numeric:tabular-nums;letter-spacing:-.045em;font-weight:800}
+
+/* Progress is a quiet readout, not another control. */
+#world[data-lighting] #progress{
+ background:none;border:0;box-shadow:none;border-radius:0;backdrop-filter:none;
+ padding:7px 0;
+}
+#world[data-lighting="day"] .harbor-name{color:#000}

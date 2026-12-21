@@ -1016,57 +1016,19 @@ export function harborWildlife(scene,surfaceHeight){
   ellipsoid(bird,0,.51,.743,.139,.066,.195,0xe5ab4c);
   for(const side of [-1,1])ellipsoid(bird,side*.17,.622,.594,.032,.041,.04,0x201d2a);
   batchStatic(bird);
-  if(i===2)bird.scale.setScalar(.76);
+  bird.scale.setScalar(i===2?.39:.51);
   return bird;
  }
  const ducks=[0,1,2].map(mallard);
- const whale=group(wildlife);whale.name="harbor-whale";
- const back=group(whale);
- const indigo=0x445a74,blue=0x627f97;
- ellipsoid(back,0,-.06,.20,1.18,.82,2.23,indigo);
- ellipsoid(back,0,-.31,1.18,1.10,.55,1.20,blue);
- ellipsoid(back,0,-.38,1.96,.85,.40,.59,blue);
- const dorsal=ellipsoid(back,0,.67,-.72,.12,.34,.35,indigo);dorsal.rotation.x=-.36;
- for(const side of [-1,1]){
-  const fin=ellipsoid(back,side*1.11,-.39,.62,.81,.13,.33,indigo);fin.rotation.y=side*.46;fin.rotation.z=side*-.22;
-  ellipsoid(back,side*1.022,.033,1.45,.048,.061,.066,0x181f31);
-  ellipsoid(back,side*1.049,.052,1.468,.021,.019,.023,0xe6e5dd);
- }
- batchStatic(back);
- const fluke=group(whale,0,-.24,-1.48);
- ellipsoid(fluke,0,.0,-.39,.44,.29,.92,indigo);
- for(const side of [-1,1]){
-  const lobe=ellipsoid(fluke,side*.60,.03,-1.13,.77,.11,.33,blue);lobe.rotation.y=side*.31;
- }
- batchStatic(fluke);
- const mist=group(whale,0,.62,1.21);
- const spray=Array.from({length:5},(_,i)=>{
-  const o=ellipsoid(mist,0,0,0,.11,.11,.11,0xd1e7de);
-  o.userData.sprayDirection=(i-2)*.13;return o;
- });
- const wrap=(a,b)=>((a%b)+b)%b,smooth=T.MathUtils.smoothstep;
  function update(time,visible=true,animated=true){
   wildlife.visible=visible;if(!visible)return;
   const t=animated?time:0;
   ducks.forEach((bird,i)=>{
-   const a=t*.32-.68-i*.213;
+   const a=t*.32-.68-i*.65;
    const x=8.35+Math.cos(a)*2.25,z=33.6+Math.sin(a)*3.05;
    bird.position.set(x,surfaceHeight(x,z,t)+.045,z);
    bird.rotation.set(Math.sin(t*1.6+i)*.045,Math.atan2(-Math.sin(a)*2.25,Math.cos(a)*3.05),Math.sin(t*1.35+i)*.056);
   });
-  const a=t*.15-.27,phase=wrap(t+2.2,18);
-  const x=13.7+Math.cos(a)*2.35,z=19.5+Math.sin(a)*3.7;
-  const surfacing=smooth(phase,0,1.6)*(1-smooth(phase,7,10));
-  whale.position.set(x,surfaceHeight(x,z,t)-1.23+1.38*surfacing,z);
-  whale.rotation.set(.19*(1-surfacing)+.09*Math.sin(a*2),Math.atan2(-Math.sin(a)*2.35,Math.cos(a)*3.7),.04*Math.sin(a));
-  fluke.rotation.x=.18*Math.sin(t*1.3)+.25*(1-surfacing);
-  const puff=(phase-2.65)/1.55;
-  mist.visible=animated&&puff>0&&puff<1;
-  if(mist.visible)for(let i=0;i<spray.length;i++){
-   const o=spray[i],v=o.userData.sprayDirection;
-   o.position.set(v*5*puff,1.4*Math.sin(puff*Math.PI*.84)+i*.05,-.13*puff);
-   o.scale.setScalar((.075+i*.017)*(1-.59*puff));
-  }
  }
  return {object:wildlife,update};
 }
