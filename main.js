@@ -1,6 +1,6 @@
 import * as T from "three";
 import {nightSky,waterShader,seaVertexShader,waveGLSL,waterHeight} from "./night.js";
-import {planTourLeg,advanceTourLeg,sidewaysMooring,newCameraRig,updateCameraRig,arrivalPose,stepSteering,startDeparture,departureFrame,closestCameraShore,nearbyIslandIndex,exhibitPose,placeExhibitPills} from "./navigation.js";
+import {planTourLeg,advanceTourLeg,sidewaysMooring,newCameraRig,updateCameraRig,arrivalPose,stepSteering,startDeparture,departureFrame,closestCameraShore,nearbyIslandIndex,exhibitPose,placeExhibitPills,joystickInput} from "./navigation.js";
 import {projects} from "./projects.js";
 import {island,illum,boat,batchStatic,distantShore,lighthouseLamp,lighthouseAngle,bankAngle,waterWake,cherryFall,harborWildlife,constrainToLagoon,setIslandDaylight,playroomLogo} from "./scenery.js";
 const el=id=>document.getElementById(id);
@@ -150,7 +150,9 @@ function init(){
  let openBuilding=null,nearby=-1,departed=-1;
  const galleryTextures=new WeakSet();
  let mouseAt=null;
- const arrival=el("arrival"),islandPanel=el("island-panel");
+ const arrival=el("arrival"),islandPanel=el("island-panel"),stick=el("boat-joystick");
+ const mobileCards=matchMedia("(max-width: 660px), (pointer: coarse)");
+ let stickPointer=null,stickSteer=0,stickDrive=0;
  let panelMotion=null;
  const exhibitPins=el("exhibit-pins");
  let touring=false,tourScrollAt=0,touchStart=null,wheelSum=0,lastWheel=0;
@@ -160,9 +162,11 @@ function init(){
  const inWorld=()=>world.getBoundingClientRect().bottom>0&&world.getBoundingClientRect().top<innerHeight;
  function resize(){layout++;const w=world.clientWidth,h=world.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();const ratio=w/h;const span=Math.max(53,47/ratio);ortho.left=-span*ratio;ortho.right=span*ratio;ortho.top=span;ortho.bottom=-span;ortho.updateProjectionMatrix()}
  new ResizeObserver(resize).observe(world);resize();
+ const topInset=()=>world.style.setProperty("--touch-card-top",Math.ceil(header.getBoundingClientRect().height+8)+"px");
+ new ResizeObserver(topInset).observe(header);topInset();
  function ui(){
   controls.inert=mode==="intro";
-  el("statusbar").hidden=!["sail","chart"].includes(mode);el("touch").hidden=mode!=="sail";if(mode!=="sail"||target!==null)nearby=-1;syncIslandCard();el("exhibit-controls").hidden=mode!=="room";
+  el("statusbar").hidden=!["sail","chart"].includes(mode);el("touch").hidden=mode!=="sail";if(mode!=="sail")resetStick();if(mode!=="sail"||target!==null)nearby=-1;syncIslandCard();el("exhibit-controls").hidden=mode!=="room";
   el("chart-label").textContent=mode==="chart"?"Back to sea":"Chart";
   markers.hidden=!["sail","chart"].includes(mode);
   exhibitPins.hidden=mode!=="room";
@@ -188,16 +192,18 @@ function init(){
   el("prev").disabled=i===0;el("next").disabled=i===projects.length-1;
  }
  function measurePanel(){
-  return {height:islandPanel.getBoundingClientRect().height,bottom:parseFloat(getComputedStyle(islandPanel).bottom)};
+  const edge=mobileCards.matches?"top":"bottom";
+  return {height:islandPanel.getBoundingClientRect().height,edge,inset:parseFloat(getComputedStyle(islandPanel)[edge])};
  }
  function resizeIntoRoom(before){
   if(reduced||!before.height)return;
   const after=measurePanel();
   islandPanel.style.overflow="clip";
-  const motion=islandPanel.animate([
-   {height:before.height+"px",bottom:before.bottom+"px"},
-   {height:after.height+"px",bottom:after.bottom+"px"}
-  ],{duration:425,easing:"cubic-bezier(.22,.76,.27,1)"});
+  const from={height:before.height+"px"},to={height:after.height+"px"};
+  if(before.edge===after.edge&&Number.isFinite(before.inset)&&Number.isFinite(after.inset)){
+   from[before.edge]=before.inset+"px";to[after.edge]=after.inset+"px";
+  }
+  const motion=islandPanel.animate([from,to],{duration:425,easing:"cubic-bezier(.22,.76,.27,1)"});
   panelMotion=motion;
   motion.onfinish=()=>{
    if(panelMotion===motion){panelMotion=null;islandPanel.style.overflow="";}
@@ -249,7 +255,7 @@ function init(){
  function route(i){
   if(!land[i])return;
   if(mode==="land"&&docked===i)return;
-  clearBuilding();
+  resetStick();clearBuilding();
   const dock=land[i].dock;
   if(reduced){arrive(i,true,sidewaysMooring(dock,Math.sign(pos.x-dock.x)||1));return}
   if(mode==="intro")pos.copy(spawn);
@@ -429,7 +435,27 @@ function init(){
   e.preventDefault();steerStart();keys.add(e.code)
  });
  addEventListener("keyup",e=>keys.delete(e.code));addEventListener("blur",()=>{keys.clear();drag=null});
- el("touch").querySelectorAll("button").forEach(b=>{const k=b.dataset.key;b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);steerStart();keys.add(k)};b.onclick=()=>{if(!keys.has(k)&&document.activeElement===b){steerStart();keys.add(k);setTimeout(()=>keys.delete(k),130)}};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys.delete(k)});
+ function applyStick(e){
+  const r=stick.getBoundingClientRect();
+  const a=joystickInput(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2,r.width*.317);
+  stick.style.setProperty("--stick-x",a.x.toFixed(2)+"px");stick.style.setProperty("--stick-y",a.y.toFixed(2)+"px");
+  stickSteer=a.steer;stickDrive=a.drive;
+ }
+ function resetStick(){
+  const id=stickPointer;stickPointer=null;stickSteer=0;stickDrive=0;
+  stick.removeAttribute("data-held");stick.style.removeProperty("--stick-x");stick.style.removeProperty("--stick-y");
+  if(id!==null&&stick.hasPointerCapture(id))stick.releasePointerCapture(id);
+ }
+ stick.onpointerdown=e=>{
+  if(mode!=="sail"||stickPointer!==null||e.button!==0)return;
+  e.preventDefault();steerStart();drag=null;stickPointer=e.pointerId;
+  stick.setPointerCapture(e.pointerId);stick.setAttribute("data-held","");applyStick(e);
+ };
+ stick.onpointermove=e=>{if(e.pointerId===stickPointer)applyStick(e)};
+ stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=e=>{if(e.pointerId===stickPointer)resetStick()};
+ addEventListener("blur",resetStick);
+ document.addEventListener("visibilitychange",()=>{if(document.hidden)resetStick()});
+ mobileCards.addEventListener("change",resetStick);
  const c=renderer.domElement,ray=new T.Raycaster(),pointer=new T.Vector2();
  function pickExhibit(e){
   if(mode!=="room"||!openBuilding||openBuilding.progress<.77||openBuilding.closing||dialog.open||directory.open)return null;
@@ -460,7 +486,7 @@ function init(){
  world.addEventListener("pointerleave",()=>{mouseAt=null;refreshExhibitHover();});
  addEventListener("blur",()=>{mouseAt=null;});
  addEventListener("keydown",e=>{if(e.key==="Tab")mouseAt=null;});
- c.onpointerdown=e=>{if(mode!=="sail"||e.button!==0)return;touring=false;c.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,steer:0,drive:0};target=null};
+ c.onpointerdown=e=>{if(mode!=="sail"||stickPointer!==null||e.button!==0)return;touring=false;c.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,steer:0,drive:0};target=null};
  c.onpointermove=e=>{if(!drag)return;drag.steer=T.MathUtils.clamp((e.clientX-drag.x)/50,-1,1);drag.drive=T.MathUtils.clamp((drag.y-e.clientY)/45,-1,1)};
  c.onpointerup=c.onpointercancel=c.onlostpointercapture=()=>drag=null;
  const down=(...k)=>k.some(x=>keys.has(x));
@@ -494,8 +520,8 @@ function init(){
     ({speed,heading,yawRate}=glide);
     if(glide.done)arrive(target,true,tourLeg.mooring);
    }else{
-    const turn=(Number(down("ArrowLeft","KeyA"))-Number(down("ArrowRight","KeyD")))-(drag?.steer??0);
-    const throttle=Number(down("ArrowUp","KeyW"))-Number(down("ArrowDown","KeyS"))+(drag?.drive??0);
+    const turn=(Number(down("ArrowLeft","KeyA"))-Number(down("ArrowRight","KeyD")))-(drag?.steer??0)-stickSteer;
+    const throttle=Number(down("ArrowUp","KeyW"))-Number(down("ArrowDown","KeyS"))+(drag?.drive??0)+stickDrive;
     const steer=stepSteering(yawRate,T.MathUtils.clamp(turn,-1,1)*2.23,dt);yawRate=steer.rate;heading+=steer.delta;speed=T.MathUtils.damp(speed,Math.max(-.52,Math.min(1,throttle))*(down("Space")?22:13),throttle?4:3,dt);
     pos.addScaledVector(nose(heading,move),speed*dt);
    }

@@ -265,3 +265,14 @@ export function placeExhibitPills(anchors,width,height,blockers=[]){
   return null;
  });
 }
+
+
+// Map a circular thumb range to analog rudder and throttle with a quiet center.
+export function joystickInput(dx,dy,radius){
+ const length=Math.hypot(dx,dy);
+ if(!Number.isFinite(length)||!Number.isFinite(radius)||length===0||radius<=0)return {x:0,y:0,steer:0,drive:0};
+ const travel=Math.min(length,radius),dead=.14;
+ const power=Math.max(0,(travel/radius-dead)/(1-dead));
+ const ux=dx/length,uy=dy/length;
+ return {x:ux*travel,y:uy*travel,steer:ux*power,drive:-uy*power};
+}
