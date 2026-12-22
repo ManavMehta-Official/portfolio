@@ -753,6 +753,12 @@ body:has(#world[data-lighting="day"]) #details[data-view]{
 
 .mobile-detail-label,#browse-exhibits{display:none}
 #room-actions{display:contents}
+/* Keep the full-width exit separate from the room copy, without growing the mobile row. */
+@media(min-width:661px) and (pointer:fine){
+ #world[data-lighting] #island-panel[data-spot="room"] #room-actions{
+  display:block;margin-block-start:clamp(12px,2vh,18px);
+ }
+}
 #details[data-view="picker"]{width:min(590px,calc(100% - 28px))}
 #details[data-view="picker"] .detail-intro{margin-bottom:12px}
 #details[data-view="picker"] .room-picker-intro,
