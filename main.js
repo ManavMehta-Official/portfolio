@@ -551,7 +551,10 @@ function init(){
   else setTimeout(()=>{opening.hidden=true;world.dataset.opening="closed";},1670);
  }
  el("opening-tour").onclick=e=>{e.stopPropagation();enterHarbor(true)};
- opening.addEventListener("click",()=>enterHarbor());
+ opening.addEventListener("click",e=>{
+  if(e.defaultPrevented||e.target.closest(".opening-links"))return;
+  enterHarbor();
+ });
  function scrollTour(direction){
   if(mode==="intro"&&direction>0){enterHarbor(true);return true}
   if(!touring||mode!=="land"||performance.now()<tourScrollAt)return false;

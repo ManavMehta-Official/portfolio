@@ -146,7 +146,6 @@
 #world #enter-harbor:hover{background:#fff3e4}
 .opening-hint{font:700 10px/1.35 var(--mono);letter-spacing:.12em;text-transform:uppercase;text-align:center;text-shadow:0 2px 7px #100d22}
 .opening-tap{display:none}
-#opening-projects{justify-self:end;color:inherit;font-size:13px;font-weight:700;text-decoration-color:#e1b8be;text-underline-offset:5px;padding:10px 0}
 #opening :focus-visible{outline:2px solid #fff2c8}
 @media(max-width:660px){
  .opening-copy{top:clamp(78px,15vh,125px)}
@@ -155,7 +154,6 @@
  .opening-nav{grid-template-columns:1fr auto;gap:8px 10px}
  .opening-hint{grid-row:2;grid-column:1/-1;text-align:left;font-size:9px}
  .opening-keys{display:none}.opening-tap{display:inline}
- #opening-projects{font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){#opening{transition:none}#world[data-opening="leaving"] :is(#statusbar,#touch,#beacons,.actions){animation:none}}
 
@@ -1856,3 +1854,32 @@ body:has(#details[open]) #project-directory[open]::backdrop{background:transpare
 
 #projectlist .project-tile[data-project="playroom"] .project-tile-vector svg{max-width:410px}
 #projectlist .project-tile[data-project="frame"] .project-tile-media img{max-width:min(100%,230px)}
+
+/* Contact and project shortcuts are available before entering the world. */
+.opening-links{
+ position:absolute;z-index:1;display:flex;align-items:center;gap:8px;cursor:default;
+ inset-block-start:max(clamp(14px,3vh,28px),env(safe-area-inset-top,0px));
+ inset-inline-end:max(clamp(14px,4.2vw,96px),env(safe-area-inset-right,0px));
+}
+#opening .opening-links a{
+ display:inline-flex;align-items:center;justify-content:center;gap:7px;
+ box-sizing:border-box;min-width:44px;min-height:44px;padding:0 12px;border-radius:999px;
+ border:1px solid #ffffff36;color:#fff7e8;background:#24263bce;backdrop-filter:blur(9px);
+ font:650 14px/1 system-ui,sans-serif;text-decoration:none;white-space:nowrap;
+ transition:background-color .18s ease,border-color .18s ease;
+}
+#opening .opening-links a:is(:hover,:focus-visible){background:#41455b;border-color:#ffffff66}
+#opening .opening-links a:focus-visible{outline-offset:3px}
+#opening .opening-links svg{flex:none}
+#opening .opening-links a#opening-projects{padding-inline:14px}
+#opening .opening-role{
+ color:#d5faeb;font-size:clamp(19px,1.95vw,30px);font-weight:780;
+ line-height:1.15;letter-spacing:-.023em;text-shadow:0 2px 10px #0e142ceb;
+}
+#opening .opening-role::before{opacity:.92}
+@media(max-width:660px){
+ .opening-links{gap:6px}
+ #opening .opening-links a{font-size:13px}
+ #opening .opening-role{font-size:clamp(19px,4.8vw,23px)}
+}
+@media(prefers-reduced-motion:reduce){#opening .opening-links a{transition:none}}
