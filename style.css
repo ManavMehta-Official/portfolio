@@ -1538,7 +1538,7 @@ body:has(#world[data-lighting="day"]) #details[data-view]:not([data-view="picker
 .sc-team-member{display:flex;align-items:center;gap:9px;padding:6px 7px;min-height:43px;text-decoration:none;border-radius:8px;min-width:0}
 .sc-team-member:hover{background:#eae4d9}
 .sc-story-link:focus-visible,.sc-team-member:focus-visible{outline:2px solid #344c70;outline-offset:2px}
-.sc-team-photo{width:40px;height:40px;flex:none;border-radius:50%;object-fit:cover;border:1px solid #201e1b22}
+#details[data-view="scdev"] .sc-team-photo{width:40px;height:40px;margin:0;flex:none;border-radius:50%;object-fit:cover;border:1px solid #201e1b22}
 .sc-project-brand{position:absolute;inset:10px auto auto 0;width:54px;height:38px;object-fit:contain;object-position:center;border-radius:5px}
 .sc-project[data-sc-brand="revels"] .sc-project-brand{height:30px}
 .sc-member-copy{display:grid;gap:2px;min-width:0;flex:1}
