@@ -39,7 +39,7 @@ test("M#, VaultOne and Freshline are three separate exhibits",()=>{
 });
 test("Each podium finish gives its national context and credits the right team",()=>{
  for(const i of [0,1,2])assert.match(exhibit(i),/National-level (event|competition)/);
- for(const i of [0,2])assert.match(exhibit(i),/Ananya Bhardwaj[\s\S]*?Nekhilesh Agarwal/);
+ for(const i of [0,2])assert.match(exhibit(i),/Ananya Bharadwaj[\s\S]*?Nekhilesh Agarwal/);
  assert.match(exhibit(1),/data-mayank-recap[^>]*target="_blank" rel="noopener noreferrer"/);
  assert.match(read("style.css"),/\.award-podium\s*\{\s*background:transparent;border:0/);
 });
