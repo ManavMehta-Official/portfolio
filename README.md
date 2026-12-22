@@ -15,7 +15,13 @@ This is a dependency-light static site: Three.js, native ES modules and a Node b
 - **Sail immediately:** WASD or arrows to steer, Space to boost, drag the water or use touch controls.
 - **Chart:** tap a named island, then the boat navigates to its dock. Steer at any point to take over.
 - **Go ashore:** approach a dock manually and use Go ashore. Open the project card or step into its 3D room. Use the exhibit buttons for an accessible route to the same work.
-- **Guided tour:** visit the first island, then use Next or Previous from a landing. The project index is usable without JavaScript or WebGL.
+- **Guided tour:** visit the first island, then use Next or Previous from a landing. The Projects panel has a link to the text portfolio, which works without JavaScript or WebGL.
 - **Buoy run:** optional play mode. Sound starts off and uses local synthesized ambience when enabled. Reduced motion skips autopilot travel and disables animated water ripples and wake.
 
 Project descriptions are based on Manav’s public GitHub, LinkedIn, and Dribbble materials. The built-in design previews are Manav’s public Dribbble work. Chess links use the handle he supplied; there are no live rating claims. GitHub/LinkedIn/Dribbble links are real external destinations, not required to explore the map.
+
+## Search and link previews
+
+The build generates a no-JavaScript portfolio at `/work/`, `robots.txt`, a sitemap, schema.org data, favicon assets, and social share metadata. The default canonical origin is `https://manavmehta.vercel.app`; set `PORTFOLIO_SITE_URL` if the primary domain moves. Preview builds remain noindex and use a same-preview share image when Vercel supplies the preview URL. The public domain should serve the sitemap after the production deployment goes live.
+
+The social image is a 1200 × 630 render of the opening world. It lives at `assets/portfolio-share.jpg`.

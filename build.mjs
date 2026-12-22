@@ -1,3 +1,4 @@
+import {writeSeo} from "./seo.mjs";
 import {readFile,mkdir,writeFile,copyFile,rm,cp} from "node:fs/promises";
 const rd=p=>readFile(p,"utf8");
 await rm("dist",{recursive:true,force:true});
@@ -5,7 +6,10 @@ await mkdir("dist/vendor",{recursive:true});
 for(const f of ["three.module.min.js","three.core.min.js"]) await copyFile("node_modules/three/build/"+f,"dist/vendor/"+f);
 await copyFile("node_modules/three/LICENSE","dist/vendor/THREE-LICENSE.txt");
 await cp("assets","dist/assets",{recursive:true});
-for(const f of ["index.html","main.js","scenery.js","projects.js","navigation.js","night.js","style.css"]) await copyFile(f,"dist/"+f);
+for(const f of ["main.js","scenery.js","projects.js","navigation.js","night.js","style.css"]) await copyFile(f,"dist/"+f);
+for(const f of ["favicon.svg","favicon-48.png","favicon.ico","apple-touch-icon.png"]) await copyFile("assets/"+f,"dist/"+f);
+const source=await rd("index.html");
+const {canonical,description}=await writeSeo(source);
 if(process.argv.includes("--portable")){
   const core=await rd("dist/vendor/three.core.min.js");
   const mod=await rd("dist/vendor/three.module.min.js");
@@ -21,6 +25,10 @@ if(process.argv.includes("--portable")){
 const core=blob(${json(core)}),lib=blob(${json(mod)}.replaceAll('./three.core.min.js',core));
 const scenery=blob(${json(scene)}.replace('from "three"','from "'+lib+'"')),data=blob(${json(data)}),nav=blob(${json(nav)}.replace('from "three"','from "'+lib+'"')),night=blob(${json(night)}.replace('from "three"','from "'+lib+'"'));
 import(blob(${json(main)}.replace('from "three"','from "'+lib+'"').replace('./scenery.js',scenery).replace('./projects.js',data).replace('./navigation.js',nav).replace('./night.js',night))).catch(e=>{console.error("Portable startup failed",e);document.getElementById('fallback').hidden=false});`;
-  const html=(await rd("index.html")).replace('<link rel="stylesheet" href="./style.css">',"<style>"+style+"</style>").replace(/<script type="importmap">.*?<\/script>/,"").replace('<script type="module" src="./main.js"></script>',()=>"<script type=\"module\">"+js+"</script>");
+  const inlineIcon="data:image/svg+xml;base64,"+(await readFile("assets/favicon.svg")).toString("base64");
+  const offline=source.replace("<!-- portfolio-seo -->",
+    '<meta name="robots" content="noindex"><meta name="description" content="'+description+'"><link rel="icon" href="'+inlineIcon+'">')
+    .replaceAll('href="./work/"','href="'+canonical+'/work/"');
+  const html=offline.replace('<link rel="stylesheet" href="./style.css">',"<style>"+style+"</style>").replace(/<script type="importmap">.*?<\/script>/,"").replace('<script type="module" src="./main.js"></script>',()=>"<script type=\"module\">"+js+"</script>");
   await writeFile("/tmp/Manav-The-Coast-3D.html","<!-- "+(await rd("dist/vendor/THREE-LICENSE.txt"))+" -->\n"+html);
 }

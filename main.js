@@ -111,8 +111,8 @@ function buildProjectDirectory(){
   const media=node("span","project-tile-media");
   media.setAttribute("aria-hidden","true");
   if(images[key]){
-   const img=node("img");img.src=images[key];img.alt="";img.decoding="async";
-   img.loading=key==="playroom"||key==="studio"?"eager":"lazy";
+   const img=node("img");img.alt="";img.decoding="async";
+   img.loading=key==="playroom"||key==="studio"?"eager":"lazy";img.src=images[key];
    media.append(img);
   }else if(key==="scdev"){
    media.classList.add("project-tile-marks");
@@ -156,6 +156,9 @@ function detailLink(title,url){
 }
 function displayDetails(article,view,kicker,trigger=document.activeElement){
  if(!dialog.open)focusBack=trigger;
+ for(const [i,img] of Array.from(article.querySelectorAll(".detail-media img")).entries()){
+  if(i>0)img.loading="lazy";
+ }
  dialog.dataset.view=view;
  el("details-kicker").textContent=kicker;
  el("dcontent").replaceChildren(article);el("dcontent").scrollTop=0;if(!dialog.open)dialog.showModal();el("close").focus({preventScroll:true});
@@ -240,7 +243,7 @@ function attachAwardScreens(container,shots){
  for(const {src,width,height,wide,alt,caption} of shots){
   const figure=node("figure","award-product-shot"),img=node("img");
   if(eventPhotos&&(wide||width/height>1.55))figure.classList.add("award-event-wide");
-  img.src=src;img.width=width;img.height=height;img.alt=alt;img.decoding="async";img.loading="lazy";figure.append(img,node("figcaption","",caption));media.append(figure);
+  img.width=width;img.height=height;img.alt=alt;img.decoding="async";img.loading="lazy";img.src=src;figure.append(img,node("figcaption","",caption));media.append(figure);
  }
  // Images follow team credits and links in the content order.
  container.append(media);
@@ -332,11 +335,13 @@ function init(){
  applyDayLabel();
  dayButton.onclick=()=>{dayMode=dayMode==="day"?"night":"day";applyDayLabel();try{localStorage.setItem(themeKey,dayMode)}catch{}};
  const renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:"low-power"});
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.45));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;
+ renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;
  frame.append(renderer.domElement);renderer.domElement.setAttribute("aria-hidden","true");
  const camera=new T.PerspectiveCamera(55,1,.2,340), ortho=new T.OrthographicCamera(-1,1,1,-1,.1,340);
  const seaUniforms={t:{value:0},mapMode:{value:0},daylight:{value:blendDay},beaconOrigin:{value:new T.Vector2()},beaconDir:{value:new T.Vector2()}};
- const sea=new T.Mesh(new T.PlaneGeometry(262,262,innerWidth<661?152:192,innerWidth<661?152:192),new T.ShaderMaterial({uniforms:seaUniforms,
+ const touchGPU=matchMedia("(pointer: coarse)");
+ const seaSegments=innerWidth<661||touchGPU.matches?136:180;
+ const sea=new T.Mesh(new T.PlaneGeometry(262,262,seaSegments,seaSegments),new T.ShaderMaterial({uniforms:seaUniforms,
  vertexShader:seaVertexShader,
  fragmentShader:waterShader}));
  sea.rotation.x=-Math.PI/2;sea.position.y=-.045;scene.add(sea);
@@ -416,8 +421,51 @@ function init(){
  const camGoal=new T.Vector3(), lookGoal=new T.Vector3(), roomFocus=new T.Vector3(), work=new T.Vector3(), arrivalEye=new T.Vector3(), arrivalLook=new T.Vector3();
  const angle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
  const inWorld=()=>world.getBoundingClientRect().bottom>0&&world.getBoundingClientRect().top<innerHeight;
- function resize(){layout++;invalidateExhibitLayout();const w=world.clientWidth,h=world.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();fitIslandChart(ortho,land,w/h,land[6].center)}
+ // Resolution affects only the GPU buffer. Keep the CSS canvas, chart and
+ // exhibit coordinates in CSS pixels even when the resolution adapts.
+ const qualitySteps=[1,.87,.74], renderPhone=()=>worldWidth<=660||touchGPU.matches;
+ let worldWidth=0,worldHeight=0,bufferRatio=0,qualityStep=0;
+ let sampleFrames=0,sampleTime=0,fastSamples=0,GPUWorkSince=0;
+ let previousTick=0,paintedLayout=-1,lastLighting=NaN,chartLit=null,worldOnScreen=true;
+ const readDPR=()=>devicePixelRatio||1;
+ let sampledDPR=readDPR();
+ function resizeBuffer(){
+  if(!worldWidth||!worldHeight)return;
+  const compact=renderPhone(), pixelBudget=compact?1000000:2900000;
+  const base=Math.min(readDPR(),compact?1.12:1.4,Math.sqrt(pixelBudget/(worldWidth*worldHeight)));
+  bufferRatio=base*qualitySteps[qualityStep];
+  renderer.setDrawingBufferSize(worldWidth,worldHeight,bufferRatio);
+ }
+ function resize(){
+  const w=world.clientWidth,h=world.clientHeight;
+  if(!w||!h||(worldWidth===w&&worldHeight===h&&sampledDPR===readDPR()))return;
+  worldWidth=w;worldHeight=h;sampledDPR=readDPR();
+  layout++;invalidateExhibitLayout();resizeBuffer();
+  camera.aspect=w/h;camera.updateProjectionMatrix();fitIslandChart(ortho,land,w/h,land[6].center);
+ }
+ function samplePerformance(now,span){
+  if(reduced||mode==="intro"||mode==="chart"||span<=0||span>160){
+   sampleFrames=sampleTime=fastSamples=0;return;
+  }
+  sampleTime+=span;sampleFrames++;
+  if(sampleFrames<30||sampleTime<1600)return;
+  const average=sampleTime/sampleFrames;
+  sampleTime=sampleFrames=0;
+  if(now-GPUWorkSince<2100)return;
+  if(average>25&&qualityStep<qualitySteps.length-1){
+   qualityStep++;fastSamples=0;
+  }else if(average<=18.5&&qualityStep>0){
+   if(++fastSamples<3)return;
+   qualityStep--;fastSamples=0;
+  }else{
+   fastSamples=0;return;
+  }
+  GPUWorkSince=now;resizeBuffer();
+ }
  new ResizeObserver(resize).observe(world);resize();
+ addEventListener("resize",resize,{passive:true});
+ touchGPU.addEventListener("change",resizeBuffer);
+ new IntersectionObserver(([entry])=>{worldOnScreen=entry.isIntersecting;}).observe(world);
  const topInset=()=>{world.style.setProperty("--touch-card-top",Math.ceil(header.getBoundingClientRect().height+8)+"px");invalidateExhibitLayout();};
  new ResizeObserver(topInset).observe(header);topInset();
  new ResizeObserver(invalidateExhibitLayout).observe(islandPanel);
@@ -733,8 +781,8 @@ function init(){
  function updateBuilding(dt){
   if(!openBuilding)return;
   const o=openBuilding;
-  o.progress=T.MathUtils.clamp(o.progress+(o.closing?-dt/.66:dt/.93),0,1);
-  o.cabinet.setOpen(o.progress);
+  const next=T.MathUtils.clamp(o.progress+(o.closing?-dt/.66:dt/.93),0,1);
+  if(next!==o.progress){o.progress=next;o.cabinet.setOpen(next);}
   if(o.closing&&o.progress===0)clearBuilding();
  }
  function updateKeeperMeow(o,now){
@@ -983,11 +1031,21 @@ function init(){
  }
  function loop(now){
   requestAnimationFrame(loop);
-  if(!inWorld()||document.hidden){last=now;return}
-  if(now-lastRender<15)return;
+  const frameSpacing=previousTick?now-previousTick:0;previousTick=now;
+  if(!worldOnScreen||document.hidden){
+   last=now;sampleTime=sampleFrames=fastSamples=0;return;
+  }
+  const overlayOpen=dialog.open||directory.open;
+  if(overlayOpen){
+   sampleTime=sampleFrames=fastSamples=0;
+   if(paintedLayout===layout){last=now;return;}
+  }
   const goalDay=mode==="intro"?0:Number(dayMode==="day");
-  let key=mode+":"+layout+":"+(mode==="room"?docked:"")+":"+dayMode;
+  const key=mode+":"+layout+":"+(mode==="room"?docked:"")+":"+dayMode;
+  const interval=mode==="intro"?31:13.5;
+  if(key===renderKey&&now-lastRender<interval)return;
   if((mode==="chart"||(reduced&&mode==="intro"))&&key===renderKey&&blendDay===goalDay){last=now;return}
+  if(!overlayOpen&&mode!=="intro"&&mode!=="chart")samplePerformance(now,frameSpacing);
   renderKey=key;lastRender=now;
   const dt=Math.max(0,Math.min(.095,(now-last)/1000));last=now;
   updateBuilding(dt);
@@ -995,22 +1053,26 @@ function init(){
   openBuilding?.cabinet.updateInterior?.(time,reduced);
   blendDay=reduced?goalDay:T.MathUtils.damp(blendDay,goalDay,3.7,dt);
   if(Math.abs(blendDay-goalDay)<.003)blendDay=goalDay;
-  const color=(dest,i)=>dest.copy(dayColors.night[i]).lerp(dayColors.day[i],blendDay);
-  lights.key.position.set(-24,18+10*blendDay,12);
-  color(scene.fog.color,0);color(lights.ambient.color,1);color(lights.ambient.groundColor,2);
-  color(lights.key.color,3);color(lights.rim.color,4);color(scene.background,5);
-  lights.ambient.intensity=1.12+.62*blendDay;lights.key.intensity=2.08+1.15*blendDay;lights.rim.intensity=.56-.12*blendDay;
-  if(mode==="chart"){
-   lights.ambient.color.copy(atlasAmbient);lights.ambient.groundColor.setHex(0x343b6c);
-   lights.key.color.copy(atlasKey);lights.ambient.intensity=.94+.26*blendDay;
-   lights.key.intensity=.96+.32*blendDay;lights.rim.intensity=.27;
+  const dusk=(1-blendDay)**1.6, atlasMode=mode==="chart";
+  if(lastLighting!==blendDay||chartLit!==atlasMode){
+   lastLighting=blendDay;chartLit=atlasMode;
+   const color=(dest,i)=>dest.copy(dayColors.night[i]).lerp(dayColors.day[i],blendDay);
+   lights.key.position.set(-24,18+10*blendDay,12);
+   color(scene.fog.color,0);color(lights.ambient.color,1);color(lights.ambient.groundColor,2);
+   color(lights.key.color,3);color(lights.rim.color,4);color(scene.background,5);
+   lights.ambient.intensity=1.12+.62*blendDay;lights.key.intensity=2.08+1.15*blendDay;lights.rim.intensity=.56-.12*blendDay;
+   if(mode==="chart"){
+    lights.ambient.color.copy(atlasAmbient);lights.ambient.groundColor.setHex(0x343b6c);
+    lights.key.color.copy(atlasKey);lights.ambient.intensity=.94+.26*blendDay;
+    lights.key.intensity=.96+.32*blendDay;lights.rim.intensity=.27;
+   }
+   setIslandDaylight(mode==="chart"?.16+.22*blendDay:blendDay);
+   sky.material.uniforms.daylight.value=blendDay;seaUniforms.daylight.value=blendDay;
+   for(const line of shorelines)line.material.opacity=line.userData.shorelineOpacity*(.49+.51*blendDay);
+   for(const lamp of lamps)lamp.material.opacity=lamp.userData.duskOpacity*(.13+.87*dusk);
   }
-  setIslandDaylight(mode==="chart"?.16+.22*blendDay:blendDay);
-  sky.material.uniforms.daylight.value=blendDay;sky.material.uniforms.driftTime.value=time;seaUniforms.daylight.value=blendDay;
-  const dusk=(1-blendDay)**1.6;
-  for(const line of shorelines)line.material.opacity=line.userData.shorelineOpacity*(.49+.51*blendDay);
-  for(const lamp of lamps)lamp.material.opacity=lamp.userData.duskOpacity*(.13+.87*dusk);
-  if(mode==="sail"&&!dialog.open){
+  sky.material.uniforms.driftTime.value=time;
+  if(mode==="sail"&&!overlayOpen){
    if(target!==null&&tourLeg){
     const glide=advanceTourLeg(tourLeg,dt,speed,heading,yawRate,pos);
     ({speed,heading,yawRate}=glide);
@@ -1117,6 +1179,7 @@ function init(){
   wildlife.update(time,mode!=="chart",!reduced);
   petals?.update(time,view.position,mode==="sail"||mode==="land"||mode==="room"||mode==="intro",blendDay);
   for(const halo of lanternHalos)halo.quaternion.copy(view.quaternion);sky.visible=mode!=="chart";sky.position.copy(view.position);renderer.render(scene,view);
+  paintedLayout=layout;
   updateIslandCue(view);
   positionExhibits(view,now);
   if(mode==="room")refreshExhibitHover();
