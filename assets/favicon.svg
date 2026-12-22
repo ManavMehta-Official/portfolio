@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+ <style>@media(prefers-color-scheme:dark){.monogram{fill:#fff}}</style>
+ <g class="monogram" fill="#000">
+  <path d="M5 49V15h10.5l10.2 15.3L35.9 15H46v34H35.7V31L27 43.5h-3L15.3 31v18z"/>
+  <circle cx="55" cy="44" r="5"/>
+ </g>
+</svg>

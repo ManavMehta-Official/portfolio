@@ -1,0 +1,30 @@
+:root{color-scheme:light;--paper:#f5f1e8;--ink:#24221e;--muted:#555049;--rule:#d7cfc0;--green:#27584c;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);line-height:1.6}
+a{color:inherit;text-underline-offset:.24em}
+a:focus-visible{outline:2px solid var(--green);outline-offset:4px}
+.work-skip{position:fixed;top:12px;left:12px;padding:.5rem 1rem;background:white;transform:translateY(-200%)}
+.work-skip:focus{transform:none}
+.work-header,.work-main,.work-footer{max-width:1110px;margin-inline:auto;padding-inline:clamp(20px,5vw,64px)}
+.work-header{min-height:76px;display:flex;align-items:center;gap:10px;justify-content:space-between;border-bottom:1px solid var(--rule)}
+.work-home,.work-sail{display:inline-flex;align-items:center;gap:9px;font-weight:700;text-decoration:none}
+.work-sail,.work-links a{font-size:.88rem;color:var(--green)}
+.work-home img{border-radius:8px}
+.work-intro{margin-block:clamp(38px,7vw,80px)}
+.work-intro h1{font-size:clamp(43px,8.3vw,92px);line-height:1.03;letter-spacing:-.058em;margin:.08em 0 .18em}
+.work-intro>p:not(.work-kicker){max-width:61ch;font-size:clamp(17px,2vw,21px);color:var(--muted)}
+.work-kicker{font-size:.76rem;font-weight:760;letter-spacing:.05em;text-transform:uppercase;color:var(--green);margin:0}
+.work-links,.work-jump{display:flex;gap:8px 16px;flex-wrap:wrap}
+.work-jump{margin-bottom:18px}
+.work-jump a{font-size:.83rem;text-decoration:none;border:1px solid var(--rule);border-radius:999px;padding:.28rem .65rem}
+.work-jump a:hover{border-color:var(--green)}
+#selected-work{font-size:clamp(27px,4vw,39px);line-height:1.1;letter-spacing:-.035em;margin:0 0 19px}
+.work-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 36px}
+.work-project{border-top:1px solid var(--rule);padding-block:20px 24px;scroll-margin-block-start:24px;min-width:0}
+.work-project:target{border-top-color:var(--green)}
+.work-project h3{font-size:clamp(22px,3vw,30px);line-height:1.15;letter-spacing:-.035em;margin:5px 0}
+.work-project p:not(.work-kicker){margin:8px 0 0}
+.work-hook{font-weight:670}
+.work-project p:not(.work-kicker,.work-hook){color:var(--muted)}
+.work-footer{border-top:1px solid var(--rule);padding-block:20px 38px;font-size:.88rem}
+@media(max-width:650px){.work-grid{grid-template-columns:1fr}.work-header{min-height:64px}.work-home{font-size:.89rem}.work-sail{font-size:.75rem}}
