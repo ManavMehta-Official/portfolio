@@ -1508,3 +1508,56 @@ body:has(#world[data-lighting="day"]) #details[data-view]:not([data-view="picker
 }
 
 #details[data-view] .frame-visuals{display:flex;flex-direction:column;gap:22px}
+
+/* Techshila’s laptop opens a short campus case study, with the team at the end. */
+#details[data-view="scdev"]{width:min(1150px,calc(100% - 40px))}
+#details[data-view="scdev"] .portfolio-detail:not(:has(.detail-media)){
+ grid-template-columns:minmax(0,1fr);grid-template-rows:auto;grid-template-areas:"title" "notes";
+ row-gap:16px;padding-top:clamp(20px,3.4vw,42px);
+}
+.sc-workspace{display:grid;gap:clamp(23px,3.2vw,38px);min-width:0;color:#292621}
+.sc-intro{padding:clamp(15px,2.4vw,25px);background:#e7eaf0;border:1px solid #ccd2dc;border-radius:15px}
+.sc-kicker{display:block;color:#344c70;font-size:12px;font-weight:650;line-height:1.4;margin:0 0 8px}
+.sc-intro h4,.sc-section-head h4{font:650 clamp(19px,2.25vw,29px)/1.18 system-ui,sans-serif;letter-spacing:-.023em;margin:0 0 7px}
+#details[data-view="scdev"] .sc-intro p{max-width:75ch;color:#3c4150}
+.sc-process{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:14px 0 0;padding:0}
+.sc-process li{font-size:12px;font-weight:620;border-radius:99px;padding:5px 9px;background:#f8f9fb;color:#354568}
+.sc-section-head{margin-bottom:12px}
+#details[data-view="scdev"] .sc-section-head p{color:#514b45}
+.sc-project-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sc-project{border:1px solid #28231d29;border-radius:13px;padding:15px 14px;background:#fbf8f0}
+.sc-project h5{font:650 16px/1.22 system-ui,sans-serif;margin:8px 0 3px}
+#details[data-view="scdev"] .sc-project .sc-project-type{color:#4f4953;font-size:12px;font-weight:600;margin-bottom:6px}
+#details[data-view="scdev"] .sc-project p{font-size:14px;line-height:1.45}
+.sc-project-icon{display:inline-grid;place-items:center;color:#304e7a;background:#e2eafa;width:33px;height:33px;border-radius:10px}
+.sc-project-icon svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+.sc-wallet .sc-project-icon{color:#355544;background:#e4eee6}
+.sc-perm .sc-project-icon{color:#735025;background:#f4e7cb}
+.sc-revels .sc-project-icon{color:#58416f;background:#ede4f1}
+.sc-story-link{display:inline-flex;align-items:center;gap:5px;min-height:38px;font-size:13px;font-weight:620;text-decoration:underline;text-underline-offset:3px;margin-top:5px}
+.sc-team-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.sc-team-member{display:flex;align-items:center;gap:10px;padding:8px 11px;min-height:48px;text-decoration:none;border-radius:10px;border:1px solid #28231d29;background:#fbf8f0;min-width:0}
+.sc-team-member:hover{border-color:#344c70;background:#eaf0f8}
+.sc-story-link:focus-visible,.sc-team-member:focus-visible{outline:2px solid #344c70;outline-offset:2px}
+.sc-avatar{height:32px;width:32px;display:grid;place-items:center;border-radius:50%;font:650 12px/1 system-ui,sans-serif;flex:none}
+.sc-member-copy{display:grid;gap:2px;min-width:0;flex:1}
+.sc-member-copy strong{font-size:14px;overflow-wrap:anywhere}
+.sc-member-copy>span{font-size:12px;color:#514b45}
+.sc-team-arrow{color:#3f4960;display:flex;flex:none}
+@media(min-width:661px) and (pointer:fine){
+ #world[data-lighting] #island-panel[data-spot="room"] #exhibit-controls[data-show-workspace-list] #room-actions{display:grid;gap:6px}
+ #world[data-lighting] #exhibit-controls[data-show-workspace-list] #browse-exhibits{display:inline-flex;justify-content:center}
+}
+@media(max-width:700px){
+ #details[data-view="scdev"]{width:100%}
+}
+@media(max-width:525px){
+ .sc-project-grid,.sc-team-grid{grid-template-columns:minmax(0,1fr)}
+}
+
+#world#world #exhibit-pins button[data-sc-role="lead"]:not([data-highlighted]){
+ background:#e1edfa;color:#1e4169;border-color:#809cbb;
+}
+#world#world #exhibit-pins button[data-sc-role="projects"]:not([data-highlighted]){
+ background:#233750;color:#f6f9ff;border-color:#637a95;
+}

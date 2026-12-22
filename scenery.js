@@ -2350,11 +2350,26 @@ function scDevTechshila(town){
  forecourt(false);forecourt(true);
  const middle=group(g);middle.name="techshila-wall-core";
  inkBox(middle,0,1.450,.015,6.092,2.53,2.289,c.ink);
+ // Keep the matching façades intact. Only their mounts change: the panels
+ // rotate outward and their inner linings become decking, as in Playroom.
+ const deck=.218;
+ const folding=(name,x,z,axis,dir,start,width)=>{
+  const hinge=group(g,x,deck,z);hinge.name="techshila-wall-"+name;
+  hinge.userData.batchBoundary=true;hinge.userData.fold={axis,dir,start};
+  const lining=group(hinge);
+  // The lining faces the interior when closed and points up when the wall opens.
+  lining.rotation.y=axis==="z"?-dir*Math.PI/2:dir<0?Math.PI:0;
+  wallLining(lining,0,.02,width,2.43,0x775749);
+  lining.visible=false;lining.userData.batchBoundary=true;hinge.deckLining=lining;
+  return {hinge,face:group(hinge,-x,-deck,-z)};
+ };
+ const front=folding("front",0,1.33,"x",1,.13,6.37),back=folding("back",0,-1.30,"x",-1,.28,6.37);
+ const west=folding("west",-3.16,.015,"z",1,.21,2.73),east=folding("east",3.105,.015,"z",-1,.24,2.73);
  const bricks=[c.brick,0xb57256,0xa6614c,0xc07d60,0xaa624b,0x9a5c4a,c.brickDeep,0xb96d54];
  const panes=[0x384c58,0x4c6677,0x596d76,0x3b505b,0x67808d,0x435960,0x4a606b];
  // Both long sides repeat the glass, charcoal mullions and pale head/sill from the entrances.
  for(const direction of [-1,1]){
-  const side=group(g);side.name=direction<0?"techshila-west-glazing":"techshila-east-glazing";
+  const side=group(direction<0?west.face:east.face);side.name=direction<0?"techshila-west-glazing":"techshila-east-glazing";
   const at=direction*(direction<0?3.174:3.106);
   const dx=(z)=>at+direction*z;
   inkBox(side,dx(-.038),1.415,.015,.126,2.495,2.73,c.ink);
@@ -2377,8 +2392,9 @@ function scDevTechshila(town){
  tri([-.089,-.011],[-.019,-.089],[-.089,-.089]);
  tri([.019,-.089],[.089,-.011],[.089,-.089]);
  const lattice=new T.ExtrudeGeometry(tile,{depth:.041,bevelEnabled:false});
+ const rearFace=back.face;
  function elevation(back){
-  const facade=group(g,0,0,back?.030:0);facade.rotation.y=back?Math.PI:0;
+  const facade=group(back?rearFace:front.face,0,0,back?.030:0);facade.rotation.y=back?Math.PI:0;
   facade.name=back?"techshila-rear-elevation":"techshila-front-elevation";
   // The original asymmetrical brick bay stays on the left as seen from either entrance.
   inkBox(facade,-2.180,1.443,1.246,1.995,2.526,.210,c.mortar);
@@ -2449,7 +2465,8 @@ function scDevTechshila(town){
  }
  elevation(false);elevation(true);
  // A shallow uninterrupted pitched roof with terracotta seams and a wide pale soffit.
- const roof=group(g);roof.name="techshila-terracotta-roof";
+ const roofPivot=group(g,0,deck,0);roofPivot.userData.batchBoundary=true;
+ const roof=group(roofPivot,0,-deck,0);roof.name="techshila-terracotta-roof";
  inkBox(roof,0,2.903,.015,6.891,.137,3.490,c.cream);
  for(const z of [1.681,-1.651])box(roof,0,2.858,z,6.855,.067,.156,0xd5c4a9);
  for(const dir of [-1,1]){
@@ -2465,6 +2482,7 @@ function scDevTechshila(town){
  inkBox(roof,0,3.098,.013,6.915,.068,.178,c.tile);
  for(const x of [-3.318,3.318])box(roof,x,2.973,.010,.095,.090,3.376,c.roof);
  g.scDevSite=site;
+ g.foldout={roof:roofPivot,walls:[front.hinge,west.hinge,east.hinge,back.hinge],middle,deck};
  return g;
 }
 
@@ -4212,6 +4230,190 @@ function deccanFoldout(town,hall){
  }
  return {walls,roof,focus,prepare,furnish,setOpen};
 }
+function scDevFoldout(hall){
+ const {roof,walls,middle,deck}=hall.foldout;
+ const focus=group(hall,0,1.04,.37);
+ const ease=(a,b,u)=>T.MathUtils.smoothstep(u,a,b);
+ const ink=0x334350,oak=0xbc8a5c,trim=0xe2bf92,teal=0x477f90,cream=0xf3e9da;
+ let room,props=[];
+ function faceLaptop(p,x,y,z,w,tint,showcase=false){
+  const h=w*.64;
+  rounded(p,x,y,z,w,.050,w*.56,0x8b969b,.023);
+  rounded(p,x,y+.028,z+.055,w*.82,.012,w*.36,ink,.020);
+  for(let i=0;i<3;i++)box(p,x,y+.036,z+.01+i*w*.059,w*.57,.009,.010,0xb6c3c8);
+  const screen=group(p,x,y+.031,z-w*.219);screen.rotation.x=-.24;
+  rounded(screen,0,h*.5,0,w,h,.053,ink,.024);
+  rounded(screen,0,h*.52,.029,w*.865,h*.80,.015,0x283e4c,.014);
+  luminous(box(screen,0,h*.83,.041,w*.83,h*.090,.005,tint),tint);
+  if(showcase){
+   for(let i=0;i<3;i++){
+    const xx=(i-1)*w*.263;
+    rounded(screen,xx,h*.52,.043,w*.229,h*.41,.006,i%2?0x659a93:0x597e9e,.006);
+    box(screen,xx,h*.53,.049,w*.142,h*.045,.004,cream);
+    box(screen,xx,h*.45,.049,w*.105,h*.033,.004,0xd1edec);
+   }
+   box(screen,0,h*.246,.046,w*.74,h*.048,.004,0x90c0bc);
+  }else for(let i=0;i<4;i++)box(screen,(i%2-.5)*w*.078,h*(.67-i*.109),.043,w*(.60-i*.086),h*.033,.004,i%2?0xf4c888:tint);
+ }
+ function workbench(p,i){
+  const lead=!i;
+  const [shirt,skin,hair,accent,style]=[
+   [0x76a9ce,0xba825d,0x282326,0xf7c276,0],
+   [0xa05b48,0xb97d59,0x302526,0xf0a97f,1],
+   [0x355348,0xab7351,0x282422,0x84d3c1,2],
+   [0xd2a460,0xbd8965,0x342b27,0xefd17d,3],
+   [0xe0dccf,0xb78362,0x25252a,0xc6b5e7,4],
+  ][i];
+  const bench=group(p);bench.name="techshila-bench";
+  rounded(bench,0,.045,.06,1.66,.09,1.37,lead?0x2d5967:0x777d78,.055);
+  for(const x of [-.66,.66])for(const z of [.20,.69])rounded(bench,x,.310,z,.071,.44,.073,ink,.015);
+  rounded(bench,0,.55,.459,1.55,.10,.71,oak,.039);
+  const strip=box(bench,0,.546,.823,1.32,.031,.017,accent);
+  strip.material=new T.MeshBasicMaterial({color:accent,toneMapped:false});strip.userData.batchBoundary=true;
+  rounded(bench,0,.35,-.247,.62,.085,.54,0x546c76,.04);
+  rounded(bench,0,.58,-.51,.62,.40,.086,0x546c76,.04);
+  cyl(bench,0,.224,-.255,.068,.091,.32,ink,10);
+  faceLaptop(bench,.10,.614,.657,lead?.67:.57,accent);
+  rounded(bench,-.51,.617,.62,.25,.046,.21,0xd8c7a4,.015).rotation.y=-.18;
+  for(let j=0;j<3;j++)box(bench,-.51,.643,.572+j*.065,.158,.006,.013,0x998675);
+  cyl(bench,.565,.664,.601,.067,.063,.133,0xf4e5d2,12);
+  cyl(bench,.565,.733,.601,.052,.052,.008,0x634a42,12);
+  const mug=mesh(bench,new T.TorusGeometry(.052,.011,5,12),cream,.635,.67,.599);mug.rotation.y=.16;
+  // Sculptures lean toward the keyboard, with sleeves separated from their hands.
+  const person=group(p,0,0,-.192);
+  person.scale.setScalar(lead?1.13:1);
+  rounded(person,0,.562,.024,.51,.49,.331,shirt,.15).rotation.x=.12;
+  rounded(person,0,.435,.041,.45,.139,.36,0x405464,.055);
+  for(const sign of [-1,1]){
+   bough(person,[sign*.13,.424,.19],[sign*.156,.400,.43],.072,0x405464);
+   bough(person,[sign*.156,.4,.43],[sign*.164,.13,.446],.064,0x405464);
+   rounded(person,sign*.164,.116,.506,.156,.089,.196,ink,.039);
+   bough(person,[sign*.217,.679,.08],[sign*.271,.542,.339],.075,shirt);
+   bough(person,[sign*.271,.542,.339],[sign*.173,.615,.618],.060,shirt);
+   sphere(person,sign*.167,.616,.664,.063,skin).scale.set(.87,.55,1.18);
+  }
+  rounded(person,0,.757,.055,.21,.08,.197,style===1?accent:0xe7ded1,.027);
+  if(style===1||style===3)for(const sign of [-1,1]){
+   const seam=box(person,sign*.12,.624,.196,.031,.248,.011,style===3?0x805a3c:0x69372a);seam.rotation.z=sign*.13;
+  }
+  if(style===2){
+   box(person,0,.686,.198,.012,.152,.011,0x1e352e);
+   box(person,.012,.735,.205,.027,.031,.010,0x9fada1);
+  }
+  cyl(person,0,.809,.038,.102,.102,.143,skin,14);
+  const head=group(person,0,style===3?1.039:1.017,.057);head.rotation.set(-.13,[.11,.13,-.12,.21,-.19][i],(i===4?-.065:.025));
+  sphere(head,0,.001,0,lead?.212:.197,skin).scale.set(style===3?.94:1,1.06,.88);
+  for(const sign of [-1,1])sphere(head,sign*.177,-.016,-.001,.043,skin).scale.set(.70,1,.83);
+  sphere(head,0,.144,-.036,.174,hair).scale.set(1.06,style===2?.79:style===4?.51:.66,1);
+  sphere(head,0,.065,-.137,.122,hair).scale.set(1.49,1.05,.58);
+  const strands=style===1?[-.12,-.048,.036,.115]:style===2?[-.133,-.068,0,.072,.14]:[-.104,-.032,.042,.114];
+  for(const [j,px] of strands.entries()){
+   const wave=sphere(head,px,(style===4?.137:.157)+(style===1?.023:0)+(j%2)*.017,(style===4?.110:.092)+(j%2)*.018,.071,hair);
+   wave.scale.set(style===0?1.22:.88,style===2?.88:.76,.83);wave.rotation.z=(j-1.5)*.29;
+  }
+  for(const sign of [-1,1]){
+   sphere(head,sign*.075,.012,.155,.024,0x322c30).scale.set(.69,.65,.50);
+   const brow=box(head,sign*.075,.058,.153,.050,.011,.012,hair);brow.rotation.z=sign*.09;
+  }
+  sphere(head,0,-.031,.167,.031,skin).scale.set(.84,.85,1.25);
+  const mouth=box(head,0,-.086,.148,.055,.012,.009,0x7c4c3e);mouth.rotation.z=.080;
+  if(style===2){
+   for(const side of [-1,1]){
+    bough(head,[side*.102,-.106,.127],[side*.055,-.139,.133],.013,0x5e4939);
+    bough(head,[side*.106,-.109,.126],[side*.124,-.070,.126],.011,0x5e4939);
+   }
+   bough(head,[-.049,-.138,.139],[.049,-.138,.139],.014,0x5e4939);
+  }
+  if(style===0){
+   // Dark narrow frames, with open glass areas so the eyes stay visible.
+   for(const sign of [-1,1]){
+    const x=sign*.076,z=.174,w=.053,y=.011,h=.037,r=.010;
+    const lens=[[x-w+r,y-h],[x+w-r,y-h],[x+w,y-h+r],[x+w,y+h-r],
+     [x+w-r,y+h],[x-w+r,y+h],[x-w,y+h-r],[x-w,y-h+r]].map(([xx,yy])=>[xx,yy,z]);
+    lens.forEach((p,j)=>bough(head,p,lens[(j+1)%lens.length],.0055,0x34333b));
+   }
+   bough(head,[-.022,.022,.174],[.022,.022,.174],.006,0x34333b);
+   const sweep=sphere(head,-.061,.179,.081,.075,hair);
+   sweep.scale.set(1.93,.65,1.40);sweep.rotation.z=.29;
+  }
+  if(style===4)for(const sign of [-1,1]){
+   rounded(head,sign*.078,.017,.167,.118,.079,.023,0x292830,.014);
+   box(head,sign*.081,.032,.181,.067,.011,.004,0x484955);
+   if(sign===1)box(head,0,.025,.173,.045,.011,.014,0x292830);
+  }
+  const anchor=group(p,0,lead?1.244:1.125,-.055);
+  return {anchor,hit:head,setHighlighted:on=>strip.material.color.setHex(on?0xffefd2:accent)};
+ }
+ function furnish(){
+  if(room)return props;
+  room=group(hall);room.name="techshila-open-workspace";room.visible=false;room.userData.batchBoundary=true;
+  const floor=group(room);
+  inkBox(floor,0,.217,.015,6.45,.095,2.68,0xcdb69c);
+  for(let k=0;k<8;k++){
+   const z=-1.10+k*.315;
+   box(floor,0,.267,z,6.43,.008,.015,0x9d856c);
+   for(const x of [-2.10,-.7,.7,2.10])box(floor,x+(k%2?.28:0),.267,z+.156,.011,.006,.30,0xb29a81);
+  }
+  rounded(floor,0,.280,.319,2.14,.025,2.47,0x6b8b81,.15);
+  for(const x of [-.96,.96])box(floor,x,.294,.32,.025,.013,2.17,0xb5c7a8);
+  // Rear shelves carry plants, books, and the little shared pinboard.
+  for(const side of [-1,1]){
+   const rack=group(floor,side*2.94,.268,-1.15);
+   rounded(rack,0,.172,0,.47,.33,.33,0x78908e,.037);
+   for(let j=0;j<3;j++)box(rack,(j-1)*.116,.405,.036,.075,.15+j*.014,.11,[0xcd9b69,0x53798d,0xd3ccaf][j]).rotation.z=(j-1)*.12;
+   cyl(rack,.085,.54,-.049,.07,.055,.13,0xd1a57b,12);
+   for(let k=0;k<4;k++){
+    const leaf=sphere(rack,.085+(k%2-.5)*.102,.642+(k%2)*.03,-.068+(k-1.5)*.028,.064,k%2?0x80a078:0x597d65);
+    leaf.scale.set(.61,1.35,.84);leaf.rotation.z=(k%2?-.43:.44);
+   }
+  }
+  batchStatic(floor);
+  const positions=[[0,-.96],[-2.16,-.84],[2.16,-.84],[-2.20,1.50],[2.20,1.50],[0,1.49]];
+  for(const [i,[x,z]] of positions.entries()){
+   const obj=group(room,x,.276,z);
+   obj.name="techshila-"+["manav","praket","pragun","sarthak","lakshya","project-laptop"][i];
+   obj.userData.exhibitIndex=i;obj.userData.batchBoundary=true;
+   let anchor,setHighlighted;
+   if(i<5){
+    ({anchor,setHighlighted}=workbench(obj,i));
+   }else{
+    rounded(obj,0,.10,.033,1.56,.20,1.15,0x345e68,.095);
+    rounded(obj,0,.242,.033,1.51,.068,1.09,trim,.034);
+    const cue=box(obj,0,.156,.606,1.06,.031,.022,0xa6cfbc);
+    cue.material=new T.MeshBasicMaterial({color:0xa6cfbc,toneMapped:false});cue.userData.batchBoundary=true;
+    faceLaptop(obj,0,.298,.105,1.23,0x90c9bd,true);
+    anchor=group(obj,0,.648,.047);
+    setHighlighted=on=>cue.material.color.setHex(on?0xffedba:0xa6cfbc);
+   }
+   const corners=[];
+   // A narrower custom footprint leaves space between desks for labels.
+   for(const xx of (i<5?[-.75,.75]:[-.73,.73]))for(const y of [i<5?.30:.17,i===0?1.43:i<5?1.27:1.08])for(const zz of (i<5?[-.54,.79]:[-.42,.57]))corners.push(new T.Vector3(xx,y,zz));
+   batchStatic(obj);props.push({object:obj,anchor,corners,setHighlighted});
+  }
+  return props;
+ }
+ function prepare(){for(const wall of walls){batchStatic(wall.deckLining);batchStatic(wall);}batchStatic(roof);batchStatic(middle);batchStatic(hall);}
+ function setOpen(u){
+  const shrink=ease(.015,.39,u);
+  roof.visible=shrink<1;
+  roof.scale.set(1-.28*shrink,1-.997*shrink,1-.28*shrink);roof.position.y=deck-.16*shrink;
+  middle.visible=u<.22;middle.scale.y=1-.97*ease(.06,.22,u);
+  for(const wall of walls){
+   const {axis,dir,start}=wall.userData.fold;
+   wall.rotation[axis]=dir*Math.PI/2*ease(start,.92,u);
+   wall.deckLining.visible=u>start+.036;
+  }
+  if(room){
+   room.visible=u>.19;
+   const reveal=ease(.59,.95,u);
+   for(const {object} of props){
+    object.visible=reveal>.01;object.position.y=.276-.79*(1-reveal);
+   }
+  }
+ }
+ return {walls,roof,focus,prepare,furnish,setOpen};
+}
+
 function furnishFrameSet(inside,w,d){
  const ink=0x242630,brass=0xe5a35f,cream=0xffdfb4,red=0x944154,wood=0x805b47,metal=0x77737c;
  inside.name="frame-interior-backlot";
@@ -4303,7 +4505,8 @@ function openingBuilding(town,shell,i){
  if(i===4)return caseLabFoldout(shell);
  if(i===0)return casinoFoldout(town,shell);
  if(i===3)return studioFoldout(town,shell);
- if(i===1||i===2||i===9)town=shell.parent; // Keep the hinged shell aligned with its forecourt.
+ if(i===9)return scDevFoldout(shell);
+ if(i===1||i===2)town=shell.parent; // Keep the hinged shell aligned with its forecourt.
  const [w,d]=[[5.95,3.38],[5.53,2.79],[5.82,2.52],[4.43,2.59],[3.15,2.54],[3.74,2.09],[2.17,1.98],[5.76,3.04],null,[6.52,3.02]][i];
  const x=shell.position.x,z=shell.position.z;
  const focus=group(town,x,.72,z);

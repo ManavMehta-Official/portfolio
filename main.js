@@ -1,7 +1,7 @@
 import * as T from "three";
 import {nightSky,waterShader,seaVertexShader,waveGLSL,waterHeight} from "./night.js";
 import {planTourLeg,advanceTourLeg,sidewaysMooring,newCameraRig,updateCameraRig,arrivalPose,fitIslandChart,placeChartLabels,stepSteering,startDeparture,departureFrame,closestCameraShore,nearbyIslandIndex,exhibitPose,placeExhibitPills,placeGalleryPills,galleryFootprints,placeKeeperOverlays,keeperMeowDelay,joystickInput,islandCueIndex,islandCueBearing,placeIslandCue,moveHull,planHullRecoil,advanceHullRecoil} from "./navigation.js";
-import {projects,chartGroups,oviyaCollections} from "./projects.js";
+import {projects,chartGroups,oviyaCollections,scDevTeam} from "./projects.js";
 import {island,illum,boat,batchStatic,distantShore,lighthouseLamp,lighthouseAngle,bankAngle,waterWake,cherryFall,harborWildlife,harborGarden,harborGardenCollision,constrainToLagoon,setIslandDaylight,playroomLogo,islandCollision} from "./scenery.js";
 const el=id=>document.getElementById(id);
 const themeKey="portfolio-daylight";
@@ -138,7 +138,17 @@ function showCard(i,selected,trigger=document.activeElement){
  if(i===3)layout.append(detailImage(studioShots[0].image,studioShots[0].alt,"Selected work · digital ticket passes"));
  if(p[0]==="deccan")layout.append(detailImage(new URL("./assets/deccan-admin-dashboard.webp",import.meta.url),"Deccan Admin overview with user counts, 14-day activity charts, and recent audit events","Deccan · admin dashboard"));
  body.append(...source.childNodes);layout.append(body);a.append(layout);
- const view=i===4?"case-study":i===5?"skyclub":i===6?"lighthouse":"project";
+ if(p[0]==="scdev"){
+  const team=body.querySelector("[data-sc-team]");
+  for(const person of scDevTeam){
+   const tag=node("a","sc-team-member");tag.href=person.href;tag.target="_blank";tag.rel="noopener noreferrer";
+   const avatar=node("span","sc-avatar",person.initials);avatar.style.color=person.ink;avatar.style.background=person.tint;avatar.setAttribute("aria-hidden","true");
+   const copy=node("span","sc-member-copy");copy.append(node("strong","",person.fullName),node("span","",person.name==="Manav"?"Development Team Lead":"SC Dev teammate"));
+   const arrow=node("span","sc-team-arrow");arrow.innerHTML='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>';
+   tag.append(avatar,copy,arrow);team?.append(tag);
+  }
+ }
+ const view=i===4?"case-study":i===5?"skyclub":i===6?"lighthouse":p[0]==="scdev"?"scdev":"project";
  displayDetails(a,view,p[1]+" / "+(i===4?"Research paper":i===6?"About me":"Project details"),trigger);
 }
 el("close").addEventListener("click",()=>dialog.close());
@@ -430,7 +440,7 @@ function init(){
  function goInside(before=measurePanel()){
   if(mode!=="land")return;
   const p=projects[docked],cabinet=land[docked].cabinet,isFrame=docked===1,isPlayroom=docked===0,isStudio=docked===3,isLab=docked===4,isSky=docked===5,isHome=docked===6,isDeccan=p[0]==="deccan",isOviya=p[0]==="oviya",isSCDev=p[0]==="scdev";
-  const names=isFrame?["Film camera"]:isPlayroom?playroomGames.map(game=>game.name):isStudio?studioShots.map(shot=>shot.short):isLab?[p[3]]:isSky?[p[1]]:isDeccan?["Admin Dashboard","Deccan Ecommerce"]:isOviya?oviyaCollections.map(({name})=>name):isSCDev?["Dev workbench"]:isHome?["Ginger cat",...keeperProfiles.map(([label])=>label)]:p[6].map(([label])=>label);
+  const names=isFrame?["Film camera"]:isPlayroom?playroomGames.map(game=>game.name):isStudio?studioShots.map(shot=>shot.short):isLab?[p[3]]:isSky?[p[1]]:isDeccan?["Admin Dashboard","Deccan Ecommerce"]:isOviya?oviyaCollections.map(({name})=>name):isSCDev?[...scDevTeam.map(({name})=>name),"Campus projects"]:isHome?["Ginger cat",...keeperProfiles.map(([label])=>label)]:p[6].map(([label])=>label);
   const props=cabinet.furnish(names.length);
   const open={cabinet,props,names,isFrame,isPlayroom,isStudio,isLab,isSky,isHome,isDeccan,isOviya,isSCDev,meowUntil:0,nextMeow:isHome?performance.now()+1800+Math.random()*2500:Infinity,progress:reduced?1:0,closing:false,buttons:[],highlight:-1,pinsLayout:-1,pinSizes:[],leaders:[],pickables:props.filter((_,i)=>!isHome||i!==0).map(a=>a.object)};
   openBuilding=open;mode="room";ui();exhibitPins.replaceChildren();
@@ -440,14 +450,16 @@ function init(){
   el("exhibit-controls").toggleAttribute("data-airfield",isSky);
   el("exhibit-controls").toggleAttribute("data-keeper",isHome);
   el("exhibit-controls").toggleAttribute("data-deccan",isDeccan);
-  el("browse-exhibits").textContent=isOviya?"Collections":"Exhibits";
+  el("exhibit-controls").toggleAttribute("data-scdev",isSCDev);
+  el("exhibit-controls").removeAttribute("data-show-workspace-list");
+  el("browse-exhibits").textContent=isOviya?"Collections":isSCDev?"Workspace":"Exhibits";
   const story=el("studio-story");story.hidden=!isStudio;
   const leaders=document.createElementNS("http://www.w3.org/2000/svg","svg");
   leaders.classList.add("exhibit-leaders");leaders.setAttribute("aria-hidden","true");exhibitPins.append(leaders);
   el("exhibit-hint").textContent=isPlayroom
    ?"I built Playroom so friends could start game night with a single link. It runs right in the browser, with no app or account needed."
    :isStudio?"Six projects, one approach: make the next step obvious."
-   :isFrame?"Select the vintage film camera to explore the project.":isLab?"A working paper on Slice and how college-age users choose UPI apps.":isSky?"A runway, a parked plane, and a project about finding affordable flights.":isHome?"A warm place to stay. Find me around the web below.":isDeccan?"Two templates: one for the admin workspace, one for managing a product catalog.":isOviya?"Explore five handcrafted collections inside the lotus.":isSCDev?"A little workbench for the team that builds campus tools.":"Pick an object to explore.";
+   :isFrame?"Select the vintage film camera to explore the project.":isLab?"A working paper on Slice and how college-age users choose UPI apps.":isSky?"A runway, a parked plane, and a project about finding affordable flights.":isHome?"A warm place to stay. Find me around the web below.":isDeccan?"Two templates: one for the admin workspace, one for managing a product catalog.":isOviya?"Explore five handcrafted collections inside the lotus.":isSCDev?"Meet the team at their desks, or open the laptop for our campus projects.":"Pick an object to explore.";
   const instruction=el("exhibit-instruction");instruction.hidden=!isPlayroom;
   instruction.textContent=isPlayroom?"Choose a game to see it in action.":"";
   el("exhibit-title").dataset.mobileTitle=p[1];
@@ -455,8 +467,9 @@ function init(){
   names.forEach((label,i)=>{
    if(isHome&&i===0)return;
    const pin=document.createElement("button");
-   pin.type="button";pin.dataset.exhibitIndex=i;pin.title=label;pin.setAttribute("aria-label",label);if(open.isFrame||open.isPlayroom||open.isStudio||open.isLab||open.isSky||open.isHome||open.isDeccan||open.isOviya||open.isSCDev){
+   pin.type="button";pin.dataset.exhibitIndex=i;pin.title=label;pin.setAttribute("aria-label",isSCDev&&i<scDevTeam.length?"Open "+scDevTeam[i].fullName+" on LinkedIn":label);if(open.isFrame||open.isPlayroom||open.isStudio||open.isLab||open.isSky||open.isHome||open.isDeccan||open.isOviya||open.isSCDev){
     pin.className="game-exhibit-hit";
+    if(isSCDev)pin.dataset.scRole=i===0?"lead":i===scDevTeam.length?"projects":"teammate";
     const arrow=document.createElement("span");arrow.setAttribute("aria-hidden","true");
     if(open.isDeccan||open.isOviya)arrow.innerHTML='<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>';
     else arrow.textContent="↗";
@@ -492,6 +505,7 @@ function init(){
    const collection=oviyaCollections[index];
    if(collection)window.open(collection.href,"_blank","noopener,noreferrer");
   }
+  else if(openBuilding.isSCDev&&scDevTeam[index])window.open(scDevTeam[index].href,"_blank","noopener,noreferrer");
   else if(openBuilding.isDeccan&&index===1)showDeccanEcommerce(trigger);
   else showCard(docked,index,trigger);
  }
@@ -511,12 +525,12 @@ function init(){
    item.onclick=()=>{if(openBuilding===o)openExhibit(i,el("browse-exhibits"));};grid.append(item);
   });
   a.append(grid);
-  displayDetails(a,"picker",o.isPlayroom?"Playroom / Games":o.isStudio?"Design Studio / Artwork":o.isOviya?"House of Oviya / Collections":"Island / Exhibits",el("browse-exhibits"));
+  displayDetails(a,"picker",o.isPlayroom?"Playroom / Games":o.isStudio?"Design Studio / Artwork":o.isOviya?"House of Oviya / Collections":o.isSCDev?"Techshila / Workspace":"Island / Exhibits",el("browse-exhibits"));
  }
  el("browse-exhibits").onclick=showRoomPicker;
  function highlightExhibit(index){
   const o=openBuilding;
-  if(!o||!(o.isFrame||o.isPlayroom||o.isStudio||o.isLab||o.isSky||o.isHome||o.isDeccan||o.isOviya))return;
+  if(!o||!(o.isFrame||o.isPlayroom||o.isStudio||o.isLab||o.isSky||o.isHome||o.isDeccan||o.isOviya||o.isSCDev))return;
   const next=index??-1;
   if(o.highlight===next)return;
   const last=o.highlight;
@@ -587,7 +601,7 @@ function init(){
    if(bubble){
     meow.style.left=bubble.x+"px";meow.style.top=bubble.y+"px";
    }
-  }else if(o.isOviya||o.isFrame){
+  }else if(o.isOviya||o.isFrame||o.isSCDev){
    const art=galleryFootprints(o.props,view,width,height,work);
    const signature=[width,height,...art.flatMap(({left,right,top,bottom})=>[left,right,top,bottom]),
     ...anchors.flatMap(({x,y,width,height,hidden})=>[x,y,width,height,Number(hidden)]),
@@ -598,6 +612,7 @@ function init(){
     o.galleryPills=placeGalleryPills(anchors,art,width,height,blockers);
    }
    positions=o.galleryPills;
+   if(o.isSCDev)el("exhibit-controls").toggleAttribute("data-show-workspace-list",positions.some(p=>!p));
   }else positions=placeExhibitPills(anchors,width,height,blockers);
   positions.forEach((p,i)=>{
    const button=o.buttons[i],guide=o.leaders[i],anchor=anchors[i];
@@ -609,7 +624,7 @@ function init(){
    if(p.shifted){
     guide.setAttribute("x1",anchor.x);guide.setAttribute("y1",anchor.y);
     const dx=anchor.x-p.x,dy=anchor.y-p.y;
-    const ratio=(o.isOviya||o.isFrame)?Math.min(1,1/Math.max(Math.abs(dx)/(anchor.width/2),Math.abs(dy)/(anchor.height/2))):0;
+    const ratio=(o.isOviya||o.isFrame||o.isSCDev)?Math.min(1,1/Math.max(Math.abs(dx)/(anchor.width/2),Math.abs(dy)/(anchor.height/2))):0;
     guide.setAttribute("x2",p.x+dx*ratio);guide.setAttribute("y2",p.y+dy*ratio);
    }
   });
