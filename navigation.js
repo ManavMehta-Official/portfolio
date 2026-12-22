@@ -193,12 +193,21 @@ export function planTourLeg(start,dock,centers,heading){
   const leadDistance=moored?9.85:4.1;
   const lead=start.clone().add(new Vector3(Math.sin(heading)*leadDistance,0,Math.cos(heading)*leadDistance));
   const leadClear=waterLeg(start,lead,centers);
-  const leads=moored&&leadClear?[lead]:[start];
+  // A west-facing departure from Techshila to the Awards pavilion must
+  // round the tight southwest corner in open water, not turn across the
+  // shallows beside the old SC Dev dock or run beyond the harbor bank.
+  // Limit this authored harbor bend to those two piers and that heading.
+  const awardsCrossing=moored&&start.x>-39.5&&start.x< -37&&start.z>53&&start.z<54&&
+   dock.x>26&&dock.x<30&&dock.z>55&&dock.z<57&&Math.sin(heading)<-.96;
+  const harborBend=awardsCrossing?[
+   new Vector3(-41.2,0,start.z),new Vector3(-42.2,0,55.05),new Vector3(-40.8,0,56.30)
+  ]:[];
+  const leads=awardsCrossing?[harborBend.at(-1)]:moored&&leadClear?[lead]:[start];
   if(!moored&&start.distanceTo(arrivalLane)>9&&lead.distanceTo(arrivalLane)<start.distanceTo(arrivalLane)+.5&&leadClear)leads.push(lead);
   for(const from of leads){
    const points=routeAround(from,arrivalLane,centers,11.8);
    if(!points.length)continue;
-   const knots=[start.clone(),...(from===start?[]:[from]),...points,mooring.position];
+   const knots=[start.clone(),...(awardsCrossing?harborBend:from===start?[]:[from]),...points,mooring.position];
    const spaced=knots.filter((p,i)=>!i||p.distanceToSquared(knots[i-1])>1e-6);
    const samples=[{pos:spaced[0],distance:0}];
    const push=(p)=>{

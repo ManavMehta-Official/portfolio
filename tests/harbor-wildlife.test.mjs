@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Scene} from 'three';
-import {harborWildlife,harborGardenCenter,points} from '../scenery.js';
+import {harborWildlife,points} from '../scenery.js';
 test('harbor wildlife animates in open water and stays out of the chart',()=>{
  const scene=new Scene(),wildlife=harborWildlife(scene,()=>0);
  const {object,update}=wildlife;
@@ -15,7 +15,6 @@ test('harbor wildlife animates in open water and stays out of the chart',()=>{
   const ducks=object.children;
   for(let i=0;i<ducks.length;i++){
    assert.ok(points.every(([x,z])=>Math.hypot(ducks[i].position.x-x,ducks[i].position.z-z)>7.8));
-   assert.ok(Math.hypot(ducks[i].position.x-harborGardenCenter[0],ducks[i].position.z-harborGardenCenter[1])>4.3);
    for(let j=i+1;j<ducks.length;j++)assert.ok(ducks[i].position.distanceTo(ducks[j].position)>1.35);
   }
  }

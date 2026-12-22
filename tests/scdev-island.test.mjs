@@ -10,7 +10,7 @@ test("Student Council Dev is the tenth stop, with accessible mooring and the Tec
  const i=projects.findIndex(([id])=>id==="scdev");
  assert.equal(i,9);assert.equal(projects.length,points.length);
  const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
- assert(html.includes(">0/10<"));assert.match(html,/<article id="scdev"[\s\S]*?<h3>Student Council Dev<\/h3>/);
+ assert(html.includes(">0/11<"));assert.match(html,/<article id="scdev"[\s\S]*?<h3>Student Council Dev<\/h3>/);
  const scene=new Scene(),a=island(scene,i);
  assert(scene.getObjectByName("scdev-techshila"));
  const shores=points.map((_,j)=>islandCollision(j));

@@ -1,20 +1,21 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
-import {Scene,Vector3,Raycaster} from "three";
+import {Scene,Vector3,Raycaster,PerspectiveCamera} from "three";
 import {projects} from "../projects.js";
-import {harborGarden,harborGardenCenter,harborGardenCollision,island,islandCollision,points,constrainToLagoon} from "../scenery.js";
-import {hullClearance,moveHull,planTourLeg,advanceTourLeg,sidewaysMooring} from "../navigation.js";
+import {batchStatic,island,islandCollision,points,constrainToLagoon} from "../scenery.js";
+import {hullClearance,moveHull,planTourLeg,advanceTourLeg,sidewaysMooring,arrivalPose,galleryFootprints,placeGalleryPills} from "../navigation.js";
 
-test("the garden fills the open water without adding a destination or blocking the tour",()=>{
- const scene=new Scene(),garden=harborGarden(scene),shore=harborGardenCollision();
- assert(garden.getObjectByName("harbor-garden-arched-bridge"));
- assert.equal(garden.userData.facet,"scenic-harbor-garden");
- assert.equal(projects.length,10);assert.equal(points.length,10);
- assert.equal(garden.cabinet,undefined);
- const shores=points.map((_,i)=>islandCollision(i)).concat(shore);
+test("Achievements occupies the former garden with a solid shore and an eleventh guided stop",()=>{
+ assert.equal(projects[10][0],"achievements");
+ assert.equal(projects.length,11);assert.equal(points.length,11);assert.deepEqual(points[10],[28,48]);
+ const scene=new Scene(),awards=island(scene,10),shore=islandCollision(10);
+ assert(awards.object.getObjectByName("achievements-awards-pavilion"));
+ assert(awards.object.getObjectByName("island-theme-achievements"));
+ assert(!scene.getObjectByName("harbor-lantern-garden"));
+ const shores=points.map((_,i)=>islandCollision(i));
  for(const polygon of shore.contours)for(const [x,z] of polygon)assert(!constrainToLagoon(new Vector3(x,0,z)));
- const [x,z]=harborGardenCenter,pos=new Vector3(x,0,z+8);
- assert(moveHull(pos,Math.PI,Math.PI,14,shores).blocked,"the bridge and rocks are solid, not a pass-through");
+ const [x,z]=points[10],pos=new Vector3(x,0,z+8);
+ assert(moveHull(pos,Math.PI,Math.PI,14,shores).blocked,"the new jetty and reef are solid, not a pass-through");
  const docks=points.map(([x,z])=>new Vector3(x,0,z+8.3));
  let start={position:new Vector3(11,0,47),heading:-2.73};
  for(const [i,dock] of docks.entries()){
@@ -31,7 +32,7 @@ test("the garden fills the open water without adding a destination or blocking t
  }
 });
 
-test("each of the ten islands has a distinct exterior vignette",()=>{
+test("each of the eleven islands has a distinct exterior vignette",()=>{
  const scene=new Scene(),names=[];
  for(let i=0;i<projects.length;i++){
   const a=island(scene,i),theme=a.object.children.find(o=>o.name.startsWith("island-theme-"));
@@ -40,7 +41,7 @@ test("each of the ten islands has a distinct exterior vignette",()=>{
   assert(rendered>3,`visible decor on ${projects[i][1]}`);
   names.push(theme.name);
  }
- assert.equal(new Set(names).size,10);
+ assert.equal(new Set(names).size,11);
 });
 
 test("Frame’s rear production bay and its fixed loading apron are separate from the front",()=>{
@@ -57,4 +58,42 @@ test("Frame’s rear production bay and its fixed loading apron are separate fro
  const before=apron.getWorldPosition(new Vector3());
  a.cabinet.setOpen(1);scene.updateMatrixWorld(true);
  assert(apron.getWorldPosition(new Vector3()).distanceTo(before)<1e-8);
+});
+
+test("Achievement pavilion opens to four distinct, reachable exhibits without hidden objects",()=>{
+ const scene=new Scene(),{object,cabinet,center,dock}=island(scene,10),exhibits=cabinet.furnish(4);
+ const seen=o=>o?.visible&&(!o.parent||seen(o.parent));
+ assert.deepEqual(exhibits.map(({object})=>object.name),["gold","silver","bronze","certificates"].map(k=>"awards-exhibit-"+k));
+ assert.deepEqual(exhibits.map(({object})=>object.userData.exhibitIndex),[0,1,2,3]);
+ assert.equal(cabinet.walls.length,4);
+ cabinet.prepare();batchStatic(scene);cabinet.setOpen(0);scene.updateMatrixWorld(true);
+ assert(seen(cabinet.roof));assert(exhibits.every(({object})=>!seen(object)));
+ cabinet.setOpen(1);scene.updateMatrixWorld(true);
+ assert(!seen(cabinet.roof));assert(exhibits.every(({object})=>seen(object)));
+ assert(cabinet.walls.every(w=>Math.abs(Math.max(Math.abs(w.rotation.x),Math.abs(w.rotation.z))-Math.PI/2)<1e-8));
+ for(const [w,h] of [[320,568],[390,844],[667,420],[1200,800],[1366,900],[1920,1080]]){
+  const eye=new Vector3(),look=new Vector3(),cam=new PerspectiveCamera(55,w/h,.2,340),phone=w<661,work=new Vector3();
+  arrivalPose(center,dock,phone,eye,look);cabinet.interiorPose(eye,look,1,phone,w/h);
+  cam.position.copy(eye);cam.lookAt(look);cam.updateMatrixWorld();
+  const art=galleryFootprints(exhibits,cam,w,h,work);
+  assert(art.every(({left,right,top,bottom})=>left>12&&right<w-12&&top>60&&bottom<h-82));
+  const anchors=exhibits.map(({anchor},i)=>{
+   anchor.getWorldPosition(work).project(cam);
+   return {x:(work.x+1)*w/2,y:(1-work.y)*h/2,width:[110,113,118,110][i],height:26,hidden:work.z>=1};
+  });
+  const blockers=[{left:0,top:0,right:w,bottom:phone?64:75},
+   phone?{left:14,top:h-83,right:w-14,bottom:h-18}:{left:Math.max(16,w*.04),top:h-(h<500?128:168),right:Math.max(16,w*.04)+(h<500?585:350),bottom:h-16}];
+  assert.equal(placeGalleryPills(anchors,art,w,h,blockers).filter(Boolean).length,4,`all signs fit at ${w}×${h}`);
+  for(const {object:item,anchor} of exhibits){
+   const hit=[[0,0,0],[.091,-.13,0],[-.10,-.20,.047],[0,-.47,.18]].some(([x,y,z])=>{
+    anchor.getWorldPosition(work).add(new Vector3(x,y,z));
+    const ray=new Raycaster(eye,work.sub(eye).normalize());
+    let hit=ray.intersectObject(object,true).find(({object:o})=>o.isMesh&&seen(o))?.object;
+    while(hit&&hit!==item)hit=hit.parent;
+    return !!hit;
+   });
+   assert(hit,`${item.name} is not covered at ${w}×${h}`);
+  }
+ }
+ cabinet.setOpen(0);assert(seen(cabinet.roof));assert(exhibits.every(({object})=>!seen(object)));
 });

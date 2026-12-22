@@ -1594,13 +1594,38 @@ body:has(#world[data-lighting="day"]) #details[data-view]:not([data-view="picker
 .sc-team-photo-placeholder svg{width:17px;height:17px;fill:currentColor}
 .sc-project[data-sc-brand="revels"] .sc-project-brand{height:42px}
 
-.profile-award-rank[data-award="finalist"]{
- --metal-light:#e1fff5;--metal-mid:#9de2ce;--metal-rich:#5fbfae;
- --metal-edge:#308578;--metal-base:#4da697;--metal-ink:#134c43;
- --medal-ribbon:#219b86;--medal-ribbon-base:#1a6059;
+.profile-award-rank:is([data-award="finalist"],[data-award="recognition"]){
+ --metal-light:#f8f6f2;--metal-mid:#e1ded7;--metal-rich:#cbc7be;
+ --metal-edge:#a6a097;--metal-base:#b4aea4;--metal-ink:#383530;
+ --medal-ribbon:#79746b;--medal-ribbon-base:#514d46;
 }
-.profile-award-rank[data-award="recognition"]{
- --metal-light:#f6edff;--metal-mid:#dcc4f4;--metal-rich:#b898e2;
- --metal-edge:#8968b5;--metal-base:#a382cf;--metal-ink:#4a2e68;
- --medal-ribbon:#a36fd3;--medal-ribbon-base:#714c9b;
+
+/* Achievements pavilion: warm paper, with metal color reserved for podium finishes. */
+#details[data-view="achievements"]:not([data-view="picker"]) .portfolio-detail:not(:has(.detail-media)){display:block}
+#details[data-view="achievements"] .portfolio-detail h3{max-inline-size:none}
+.awards-intro{margin:0 0 22px;color:#5e554b;line-height:1.5}
+.award-gallery{display:grid;gap:14px}
+.award-exhibit{background:#fffaf2;border:1px solid #dfd6c8;border-radius:18px;padding:18px 20px;color:#302820;min-width:0}
+.award-heading{display:grid;grid-template-columns:1fr;gap:4px}
+.award-heading>.profile-award-rank{justify-self:start;margin-block-end:6px}
+.award-exhibit h4,.award-exhibit h5{margin:0;font-weight:700}
+.award-exhibit h4{font-size:1.12rem;line-height:1.3}
+.award-exhibit h5{font-size:.86rem;line-height:1.3}
+.award-exhibit p{margin:8px 0 0;color:#564d42;line-height:1.5}
+.award-heading>p{margin:0;font-size:.85rem}
+.award-credits{margin-top:14px}
+.award-credits ul{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:7px 0 0;padding:0}
+.award-credits li{padding:5px 9px;border-radius:999px;background:#ede7dc;color:#413a32;font-size:.8rem}
+.award-exhibit>.detail-link{margin-top:14px}
+.award-honours,.award-credentials{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0 16px;padding:0}
+.award-honours>div,.award-credentials li{display:grid;align-content:start;justify-items:start;gap:5px;border-radius:12px;background:#f2ece2;padding:11px;list-style:none}
+.award-credentials li>span,.award-honours p{color:#61564a;font-size:.79rem;margin:0}
+.award-credentials li strong,.award-honours strong{line-height:1.32}
+#world[data-lighting] #island-panel #exhibit-controls[data-awards] #browse-exhibits{display:inline-flex;justify-content:center;position:static;clip-path:none;overflow:visible;width:100%;height:auto;white-space:normal}
+@media(max-width:660px){
+ .award-exhibit{padding:14px}
+ .award-honours,.award-credentials{grid-template-columns:minmax(0,1fr)}
 }
+#details[data-view="achievements"]:not([data-view="picker"]){width:min(920px,calc(100% - 40px))}
+#details[data-view="achievements"] .award-gallery{margin-top:16px}
+@media(max-width:660px){#details[data-view="achievements"]:not([data-view="picker"]){width:100%}}
