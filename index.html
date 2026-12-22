@@ -4,20 +4,18 @@
     #harbor-loading{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 46%,#293955,#151b35 58%,#11172c 100%);color:#fff0d5;font-family:system-ui,sans-serif;text-align:center;opacity:1;transition:opacity .32s ease}
     #harbor-loading[hidden]{display:none}
     #harbor-loading[data-state="leaving"]{opacity:0;pointer-events:none}
-    .harbor-loader-title{font-size:clamp(26px,6vw,38px);font-weight:740;letter-spacing:-.045em;margin:10px 0 3px;line-height:1.14}
-    .harbor-loader-status{display:block;color:#c6deda;font-size:13px;min-height:20px;margin:0 0 13px}
-    .harbor-loader-work{color:#fff0d5;font-size:13px;text-underline-offset:4px;padding:8px;display:inline-block}
+    .harbor-loader-inner{position:relative;width:min(520px,87vw)}
+    .harbor-signature{display:block;width:100%;height:auto;overflow:visible}
+    .harbor-signature path{stroke-dasharray:1 1;stroke-dashoffset:1;animation:harbor-ink var(--time) linear var(--start) forwards}
+    #harbor-loading:is([data-ink="done"],[data-state="fallback"]) .harbor-signature path{animation:none;stroke-dashoffset:0}
+    .harbor-loader-help{position:absolute;top:calc(100% + 14px);width:100%;color:#c6deda;font-size:13px}
+    .harbor-loader-work{color:#fff0d5;text-underline-offset:4px;padding:8px;display:inline-block}
     .harbor-loader-work:focus-visible{outline:2px solid #bfffe5;outline-offset:2px}
-    .harbor-loader-illustration{display:block;width:min(250px,70vw);height:auto;margin:auto}
-    .harbor-loader-boat{transform-box:fill-box;transform-origin:center;animation:harbor-loader-rock 2.6s ease-in-out infinite}
-    .harbor-loader-wave{animation:harbor-loader-wave 2.6s ease-in-out infinite alternate}
-    .harbor-loader-wave:nth-child(2){animation-delay:-1s}
-    .harbor-loader-beacon{transform-origin:128px 34px;animation:harbor-loader-beacon 4s ease-in-out infinite alternate}
-    #harbor-loading[data-state="fallback"] :is(.harbor-loader-boat,.harbor-loader-wave,.harbor-loader-beacon){animation:none}
-    @keyframes harbor-loader-rock{0%,100%{transform:translate(-5px,1px) rotate(-5deg)}50%{transform:translate(6px,-5px) rotate(4deg)}}
-    @keyframes harbor-loader-wave{from{transform:translateX(-7px);opacity:.45}to{transform:translateX(7px);opacity:.9}}
-    @keyframes harbor-loader-beacon{from{transform:scaleX(.45);opacity:.24}to{transform:scaleX(1);opacity:.66}}
-    @media(prefers-reduced-motion:reduce){#harbor-loading,.harbor-loader-boat,.harbor-loader-wave,.harbor-loader-beacon{transition:none;animation:none}}
+    @keyframes harbor-ink{to{stroke-dashoffset:0}}
+    @media(prefers-reduced-motion:reduce){
+      #harbor-loading{transition:none}
+      .harbor-signature path{animation:none;stroke-dashoffset:0}
+    }
   </style>
   <link rel="stylesheet" href="./style.css"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script></head><body>
 <a class="skip" href="#project-directory" data-project-directory inert>Skip the 3D world</a>
@@ -202,38 +200,60 @@
 <dialog id="details" aria-labelledby="dtitle"><div class="dialogbar"><span id="details-kicker">THE COAST / PROJECTS</span><button id="close" type="button" aria-label="Close details"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="dcontent"></div></dialog>
 
 <section id="harbor-loading" aria-label="Loading Manav Mehta’s portfolio">
- <div>
-  <svg class="harbor-loader-illustration" viewBox="0 0 256 130" width="256" height="130" fill="none" aria-hidden="true">
-   <path class="harbor-loader-beacon" d="m128 34 97-20v41z" fill="#efcc83" opacity=".55"/>
-   <circle cx="128" cy="34" r="7" fill="#ffd68d"/>
-   <g class="harbor-loader-wave" stroke="#b0e7d6" stroke-linecap="round" stroke-width="2"><path d="M43 100q10-5 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0"/></g>
-   <g class="harbor-loader-wave" stroke="#729aa7" stroke-linecap="round" stroke-width="2"><path d="M72 112q10-4 20 0t20 0 20 0 20 0 20 0 20 0"/></g>
-   <g class="harbor-loader-boat">
-    <path d="M87 83h79l-13 14h-47z" fill="#e38671"/><path d="M105 91h49" stroke="#f6c6af" stroke-linecap="round"/>
-    <path d="M126 49v27m-4 6h34l-11-9h-19" stroke="#fff0d5" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>
-    <path d="M127 49h18l-7 5 7 5h-18z" fill="#bfffe5"/>
-   </g>
+ <div class="harbor-loader-inner">
+  <svg class="harbor-signature" viewBox="0 0 458 108" width="458" height="108" role="img" aria-label="Manav Mehta"
+    fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+   <!-- Hand-drawn centerlines in pen order: Manav Mehta, then the cross of the t. -->
+   <path pathLength="1" style="--start:90ms;--time:285ms" d="M12 78C24 72 33 51 44 27C39 45 35 63 34 75C46 61 57 42 70 28C64 45 56 68 62 74C66 79 74 72 82 65"/>
+   <path pathLength="1" style="--start:373ms;--time:123ms" d="M101 58C97 51 86 54 81 63C77 69 80 76 87 75C94 74 100 66 103 58C100 67 97 75 103 75C108 75 113 70 117 66"/>
+   <path pathLength="1" style="--start:495ms;--time:120ms" d="M117 66C121 62 125 55 126 54L120 75C127 64 134 53 140 55C147 56 135 74 142 75C148 75 152 69 157 65"/>
+   <path pathLength="1" style="--start:614ms;--time:117ms" d="M177 58C173 50 162 54 157 64C154 71 157 76 163 75C170 74 176 66 179 57C176 65 173 75 179 75C184 75 190 70 195 64"/>
+   <path pathLength="1" style="--start:730ms;--time:126ms" d="M195 64C198 60 201 56 203 54C199 60 196 74 201 75C207 76 218 61 219 54C220 50 216 52 216 56C216 62 222 62 229 57"/>
+   <path pathLength="1" style="--start:898ms;--time:275ms" d="M241 78C254 69 267 41 273 27C269 45 263 62 263 75C276 59 287 39 301 28C294 45 288 65 292 73C295 80 307 71 314 65"/>
+   <path pathLength="1" style="--start:1172ms;--time:123ms" d="M314 65C322 66 333 58 329 54C325 50 316 56 313 64C310 71 314 76 321 75C328 74 336 67 343 61"/>
+   <path pathLength="1" style="--start:1294ms;--time:135ms" d="M343 61C354 50 365 35 361 30C355 24 342 51 337 75C344 66 351 54 357 55C364 55 353 72 358 75C363 79 371 71 376 64"/>
+   <path pathLength="1" style="--start:1428ms;--time:99ms" d="M389 41C382 52 372 73 378 75C383 78 391 71 398 64"/>
+   <path pathLength="1" style="--start:1526ms;--time:152ms" d="M419 58C415 50 403 54 398 64C395 70 398 76 404 75C412 74 418 65 420 57C417 65 414 75 421 75C428 75 438 68 447 60"/>
+   <path id="harbor-ink-final" pathLength="1" style="--start:1700ms;--time:100ms" d="M371 55C378 54 388 51 397 51"/>
   </svg>
-  <p class="harbor-loader-title">Manav Mehta</p>
-  <span class="harbor-loader-status" role="status">Preparing the harbor…</span>
-  <a class="harbor-loader-work" href="./work/">Browse projects without 3D</a>
+  <div class="harbor-loader-help" hidden>
+   <p class="harbor-loader-status" role="status"></p>
+   <a class="harbor-loader-work" href="./work/">Browse projects without 3D</a>
+  </div>
  </div>
 </section>
 <script>
   (() => {
     const loader=document.getElementById("harbor-loading");
     const world=document.getElementById("world");
+    const motion=matchMedia("(prefers-reduced-motion: reduce)");
+    const finalStroke=document.getElementById("harbor-ink-final");
+    let ready=false, signed=motion.matches, revealed=false, inkTimer;
     const timer=setTimeout(()=>showFallback("The 3D world is taking a little longer."),12000);
+    if(!signed){
+      finalStroke.addEventListener("animationend",finishInk,{once:true});
+      motion.addEventListener("change",motionChanged);
+      // In case browser settings suppress animation events, do not trap visitors.
+      inkTimer=setTimeout(finishInk,4500);
+    }
+    function motionChanged(){if(motion.matches)finishInk();}
+    function finishInk(){
+      signed=true;
+      clearTimeout(inkTimer);
+      motion.removeEventListener("change",motionChanged);
+      finalStroke.removeEventListener("animationend",finishInk);
+      loader.dataset.ink="done";
+      reveal();
+    }
     function showFallback(text){
       loader.dataset.state="fallback";
+      loader.querySelector(".harbor-loader-help").hidden=false;
       loader.querySelector(".harbor-loader-status").textContent=text;
+      finishInk();
     }
-    document.addEventListener("harbor:error",()=>{
-      clearTimeout(timer);
-      showFallback("The 3D world couldn’t load on this device.");
-    },{once:true});
-    document.addEventListener("harbor:ready",()=>{
-      clearTimeout(timer);
+    function reveal(){
+      if(!ready||!signed||revealed)return;
+      revealed=true;
       const wasFocused=loader.contains(document.activeElement);
       world.inert=false;
       world.removeAttribute("aria-busy");
@@ -241,8 +261,17 @@
       loader.dataset.state="leaving";
       loader.inert=true;
       if(wasFocused)(document.querySelector("#opening:not([hidden]) #opening-projects")||world).focus({preventScroll:true});
-      if(matchMedia("(prefers-reduced-motion: reduce)").matches)loader.hidden=true;
+      if(motion.matches)loader.hidden=true;
       else setTimeout(()=>{loader.hidden=true},340);
+    }
+    document.addEventListener("harbor:error",()=>{
+      clearTimeout(timer);
+      showFallback("The 3D world couldn’t load on this device.");
+    },{once:true});
+    document.addEventListener("harbor:ready",()=>{
+      clearTimeout(timer);
+      ready=true;
+      reveal();
     },{once:true});
   })();
 </script>
