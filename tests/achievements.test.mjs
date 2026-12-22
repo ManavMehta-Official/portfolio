@@ -31,7 +31,7 @@ const exhibit=(id)=>read("index.html").split('data-award-exhibit="'+id+'"')[1].s
 test("M#, VaultOne and Freshline are three separate exhibits",()=>{
  const m=read("main.js");
  assert.match(m,/"Certificates","M#","VaultOne","Freshline"/);
- assert.match(exhibit(4),/one of 18 Core Committee members/);
+ assert.match(exhibit(4),/17-member Core Committee and a 29-member Organizing Committee/);
  assert.match(exhibit(4),/Build checkpoints/);
  assert.doesNotMatch(exhibit(4),/VaultOne|Freshline|More campus work/);
  for(const name of ["Dhruv Tewtia","Anmol Singh","Mayank Arora","Manav Mehta","Sai Darshith","Shrey Vashishth"])assert(exhibit(5).includes(name));
