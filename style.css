@@ -1605,7 +1605,7 @@ body:has(#world[data-lighting="day"]) #details[data-view]:not([data-view="picker
 #details[data-view="achievements"] .portfolio-detail h3{max-inline-size:none}
 .awards-intro{margin:0 0 22px;color:#5e554b;line-height:1.5}
 .award-gallery{display:grid;gap:14px}
-.award-exhibit{background:#fffaf2;border:1px solid #dfd6c8;border-radius:18px;padding:18px 20px;color:#302820;min-width:0}
+.award-exhibit{color:#302820;min-width:0}
 .award-heading{display:grid;grid-template-columns:1fr;gap:4px}
 .award-heading>.profile-award-rank{justify-self:start;margin-block-end:6px}
 .award-exhibit h4,.award-exhibit h5{margin:0;font-weight:700}
@@ -1617,9 +1617,6 @@ body:has(#world[data-lighting="day"]) #details[data-view]:not([data-view="picker
 .award-credits ul{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:7px 0 0;padding:0}
 .award-credits li{padding:5px 9px;border-radius:999px;background:#e9e1d4;color:#38332d;font-size:.8rem;box-shadow:inset 0 0 0 1px #d9cfc0}
 .award-exhibit>.detail-link{margin-top:14px}
-@media(max-width:660px){
- .award-exhibit{padding:14px}
-}
 #details[data-view="achievements"]:not([data-view="picker"]){width:min(920px,calc(100% - 40px))}
 #details[data-view="achievements"] .award-gallery{margin-top:16px}
 @media(max-width:660px){#details[data-view="achievements"]:not([data-view="picker"]){width:100%}}
@@ -1632,16 +1629,9 @@ body:has(#world[data-lighting="day"]) #details[data-view]:not([data-view="picker
 .campus-contributions dd{display:block;margin:4px 0 0;color:#5a5044;font-size:.88rem;line-height:1.46}
 @media(max-width:660px){.campus-contributions{grid-template-columns:minmax(0,1fr)}}
 
-/* The parent sheet is the card; keep individual competition details flat. */
-#details[data-view="achievements"] .award-podium{
- background:transparent;border:0;border-radius:0;padding:0 0 16px;
-}
-#details[data-view="achievements"] .award-podium+ .award-podium{
- border-top:1px solid #dcd3c5;padding-top:20px;
-}
-#details[data-view="achievements"] .award-gallery-single .award-exhibit{
- padding:0;background:transparent;border:0;border-radius:0;
-}
+/* Keep awards, certificates, and campus work directly on the detail sheet. */
+#details[data-view="achievements"] .award-gallery:not(.award-gallery-single){gap:26px}
+#details[data-view="achievements"] .award-exhibit + .award-exhibit{padding-top:12px}
 .award-heading .award-scope{
  display:flex;flex-wrap:wrap;align-items:baseline;gap:5px 10px;margin:3px 0 0;
 }
@@ -1690,4 +1680,34 @@ body:has(#world[data-lighting="day"]) #details[data-view]:not([data-view="picker
 @keyframes exhibit-pills-in{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){
  #exhibit-pins[data-revealed]{animation:none}
+}
+
+/* On mobile the tour spans the bottom edge; interiors need only one way out. */
+@media(max-width:660px),(pointer:coarse){
+ #world #arr-navigation{
+  left:0;right:0;bottom:0;width:100%;box-sizing:border-box;
+  padding:6px max(8px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+  border-radius:21px 21px 0 0;
+ }
+ #world[data-lighting] #island-panel[data-spot="room"],
+ #world[data-lighting] #island-panel[data-wide][data-spot="room"]{
+  inset:auto 0 0;width:100%;translate:none;
+  background:none;border:0;border-radius:0;box-shadow:none;
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+  animation:none;
+ }
+ #world[data-lighting] #island-panel[data-spot="room"] #exhibit-controls:not([hidden]){
+  position:relative;display:block;min-height:0;padding:0;animation:none;
+ }
+ #world[data-lighting] #island-panel[data-spot="room"] #exhibit-title{
+  position:absolute;width:1px;height:1px;padding:0;margin:-1px;
+  overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+ }
+ #world[data-lighting] #island-panel[data-spot="room"] #room-actions{display:block}
+ #world[data-lighting] #island-panel[data-spot="room"] #browse-exhibits{display:none}
+ #world[data-lighting] #island-panel[data-spot="room"] #out{
+  display:flex;width:100%;min-height:calc(52px + env(safe-area-inset-bottom));box-sizing:border-box;
+  padding:6px max(12px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  border-radius:17px 17px 0 0;font-size:14px;
+ }
 }
