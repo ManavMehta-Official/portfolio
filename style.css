@@ -1335,6 +1335,15 @@ body:has(#world[data-lighting="day"]) #details[data-view]{
 
 /* Project details open as a bottom-anchored editorial sheet. */
 #details[data-view]:not([data-view="picker"]){
+ font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+#details[data-view]:not([data-view="picker"]) :is(.detail-intro h3,.detail-section h4,.detail-notes strong){
+ font-family:inherit;font-synthesis:none;
+}
+#details[data-view]:not([data-view="picker"]) :is(.detail-section h4,.detail-notes strong){
+ font-weight:600;
+}
+#details[data-view]:not([data-view="picker"]){
  --detail-paper:#f5f1e8;--detail-ink:#201e1b;--detail-rule:#24211e35;
  position:fixed;inset:0 0 0;top:auto;margin:0 auto;
  width:min(1320px,calc(100% - 40px));max-width:100%;max-height:94svh;
@@ -1369,7 +1378,14 @@ body:has(#world[data-lighting="day"]) #details[data-view]:not([data-view="picker
 }
 #details[data-view]:not([data-view="picker"]) .detail-intro{grid-area:title;margin:0}
 #details[data-view]:not([data-view="picker"]) .detail-intro h3{
- margin:0;font-size:clamp(36px,6vw,92px);font-weight:790;letter-spacing:-.075em;line-height:.98;overflow-wrap:anywhere;
+ margin:0;font-size:clamp(34px,4.4vw,64px);font-weight:650;letter-spacing:-.035em;line-height:1.08;
+ text-wrap:balance;overflow-wrap:anywhere;
+}
+#details[data-view]:not([data-view="picker"]) .detail-intro[data-long-title] h3{
+ font-size:clamp(27px,3.45vw,48px);line-height:1.15;letter-spacing:-.025em;
+}
+#details[data-view]:not([data-view="picker"]) .detail-title-subtitle{
+ display:block;margin-top:.42em;font-size:.6em;font-weight:500;line-height:1.22;letter-spacing:-.015em;color:#514c44;
 }
 #details[data-view]:not([data-view="picker"]) .detail-grid{display:contents}
 #details[data-view]:not([data-view="picker"]) .detail-media{grid-area:media}
@@ -1399,7 +1415,8 @@ body:has(#world[data-lighting="day"]) #details[data-view]:not([data-view="picker
   grid-template-areas:"title" "media" "notes";
  }
  #details[data-view]:not([data-view="picker"]) .portfolio-detail:not(:has(.detail-media)){grid-template-areas:"title" "notes"}
- #details[data-view]:not([data-view="picker"]) .detail-intro h3{font-size:clamp(38px,10.5vw,64px)}
+ #details[data-view]:not([data-view="picker"]) .detail-intro h3{font-size:clamp(32px,8.7vw,49px)}
+ #details[data-view]:not([data-view="picker"]) .detail-intro[data-long-title] h3{font-size:clamp(26px,6.7vw,37px)}
 }
 @media(prefers-reduced-motion:reduce){
  #details[data-view]:not([data-view="picker"])[open]{animation:none}

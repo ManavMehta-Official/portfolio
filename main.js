@@ -47,6 +47,14 @@ function node(tag,cls,text){
 function detailHeading(title){
  const head=node("div","detail-intro");
  const h=node("h3","",title);h.id="dtitle";
+ const longTitle=title.length>34;
+ const separator=title.indexOf(" — ");
+ if(longTitle&&separator>0){
+  h.textContent=title.slice(0,separator);
+  h.append(document.createTextNode(" "),node("span","detail-title-subtitle",title.slice(separator+3)));
+ }else{
+  head.toggleAttribute("data-long-title",longTitle);
+ }
  head.append(h);return head;
 }
 function detailSection(title,copy){
@@ -429,8 +437,8 @@ function init(){
    ?"I built Playroom so friends could start game night with a single link. It runs right in the browser, with no app or account needed."
    :isStudio?"Six projects, one approach: make the next step obvious."
    :isLab?"A working paper on Slice and how college-age users choose UPI apps.":isSky?"A runway, a parked plane, and a project about finding affordable flights.":isHome?"A warm place to stay. Find me around the web below.":isDeccan?"Two templates: one for the admin workspace, one for managing a product catalog.":isOviya?"At the center of the lotus is a handcrafted décor display.":isSCDev?"A little workbench for the team that builds campus tools.":"Pick an object to explore.";
-  const instruction=el("exhibit-instruction");instruction.hidden=!(isPlayroom||isStudio);
-  instruction.textContent=isPlayroom?"Choose a game to see it in action.":isStudio?"Choose a project to see the design.":"";
+  const instruction=el("exhibit-instruction");instruction.hidden=!isPlayroom;
+  instruction.textContent=isPlayroom?"Choose a game to see it in action.":"";
   el("exhibit-title").dataset.mobileTitle=p[1];
   el("exhibit-title").textContent=docked===6?"Inside the keeper’s cottage":isSky?"SkyClub India hangar":"Inside "+p[1];
   names.forEach((label,i)=>{
