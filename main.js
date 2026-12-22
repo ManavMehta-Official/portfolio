@@ -66,17 +66,19 @@ function buildProjectDirectory(){
  const list=el("projectlist"),fragment=document.createDocumentFragment();
  const order=["playroom","studio","bitepay","deccan","scdev","frame","notes","skyclub","oviya","achievements","home"];
  const images={
-  playroom:playroomGames[0].image,studio:studioShots[0].image,
+  playroom:new URL("./assets/portfolio-poker-table.webp",import.meta.url),
   bitepay:new URL("./assets/portfolio-bitepay-card.webp",import.meta.url),
-  deccan:projectArtwork.deccan,frame:projectArtwork.frame,
+  frame:projectArtwork.frame,
+  notes:new URL("./assets/portfolio-telescope.webp",import.meta.url),
+  skyclub:new URL("./assets/portfolio-plane.webp",import.meta.url),
   oviya:new URL("./assets/portfolio-oviya-logo.webp",import.meta.url),
   achievements:new URL("./assets/portfolio-trophy.webp",import.meta.url),
   home:new URL("./assets/portfolio-lighthouse.webp",import.meta.url)
  };
- const motifs={
-  notes:'<rect x="66" y="14" width="43" height="56" rx="6"/><path d="M77 30h20m-20 11h20m-20 11h13m23-20h14m-7-7 7 7-7 7M59 54H45m7-7-7 7 7 7"/>',
-  skyclub:'<path d="m37 57 26-7 39-31c5-4 12-5 16-2 2 4-1 9-6 13L95 44l19 19-8 6-25-14-17 13-17 4 7-10Z"/><path stroke-dasharray="4 5" d="M26 72h18m67 4h38m-8-8 8 8-8 8"/>'
- };
+ const stub="M20 0H34C36 10 45 17 56 17H92C103 17 112 10 114 0H154C156 10 165 17 176 17H212C223 17 232 10 234 0H249Q269 0 269 20V416Q269 435 250 435H19Q0 435 0 416V20Q0 0 20 0Z";
+ const ticketClips=[137,445,754].map(x=>'<path d="'+stub+'" transform="translate('+x+' 42)"/>').join("");
+ const studioTickets='<svg viewBox="126 32 910 454" focusable="false"><defs><clipPath id="project-ticket-cutouts">'+ticketClips+'</clipPath></defs><image href="'+studioShots[0].image+'" width="1160" height="479" clip-path="url(#project-ticket-cutouts)"/></svg>';
+ const deccanGraph='<svg viewBox="0 0 260 126" width="260" height="126" focusable="false"><path d="M15 29H246M15 55H246M15 81H246M15 108H246" fill="none" stroke="#607b9b" stroke-opacity=".25" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="3 6"/><g fill="#aabccd"><rect x="28" y="76" width="24" height="32" rx="4"/><rect x="70" y="57" width="24" height="51" rx="4"/><rect x="112" y="67" width="24" height="41" rx="4"/><rect x="154" y="46" width="24" height="62" rx="4"/><rect x="196" y="29" width="24" height="79" rx="4" fill="#7898ba"/></g><path d="M20 78C38 78 55 53 76 55S110 69 129 61 167 37 181 37 213 26 230 15" fill="none" stroke="#2c5b8e" stroke-width="4" stroke-linecap="round"/><circle cx="230" cy="15" r="6" fill="#2c5b8e" stroke="#e9edf1" stroke-width="2"/></svg>';
  const blurbs={
   playroom:"A browser arcade for friends. One link, no accounts or installs.",
   studio:"Six interface designs, from concert passes to public services.",
@@ -114,8 +116,8 @@ function buildProjectDirectory(){
     const img=node("img");img.src=mark;img.alt="";img.decoding="async";img.loading="lazy";media.append(img);
    }
   }else{
-   media.classList.add("project-tile-motif");
-   media.innerHTML='<svg viewBox="0 0 174 88" width="174" height="88" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+motifs[key]+'</svg>';
+   media.classList.add("project-tile-vector");
+   media.innerHTML=key==="studio"?studioTickets:deccanGraph;
   }
   tile.append(media);
   tile.onclick=()=>showCard(index,undefined,tile);
