@@ -29,6 +29,10 @@ import(blob(${json(main)}.replace('from "three"','from "'+lib+'"').replace('./sc
   const offline=source.replace("<!-- portfolio-seo -->",
     '<meta name="robots" content="noindex"><meta name="description" content="'+description+'"><link rel="icon" href="'+inlineIcon+'">')
     .replaceAll('href="./work/"','href="'+canonical+'/work/"');
-  const html=offline.replace('<link rel="stylesheet" href="./style.css">',"<style>"+style+"</style>").replace(/<script type="importmap">.*?<\/script>/,"").replace('<script type="module" src="./main.js"></script>',()=>"<script type=\"module\">"+js+"</script>");
+  const html=offline.replace('<link rel="stylesheet" href="./style.css">',"<style>"+style+"</style>")
+    .replace(/<script type="importmap">.*?<\/script>/,"")
+    .replace('<link rel="modulepreload" href="./main.js">',"")
+    .replace('<script id="harbor-code" type="text/plain" data-src="./main.js"></script>',
+      ()=>'<script id="harbor-code" type="text/plain">'+js+'</script>');
   await writeFile("/tmp/Manav-The-Coast-3D.html","<!-- "+(await rd("dist/vendor/THREE-LICENSE.txt"))+" -->\n"+html);
 }
