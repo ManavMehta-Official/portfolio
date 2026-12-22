@@ -66,9 +66,8 @@ function buildProjectDirectory(){
  const list=el("projectlist"),fragment=document.createDocumentFragment();
  const order=["playroom","studio","bitepay","deccan","scdev","frame","notes","skyclub","oviya","achievements","home"];
  const images={
-  playroom:new URL("./assets/portfolio-poker-table.webp",import.meta.url),
   bitepay:new URL("./assets/portfolio-bitepay-card.webp",import.meta.url),
-  frame:projectArtwork.frame,
+  frame:new URL("./assets/portfolio-frame-camera.webp",import.meta.url),
   notes:new URL("./assets/portfolio-telescope.webp",import.meta.url),
   skyclub:new URL("./assets/portfolio-plane.webp",import.meta.url),
   oviya:new URL("./assets/portfolio-oviya-logo.webp",import.meta.url),
@@ -78,6 +77,11 @@ function buildProjectDirectory(){
  const stub="M20 0H34C36 10 45 17 56 17H92C103 17 112 10 114 0H154C156 10 165 17 176 17H212C223 17 232 10 234 0H249Q269 0 269 20V416Q269 435 250 435H19Q0 435 0 416V20Q0 0 20 0Z";
  const ticketClips=[137,445,754].map(x=>'<path d="'+stub+'" transform="translate('+x+' 42)"/>').join("");
  const studioTickets='<svg viewBox="126 32 910 454" focusable="false"><defs><clipPath id="project-ticket-cutouts">'+ticketClips+'</clipPath></defs><image href="'+studioShots[0].image+'" width="1160" height="479" clip-path="url(#project-ticket-cutouts)"/></svg>';
+ const seats=[[289,193,124,47,14],[18,245,126,48,13],[559,245,125,48,13],[18,567,126,47,13],[560,567,124,47,13],[289,623,124,50,14],[384,663,24,15,7]];
+ const holeCards=[[317,242],[352,242],[69,295],[104,295],[565,295],[600,295],[59,518],[94,518],[573,518],[608,518],[311,567],[353,567]];
+ const pokerClips='<rect x="48" y="244" width="607" height="378" rx="189"/>'+seats.map(([x,y,w,h,r])=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'"/>').join("")+holeCards.map(([x,y])=>'<rect x="'+x+'" y="'+y+'" width="'+(y===567?38:34)+'" height="'+(y===567?55:47)+'" rx="5"/>').join("");
+ // Cut out the table and its attached seats from the real Playroom demo hand.
+ const pokerTable='<svg viewBox="10 185 681 500" focusable="false"><defs><clipPath id="project-poker-cutout">'+pokerClips+'</clipPath></defs><image href="'+playroomGames[0].image+'" width="1030" height="785" clip-path="url(#project-poker-cutout)"/></svg>';
  const deccanGraph='<svg viewBox="0 0 260 126" width="260" height="126" focusable="false"><path d="M15 29H246M15 55H246M15 81H246M15 108H246" fill="none" stroke="#607b9b" stroke-opacity=".25" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="3 6"/><g fill="#aabccd"><rect x="28" y="76" width="24" height="32" rx="4"/><rect x="70" y="57" width="24" height="51" rx="4"/><rect x="112" y="67" width="24" height="41" rx="4"/><rect x="154" y="46" width="24" height="62" rx="4"/><rect x="196" y="29" width="24" height="79" rx="4" fill="#7898ba"/></g><path d="M20 78C38 78 55 53 76 55S110 69 129 61 167 37 181 37 213 26 230 15" fill="none" stroke="#2c5b8e" stroke-width="4" stroke-linecap="round"/><circle cx="230" cy="15" r="6" fill="#2c5b8e" stroke="#e9edf1" stroke-width="2"/></svg>';
  const blurbs={
   playroom:"A browser arcade for friends. One link, no accounts or installs.",
@@ -117,7 +121,7 @@ function buildProjectDirectory(){
    }
   }else{
    media.classList.add("project-tile-vector");
-   media.innerHTML=key==="studio"?studioTickets:deccanGraph;
+   media.innerHTML=key==="playroom"?pokerTable:key==="studio"?studioTickets:deccanGraph;
   }
   tile.append(media);
   tile.onclick=()=>showCard(index,undefined,tile);

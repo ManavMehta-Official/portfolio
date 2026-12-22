@@ -1844,7 +1844,7 @@ body:has(#details[open]) #project-directory[open]::backdrop{background:transpare
 }
 
 /* The selected subjects sit on the tiles, without a second image backplate. */
-#projectlist .project-tile:is([data-project="playroom"],[data-project="studio"],[data-project="deccan"],[data-project="notes"],[data-project="skyclub"]) .project-tile-media{
+#projectlist .project-tile:is([data-project="playroom"],[data-project="studio"],[data-project="deccan"],[data-project="frame"],[data-project="notes"],[data-project="skyclub"]) .project-tile-media{
  background:transparent;padding-inline:4px;
 }
 .project-tile-vector svg{
@@ -1853,3 +1853,6 @@ body:has(#details[open]) #project-directory[open]::backdrop{background:transpare
 #projectlist .project-tile[data-project="studio"] .project-tile-vector svg{max-width:460px}
 #projectlist .project-tile[data-project="deccan"] .project-tile-vector svg{max-width:280px}
 #projectlist .project-tile:is([data-project="notes"],[data-project="skyclub"]) .project-tile-media img{max-width:min(100%,230px)}
+
+#projectlist .project-tile[data-project="playroom"] .project-tile-vector svg{max-width:410px}
+#projectlist .project-tile[data-project="frame"] .project-tile-media img{max-width:min(100%,230px)}
