@@ -1873,13 +1873,14 @@ body:has(#details[open]) #project-directory[open]::backdrop{background:transpare
 #opening .opening-links svg{flex:none}
 #opening .opening-links a#opening-projects{padding-inline:14px}
 #opening .opening-role{
- color:#d5faeb;font-size:clamp(19px,1.95vw,30px);font-weight:780;
+ display:block;color:#d5faeb;font-size:clamp(23px,2.34vw,46px);font-weight:780;
  line-height:1.15;letter-spacing:-.023em;text-shadow:0 2px 10px #0e142ceb;
 }
-#opening .opening-role::before{opacity:.92}
+#opening .opening-role::before{content:none}
 @media(max-width:660px){
  .opening-links{gap:6px}
  #opening .opening-links a{font-size:13px}
- #opening .opening-role{font-size:clamp(19px,4.8vw,23px)}
+ #opening .opening-role{font-size:clamp(22px,5.6vw,29px)}
+ #opening .opening-deck{max-width:min(295px,calc(100% - 44px))}
 }
 @media(prefers-reduced-motion:reduce){#opening .opening-links a{transition:none}}
