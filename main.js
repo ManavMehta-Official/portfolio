@@ -550,8 +550,8 @@ function init(){
   el("exhibit-controls").toggleAttribute("data-scdev",isSCDev);
    el("exhibit-controls").toggleAttribute("data-awards",isAwards);
   el("exhibit-controls").removeAttribute("data-show-workspace-list");
-  el("browse-exhibits").textContent=isOviya?"Collections":isSCDev?"Workspace":isAwards?"Browse awards":"Exhibits";
-  el("browse-exhibits").hidden=isAwards&&touring;
+  el("browse-exhibits").textContent=isOviya?"Collections":isSCDev?"Workspace":"Exhibits";
+  el("browse-exhibits").hidden=isAwards;
   const story=el("studio-story");story.hidden=!isStudio;
   const leaders=document.createElementNS("http://www.w3.org/2000/svg","svg");
   leaders.classList.add("exhibit-leaders");leaders.setAttribute("aria-hidden","true");exhibitPins.append(leaders);
@@ -609,7 +609,7 @@ function init(){
   else showCard(docked,index,trigger);
  }
  function showRoomPicker(){
-  const o=openBuilding;if(mode!=="room"||!o||o.closing)return;
+  const o=openBuilding;if(mode!=="room"||!o||o.closing||o.isAwards)return;
   const a=node("article","entry portfolio-detail room-picker");
   a.append(detailHeading(projects[docked][1]));
   a.append(node("p","room-picker-intro",el("exhibit-hint").textContent));
@@ -624,7 +624,7 @@ function init(){
    item.onclick=()=>{if(openBuilding===o)openExhibit(i,el("browse-exhibits"));};grid.append(item);
   });
   a.append(grid);
-  displayDetails(a,"picker",o.isPlayroom?"Playroom / Games":o.isStudio?"Design Studio / Artwork":o.isOviya?"House of Oviya / Collections":o.isSCDev?"Techshila / Workspace":o.isAwards?"Achievements / Exhibits":"Island / Exhibits",el("browse-exhibits"));
+  displayDetails(a,"picker",o.isPlayroom?"Playroom / Games":o.isStudio?"Design Studio / Artwork":o.isOviya?"House of Oviya / Collections":o.isSCDev?"Techshila / Workspace":"Island / Exhibits",el("browse-exhibits"));
  }
  el("browse-exhibits").onclick=showRoomPicker;
  function highlightExhibit(index){

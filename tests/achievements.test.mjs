@@ -105,3 +105,10 @@ test("Certificates form one list without subheadings and retain all issuers and 
  assert.equal((wall.match(/<time datetime="\d{4}-\d{2}"/g)??[]).length,8);
  assert.equal((wall.match(/class="award-record-copy"/g)??[]).length,10);
 });
+
+test("Achievements never shows the Browse awards shortcut in either sailing mode",()=>{
+ const main=read("main.js");
+ assert.match(main,/el\("browse-exhibits"\)\.hidden=isAwards;/);
+ assert.doesNotMatch(main,/Browse awards/);
+ assert.doesNotMatch(read("style.css"),/\[data-awards\] #browse-exhibits/);
+});
