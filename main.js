@@ -599,7 +599,10 @@ function init(){
   else setTimeout(()=>{opening.hidden=true;world.dataset.opening="closed";},1670);
  }
  el("opening-tour").onclick=e=>{e.stopPropagation();enterHarbor(true)};
- opening.addEventListener("click",()=>enterHarbor());
+ opening.addEventListener("click",e=>{
+  if(e.defaultPrevented||e.target.closest(".opening-links"))return;
+  enterHarbor();
+ });
  function scrollTour(direction){
   if(mode==="intro"&&direction>0){enterHarbor(true);return true}
   if(!touring||mode!=="land"||performance.now()<tourScrollAt)return false;
@@ -1029,6 +1032,7 @@ function init(){
   const angle=Math.hypot(dx,dy)>2?Math.atan2(dx,-dy):bearing;
   cueArrow.style.transform="rotate("+angle.toFixed(4)+"rad)";
  }
+ let firstFrame=true;
  function loop(now){
   requestAnimationFrame(loop);
   const frameSpacing=previousTick?now-previousTick:0;previousTick=now;
@@ -1179,6 +1183,10 @@ function init(){
   wildlife.update(time,mode!=="chart",!reduced);
   petals?.update(time,view.position,mode==="sail"||mode==="land"||mode==="room"||mode==="intro",blendDay);
   for(const halo of lanternHalos)halo.quaternion.copy(view.quaternion);sky.visible=mode!=="chart";sky.position.copy(view.position);renderer.render(scene,view);
+  if(firstFrame){
+   firstFrame=false;
+   document.dispatchEvent(new Event("harbor:ready"));
+  }
   paintedLayout=layout;
   updateIslandCue(view);
   positionExhibits(view,now);
@@ -1187,4 +1195,4 @@ function init(){
  }
  ui();requestAnimationFrame(loop);
 }
-try{init()}catch(err){el("opening").hidden=true;delete world.dataset.opening;world.querySelector(".actions").inert=false;el("fallback").hidden=false;el("startTour").hidden=true;el("chart").hidden=true;el("day-night").hidden=true;console.warn("3D world unavailable",err)}
+try{init()}catch(err){el("opening").hidden=true;delete world.dataset.opening;world.querySelector(".actions").inert=false;el("fallback").hidden=false;el("startTour").hidden=true;el("chart").hidden=true;el("day-night").hidden=true;document.dispatchEvent(new Event("harbor:error"));console.warn("3D world unavailable",err)}

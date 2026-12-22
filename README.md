@@ -10,7 +10,7 @@ npm run build
 npm run preview
 ```
 
-This is a dependency-light static site: Three.js, native ES modules and a Node build script. No application backend, API keys, or visitor accounts. Deploy the generated `dist/` directory. For Vercel use the Other framework preset, `npm run build`, and output directory `dist`. The `dist` folder bundled in the source ZIP can also be hosted as-is. The separate single-file HTML preview inlines the same site for offline viewing.
+This is a dependency-light static site: Three.js, native ES modules and a Node build script. The public portfolio works without visitor accounts or a backend. The optional private page-view dashboard uses separate server functions. Deploy the generated `dist/` directory for static-only hosting. For Vercel use the Other framework preset, `npm run build`, and output directory `dist`. The `dist` folder bundled in the source ZIP can also be hosted as-is. The separate single-file HTML preview inlines the same site for offline viewing.
 
 - **Sail immediately:** WASD or arrows to steer, Space to boost, drag the water or use touch controls.
 - **Chart:** tap a named island, then the boat navigates to its dock. Steer at any point to take over.
@@ -26,6 +26,37 @@ The build generates a no-JavaScript portfolio at `/work/`, `robots.txt`, a sitem
 
 The social image is a 1200 × 630 render of the opening world. It lives at `assets/portfolio-share.jpg`.
 
-## Vercel Web Analytics
+## Private page-view analytics
 
-Enable **Web Analytics** in the portfolio project's Vercel Analytics tab before deploying to production. Production builds include the deferred Vercel script on the interactive homepage and `/work/`; previews, local builds, and the portable HTML export do not send page views. There are no custom events. After launch, verify that `/_vercel/insights/script.js` loads and that a normal page visit appears in the [Analytics dashboard](https://vercel.com/manavmehtaofficials-projects/portfolio/analytics).
+The site uses a first-party, cookieless counter rather than Vercel Web Analytics.
+The only records in Redis are aggregate counts by day (India Standard Time) and page
+(`/` or `/work/`). Application-level analytics does not store IP addresses, referrers,
+user agents, query strings, or IDs. It honours GPC and DNT where available.
+Page views are visible browser page loads, not unique visitors; reloads count,
+and opening projects within the same page doesn't. Some JavaScript-capable bots
+may still count. Preview and portable visits are not collected.
+
+### Enable it on the existing host
+
+1. Create a dedicated [Upstash Redis database](https://upstash.com/docs/redis/overall/getstarted)
+   and copy its REST URL and standard REST token from **Connect → REST**.
+2. In the portfolio project's Vercel **Settings → Environment Variables**, add
+   `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, and `ANALYTICS_PASSWORD`
+   to **Production**. Generate a random password of 24–128 characters in your
+   password manager (do not put it in Git or send it in chat). The username is `manav`.
+   For a read-only preview of the dashboard, use a separate Redis database and
+   different password scoped to Preview; preview deployments never record views.
+3. Redeploy. Visit the canonical portfolio normally, then open `/analytics`
+   and sign in. It shows today, rolling 7 and 30 days (both include today), and
+   lifetime from when the new counter starts. Past Vercel counts are not migrated.
+   Without credentials, the page does not expose counts or get listed in search.
+4. Disable the old **Web Analytics** toggle in Vercel. This code already removes
+   its browser script. The portfolio can remain on Vercel; only the tracker changes.
+
+If changing the primary domain, set `PORTFOLIO_SITE_URL` to its full HTTPS origin
+in the production environment. The endpoint rejects collection from other origins.
+This is a lightweight counter, not abuse-proof traffic measurement. If a
+launch draws unusual automated traffic, monitor the Redis quota and consider
+rate limiting at the hosting layer.
+
+Run the focused tests with `node --test tests/seo.test.mjs tests/pageviews.test.mjs`.

@@ -43,14 +43,14 @@ test("preview URLs are out of the index and cannot replace the production canoni
  });
 });
 
-test("Vercel Web Analytics is loaded once per document, in production only",async()=>{
+test("First-party page counter is loaded once per document, in production only",async()=>{
  for(const env of [{VERCEL_ENV:"production"},{VERCEL_ENV:"preview"},{VERCEL_ENV:"development"},{}]){
   await withOutput(env,async read=>{
    for(const path of ["index.html","work/index.html"]){
     const html=await read(path);
-    const analytics=html.match(/<script defer src="\/_vercel\/insights\/script\.js"><\/script>/g)??[];
+    const analytics=html.match(/<script defer src="\/pageviews\.js"><\/script>/g)??[];
     assert.equal(analytics.length,Number(env.VERCEL_ENV==="production"),path);
-    if(analytics.length)assert.ok(html.indexOf("window.va=")<html.indexOf(analytics[0]));
+    assert.doesNotMatch(html, /_vercel\/insights|window\.va=/);
    }
   });
  }

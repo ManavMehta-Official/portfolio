@@ -52,8 +52,7 @@ function webHead({canonical,shared,preview,analytics},path,title,summary,schema)
       "twitter:image":image,"twitter:image:alt":shareAlt}).map(([key,value])=>`<meta name="${key}" content="${e(value)}">`),
     `<script type="application/ld+json">${json(schema)}</script>`,
     ...(analytics?[
-      '<script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments);};</script>',
-      '<script defer src="/_vercel/insights/script.js"></script>'
+      '<script defer src="/pageviews.js"></script>'
     ]:[])
   ].join("\n  ");
 }
