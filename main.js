@@ -14,7 +14,7 @@ document.querySelectorAll("[data-project-directory]").forEach(link=>link.onclick
  e.preventDefault();
  if(directory.open)return;
  directoryFocus=link;
- if(!el("projectlist").childElementCount)el("projectlist").append(cardSource.cloneNode(true));
+ if(!el("projectlist").childElementCount)buildProjectDirectory();
  directory.showModal();el("close-directory").focus();
 });
 el("close-directory").onclick=()=>directory.close();
@@ -56,6 +56,44 @@ const scPortraits={
 let focusBack=null;
 function node(tag,cls,text){
  const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n;
+}
+function buildProjectDirectory(){
+ const list=el("projectlist"),fragment=document.createDocumentFragment();
+ const order=["playroom","studio","bitepay","deccan","scdev","frame","notes","skyclub","oviya","achievements","home"];
+ const features={playroom:playroomGames[3].image,studio:studioShots[0].image};
+ const blurbs={
+  playroom:"A browser arcade for friends. One link, no accounts or installs.",
+  studio:"Six interface designs, from concert passes to public services.",
+  bitepay:"A digital food wallet and QR checkout for Revels 2026.",
+  deccan:"Starter templates for admin dashboards and e-commerce.",
+  scdev:"Meet the team building digital tools for MIT Manipal.",
+  frame:"What film metadata, plots, and posters can tell us about box office.",
+  notes:"How college-age users choose their everyday UPI app.",
+  skyclub:"A web project for finding affordable flights.",
+  oviya:"A storefront for handcrafted Indian décor.",
+  achievements:"Competition wins, certificates, and the teams behind them.",
+  home:"My experience, interests, and links around the web."
+ };
+ for(const key of order){
+  const index=projects.findIndex(project=>project[0]===key);
+  const [,title,category]=projects[index];
+  const tile=node("button","project-tile");tile.type="button";
+  tile.dataset.project=key;tile.setAttribute("aria-haspopup","dialog");
+  const label="project-tile-title-"+key;tile.setAttribute("aria-labelledby",label);
+  const top=node("span","project-tile-top");
+  const arrow=node("span","project-tile-arrow");arrow.setAttribute("aria-hidden","true");
+  arrow.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M8 6h10v10"/></svg>';
+  top.append(node("span","project-tile-category",category),arrow);
+  const heading=node("span","project-tile-title",title);heading.id=label;
+  tile.append(top,heading,node("span","project-tile-copy",blurbs[key]));
+  if(features[key]){
+   const media=node("span","project-tile-media"),img=node("img");
+   img.src=features[key];img.alt="";img.decoding="async";media.append(img);tile.append(media);
+  }
+  tile.onclick=()=>showCard(index,undefined,tile);
+  fragment.append(tile);
+ }
+ list.append(fragment);
 }
 function detailHeading(title){
  const head=node("div","detail-intro");
@@ -99,15 +137,15 @@ function showPlayroomGame(i,trigger=document.activeElement){
  body.append(detailLink("Play "+game.name,"https://playroom-alpha.vercel.app/"+game.path+"/"));
  layout.append(body);a.append(layout);displayDetails(a,"playroom","Playroom / Game gallery",trigger);
 }
-function showPlayroomOverview(){
+function showPlayroomOverview(trigger=document.activeElement){
  const a=node("article","entry portfolio-detail");
  a.append(detailHeading("Playroom"));
  const layout=node("div","detail-grid");
  layout.append(detailImage(playroomGames[3].image,playroomGames[3].alt,"Four in a Row · a round in progress"));
  const body=node("div","detail-notes");
  body.append(detailSection("What it is",playroomOverview.what),detailSection("Why I built it",playroomOverview.why),detailSection("How it works",playroomOverview.how));
- body.append(detailLink("Open Playroom","https://playroom-alpha.vercel.app/"));
- layout.append(body);a.append(layout);displayDetails(a,"playroom","Playroom / Project details");
+ body.append(detailLink("Open Playroom","https://playroom-alpha.vercel.app/"),detailLink("Source on GitHub",projects[0][6][1][1]));
+ layout.append(body);a.append(layout);displayDetails(a,"playroom","Playroom / Project details",trigger);
 }
 function showStudioShot(i,trigger=document.activeElement){
  const shot=studioShots[i];if(!shot)return;
@@ -192,7 +230,7 @@ function showAwards(selected,trigger){
 }
 function showCard(i,selected,trigger=document.activeElement){
  if(projects[i]?.[0]==="achievements"){showAwards(selected,trigger);return;}
- if(i===0){showPlayroomOverview();return;}
+ if(i===0){showPlayroomOverview(trigger);return;}
  const p=projects[i],source=cardSource.getElementById(p[0]).cloneNode(true);
  const title=i===4?p[3]:i===6?"Manav Mehta":source.querySelector("h3").textContent;
  if(i===4)source.querySelector(".case-subtitle")?.remove();

@@ -164,9 +164,6 @@
 #opening h1 span{padding-left:.43em}
 #world #opening-tour{justify-self:start;background:#191b39d9;color:#faedda;border-color:#b48f9e;box-shadow:0 2px 0 #19162e;min-height:42px}
 #world #opening-tour:hover,#world #startTour:hover{background:#3a3153}
-#project-directory{width:min(960px,calc(100% - 24px))}
-#project-directory #projectlist{padding:12px}
-#project-directory footer{padding:3px 14px 14px;font-size:12px}
 #tour-scroll-hint{font:650 11px/1.4 var(--mono);margin:0 0 10px}
 @media(max-width:660px){
  #opening h1{font-size:clamp(39px,11.65vw,77px)}
@@ -1710,4 +1707,92 @@ body:has(#world[data-lighting="day"]) #details[data-view]:not([data-view="picker
   padding:6px max(12px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
   border-radius:17px 17px 0 0;font-size:14px;
  }
+}
+
+/* The directory uses the same editorial sheet as the project details. */
+#project-directory{
+ --directory-paper:#f5f1e8;--directory-ink:#201e1b;--directory-rule:#d8d0c2;
+ --directory-gutter:clamp(18px,4vw,65px);
+ position:fixed;inset:auto 0 0;margin:0 auto;box-sizing:border-box;
+ width:min(1320px,calc(100% - 40px));max-width:100%;max-height:94svh;
+ padding:0;border:1px solid #d2cabb;border-bottom:0;border-radius:22px 22px 0 0;
+ background:var(--directory-paper);color:var(--directory-ink);
+ box-shadow:0 -12px 48px #0b10192e;
+ font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+ overscroll-behavior:contain;
+}
+#project-directory[open]{animation:project-sheet-rise .48s cubic-bezier(.22,.8,.24,1) both}
+#project-directory::backdrop{background:#10162270}
+body:has(#details[open]) #project-directory[open]::backdrop{background:transparent}
+#project-directory .dialogbar{
+ position:sticky;top:0;z-index:1;padding:8px var(--directory-gutter);
+ background:var(--directory-paper);color:var(--directory-ink);border-color:var(--directory-rule);
+ font:inherit;font-size:13px;font-weight:700;line-height:1.3;letter-spacing:.015em;
+}
+#project-directory #close-directory{
+ display:grid;place-items:center;flex:none;width:44px;min-height:44px;padding:0;
+ border:0;border-radius:50%;background:transparent;color:var(--directory-ink);box-shadow:none;
+}
+#project-directory #close-directory:is(:hover,:focus-visible){background:#3b3d42;color:#fff}
+.project-directory-intro{padding:clamp(23px,3.6vw,46px) var(--directory-gutter) clamp(18px,2.6vw,30px)}
+.project-directory-intro h2{margin:0;font-size:clamp(36px,4.4vw,64px);font-weight:650;line-height:1.05;letter-spacing:-.045em}
+.project-directory-intro p{margin:9px 0 0;color:#514c44;font-size:clamp(14px,1.4vw,16px);line-height:1.5}
+#project-directory #projectlist{
+ display:grid;grid-template-columns:repeat(12,minmax(0,1fr));
+ gap:clamp(9px,1.3vw,16px);padding:0 var(--directory-gutter);
+}
+#projectlist .project-tile{
+ --tile-paper:#faf7ef;
+ grid-column:span 4;display:grid;grid-template-rows:auto auto 1fr;align-content:start;gap:6px;
+ min-width:0;min-height:136px;text-align:start;padding:clamp(13px,1.6vw,21px);
+ border:1px solid var(--directory-rule);border-radius:17px;background:var(--tile-paper);
+ color:var(--directory-ink);font:inherit;box-shadow:none;white-space:normal;
+ transition:background-color .18s ease,border-color .18s ease;
+}
+#projectlist .project-tile[data-project="playroom"]{grid-column:span 7;--tile-paper:#ece8f0}
+#projectlist .project-tile[data-project="studio"]{grid-column:span 5;--tile-paper:#f2e9df}
+#projectlist .project-tile[data-project="bitepay"]{--tile-paper:#e8eeea}
+#projectlist .project-tile[data-project="deccan"]{--tile-paper:#e9edf1}
+#projectlist .project-tile:hover{border-color:#81766a;background:#fffaf0}
+#projectlist .project-tile:focus-visible,#close-directory:focus-visible{outline:2px solid #4f5662;outline-offset:2px}
+.project-tile-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.project-tile-category{color:#5b5148;font-size:11px;font-weight:670;line-height:1.3}
+.project-tile-arrow{
+ display:grid;place-items:center;flex:none;width:32px;height:32px;border:1px solid #201e1b25;
+ border-radius:50%;color:var(--directory-ink);transition:color .18s ease,background-color .18s ease;
+}
+.project-tile:is(:hover,:focus-visible) .project-tile-arrow{color:var(--directory-paper);background:var(--directory-ink)}
+.project-tile-title{
+ display:block;font-size:clamp(19px,2vw,28px);font-weight:660;line-height:1.15;
+ letter-spacing:-.028em;overflow-wrap:anywhere;text-wrap:balance;
+}
+.project-tile-copy{display:block;color:#514c44;font-size:14px;line-height:1.45}
+.project-tile:has(.project-tile-media){grid-template-rows:auto auto auto 1fr}
+.project-tile:has(.project-tile-media) .project-tile-title{font-size:clamp(24px,2.7vw,37px)}
+.project-tile-media{
+ display:block;margin-top:9px;height:clamp(150px,17vw,225px);background:#201e1b0a;
+ overflow:hidden;border-radius:10px;
+}
+.project-tile-media img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
+#project-directory footer{padding:22px var(--directory-gutter) max(23px,env(safe-area-inset-bottom));color:#595148;font-size:12px}
+#project-directory footer a{color:inherit;text-underline-offset:3px}
+@media(max-width:900px){
+ #project-directory #projectlist{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #projectlist .project-tile[data-project]{grid-column:span 1}
+ #projectlist .project-tile[data-project="home"]{grid-column:1/-1}
+}
+@media(max-width:700px){
+ #project-directory{width:100%;max-height:93svh;border-radius:18px 18px 0 0}
+}
+@media(max-width:520px){
+ #project-directory #projectlist{gap:8px}
+ #projectlist .project-tile[data-project]{min-height:116px}
+ #projectlist .project-tile:has(.project-tile-media){grid-column:1/-1}
+ .project-tile-category{font-size:10px}
+ .project-tile-arrow{width:25px;height:25px}
+ .project-tile-arrow svg{width:13px;height:13px}
+ .project-tile-copy{font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){
+ #project-directory[open],#projectlist .project-tile,.project-tile-arrow{animation:none;transition:none}
 }
