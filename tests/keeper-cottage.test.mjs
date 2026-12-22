@@ -63,7 +63,7 @@ test("Keeper's cottage uses four outward folding walls and carries four directly
    const q=anchor.getWorldPosition(new Vector3()).project(cam);
    assert.ok(Math.abs(q.x)<.9&&Math.abs(q.y)<.82&&q.z<1,JSON.stringify({w,h,i,q}));
    labels.push([Math.round((q.x+1)*w/2),Math.round((1-q.y)*h/2)]);
-   const local=i===0?new Vector3(-.005,.544,.217):new Vector3(0,.51,.10);
+   const local=i===0?new Vector3(-.141,.342,.260):new Vector3(0,.51,.10);
    ray.set(eye,object.localToWorld(local).sub(eye).normalize());
    const hits=ray.intersectObject(a.object,true);
    const rendered=o=>o.visible&&(!o.parent||rendered(o.parent));
@@ -78,7 +78,7 @@ test("Keeper's cottage uses four outward folding walls and carries four directly
  }
 });
 
-test("the ginger cat has a smaller head, stays on the red cushion, and has a visible face",()=>{
+test("the ginger cat has a compact loaf pose, stays on the red cushion, and has a readable cat face",()=>{
  const scene=new Scene(),a=island(scene,6),c=a.cabinet;
  c.prepare();batchStatic(scene);
  const [{object,anchor}]=c.furnish(4);c.setOpen(1);scene.updateMatrixWorld(true);
@@ -86,7 +86,9 @@ test("the ginger cat has a smaller head, stays on the red cushion, and has a vis
  assert.ok(head&&body);
  const faceBounds=new Box3().setFromObject(head,true),bodyBounds=new Box3().setFromObject(body,true);
  const faceWidth=faceBounds.getSize(new Vector3()).x,bodyWidth=bodyBounds.getSize(new Vector3()).x;
- assert.ok(faceWidth>.40&&faceWidth<bodyWidth*.86,`head width ${faceWidth} vs seated body ${bodyWidth}`);
+ assert.ok(faceWidth>.30&&faceWidth<bodyWidth*.77,`head width ${faceWidth} vs seated body ${bodyWidth}`);
+ assert.ok(head.getObjectByName("keeper-cat-ear-left")&&head.getObjectByName("keeper-cat-ear-right"),"two small pointed ears define the silhouette");
+ const tailTip=body.getObjectByName("keeper-cat-tail-tip");assert.ok(tailTip&&tailTip.position.y<.19,"the tail curls low against the cushion");
  const cushionTop=object.localToWorld(new Vector3(0,.134,0)).y;
  assert.ok(bodyBounds.min.y<=cushionTop+.004&&bodyBounds.min.y>=cushionTop-.055,"paws meet cushion without floating");
  assert.ok(anchor.getWorldPosition(new Vector3()).y>faceBounds.max.y+.055,"meow remains above the complete head");
@@ -96,7 +98,7 @@ test("the ginger cat has a smaller head, stays on the red cushion, and has a vis
   arrivalPose(a.center,a.dock,phone,eye,look);
   exhibitPose(eye,look,c.focus.getWorldPosition(new Vector3()),1,phone,true);
   cam.position.copy(eye);cam.lookAt(look);cam.updateMatrixWorld();
-  const face=head.localToWorld(new Vector3(0,.037,.223));
+  const face=head.localToWorld(new Vector3(0,-.005,.140));
   const q=face.clone().project(cam);assert.ok(Math.abs(q.x)<.9&&Math.abs(q.y)<.87&&q.z<1);
   lens.set(eye,face.sub(eye).normalize());
   const hits=lens.intersectObject(a.object,true);

@@ -3956,62 +3956,66 @@ function caseLabFoldout(lab){
  return {hinge,focus,prepare,furnish,setOpen};
 }
 function gingerKeeperCat(obj){
- const c=keeperPaint,ginger=0xe4a477,warm=0xefb486,cream=0xffe6c6,rose=0xc58e91,ink=0x514048;
- function ell(p,x,y,z,r,sx,sy,sz,color){
-  const o=useSoft(mesh(p,new T.SphereGeometry(r,20,13),color,x,y,z),color);
+ const c=keeperPaint,fur=0xe78d42,chin=0xffe2a9,earPink=0xcf7772,ink=0x362129,tabby=0xb9652e;
+ const colors=new Map();
+ function clay(p,geometry,color,x=0,y=0,z=0){
+  if(!colors.has(color))colors.set(color,new T.MeshLambertMaterial({color}));
+  const o=new T.Mesh(geometry,colors.get(color));o.position.set(x,y,z);p.add(o);return o;
+ }
+ function pebble(p,x,y,z,sx,sy,sz,color){
+  const o=clay(p,new T.SphereGeometry(1,18,12),color,x,y,z);
   o.scale.set(sx,sy,sz);return o;
+ }
+ function curve(p,coords,r,color){
+  const path=new T.CatmullRomCurve3(coords.map(v=>new T.Vector3(...v)));
+  return clay(p,new T.TubeGeometry(path,14,r,6,false),color);
  }
  rounded(obj,0,.057,0,.94,.119,.689,c.berry,.044);
  rounded(obj,0,.114,0,.913,.040,.662,0xbc7972,.014);
 
- // Round seated haunches and two little forepaws balance the smaller head.
+ // A low, tucked-in pose instead of a tall toy shape. The tail lies on the cushion.
  const body=group(obj);body.name="keeper-cat-body";body.userData.batchBoundary=true;
- ell(body,0,.382,-.055,.281,.95,.92,.78,ginger);
- ell(body,0,.362,.112,.196,.83,.94,.52,cream);
- for(const side of [-1,1]){
-  ell(body,side*.179,.236,-.087,.171,.91,.73,1.04,ginger);
-  ell(body,side*.125,.239,.116,.114,.78,.91,.91,warm);
-  ell(body,side*.115,.170,.138,.116,.86,.46,1.03,cream);
-  for(const toe of [-1,1]){
-   ell(body,side*.115+toe*.030,.179,.242,.015,.42,.25,.77,0xe5bd9d);
-  }
+ pebble(body,.041,.277,-.045,.278,.146,.225,fur);
+ pebble(body,-.118,.210,.097,.147,.075,.113,chin);
+ for(const x of [-.205,-.068]){
+  pebble(body,x,.163,.218,.067,.028,.081,chin);
+  curve(body,[[x+.013,.187,.253],[x+.014,.184,.264],[x+.014,.179,.277]],.003,0xd19461);
  }
- const tail=new T.CatmullRomCurve3([[.169,.253,-.162],[.317,.205,-.148],[.413,.168,-.009],
-  [.361,.165,.174],[.245,.171,.224]].map(p=>new T.Vector3(...p)));
- useSoft(mesh(obj,new T.TubeGeometry(tail,22,.054,10,false),ginger,0,0,0),ginger);
- ell(obj,.245,.171,.224,.054,1,1,1,warm);
+ const tail=[[.217,.240,-.192],[.323,.201,-.150],[.393,.169,-.060],[.377,.161,.066],[.293,.163,.165],[.204,.167,.212]];
+ curve(body,tail,.029,fur);
+ const tailTip=group(body,.204,.167,.212);tailTip.name="keeper-cat-tail-tip";tailTip.userData.batchBoundary=true;
+ pebble(tailTip,0,0,0,.034,.029,.035,fur);
 
- // Scale the complete face silhouette as a unit so ears and eyes remain attached.
- const head=group(obj,0,.579,.087);
- head.name="keeper-cat-head";head.userData.batchBoundary=true;
- head.scale.setScalar(.77);
- head.rotation.z=.105;
- ell(head,0,0,0,.296,1.02,.88,.83,warm);
- function ear(sign,scale,z,color){
-  const a=new T.Shape().moveTo(-.087*scale,-.055*scale)
-   .quadraticCurveTo(-.105*scale,.024*scale,sign*.009*scale,.119*scale)
-   .quadraticCurveTo(sign*.039*scale,.154*scale,sign*.067*scale,.122*scale)
-   .quadraticCurveTo(sign*.098*scale,.054*scale,.086*scale,-.044*scale).closePath();
-  mesh(head,new T.ExtrudeGeometry(a,{depth:.031,bevelEnabled:true,bevelThickness:.020,bevelSize:.018,bevelSegments:3,curveSegments:10}),color,sign*.160,.153,z);
- }
+ // Pointed ears, a small muzzle, and clean dot eyes read as a kitten even at phone scale.
+ const head=group(obj,-.141,.358,.111);head.name="keeper-cat-head";head.userData.batchBoundary=true;
+ head.rotation.y=-.16; head.rotation.z=.09;
+ pebble(head,0,0,0,.171,.128,.142,fur);
+ pebble(head,0,-.056,.107,.111,.055,.045,chin);
  for(const sign of [-1,1]){
-  ear(sign,1,-.042,warm);ear(sign,.65,.005,0xeab2a1);
-  ell(head,sign*.114,-.111,.162,.119,1.13,.68,.63,cream);
-  ell(head,sign*.112,.047,.198,.082,.94,1.04,.70,0x829374);
-  ell(head,sign*.112,.052,.239,.062,.90,1.02,.43,0x332c31);
-  luminous(ell(head,sign*.112-.019,.080,.260,.020,.96,1,.42,cream),cream);
-  luminous(ell(head,sign*.112+.019,.035,.263,.008,1,1,.40,cream),cream);
-  ell(head,sign*.186,-.072,.187,.034,1.14,.47,.45,0xe9a98b);
-  for(let j=0;j<2;j++){
-   const y=-.106-j*.031;
-   bough(head,[sign*.201,y,.222],[sign*(.292-j*.016),y+(.014-j*.016),.204],.0039,0xa98372);
+  const ear=new T.Shape().moveTo(-.055,-.028)
+   .quadraticCurveTo(-.060,.011,sign*.010,.102)
+   .quadraticCurveTo(sign*.027,.127,sign*.041,.098)
+   .quadraticCurveTo(sign*.053,.052,.056,-.032).closePath();
+  const peak=group(head,sign*.108,.083,-.020);peak.name=sign<0?"keeper-cat-ear-left":"keeper-cat-ear-right";peak.userData.batchBoundary=true;
+  clay(peak,new T.ExtrudeGeometry(ear,{depth:.036,bevelEnabled:true,bevelThickness:.012,bevelSize:.010,bevelSegments:2,curveSegments:8}),fur);
+  const inset=new T.Shape().moveTo(-.028,-.016).quadraticCurveTo(-.020,.016,sign*.022,.071)
+   .quadraticCurveTo(sign*.031,.078,.030,-.018).closePath();
+  clay(head,new T.ShapeGeometry(inset,8),earPink,sign*.108,.087,.028);
+  const eye=pebble(head,sign*.065,-.005,.133,.022,.031,.013,ink);
+  eye.rotation.y=sign*.15;
+  luminous(pebble(head,sign*.065-.007,.007,.146,.006,.007,.003,0xfff6e6),0xfff6e6);
+  for(let i=0;i<2;i++){
+   const y=-.048-i*.019;
+   curve(head,[[sign*.090,y,.130],[sign*.132,y+.003,.112],[sign*(.178-i*.008),y+(i===0?.014:-.003),.098]],.0022,0x856249);
   }
  }
- ell(head,0,-.102,.217,.081,1.49,.70,.47,cream);
- ell(head,0,-.075,.261,.031,1.11,.65,.48,rose);
- const smile=new T.CatmullRomCurve3([[-.045,-.139,.255],[-.027,-.147,.261],[0,-.126,.268],
-  [.026,-.145,.260],[.044,-.138,.254]].map(p=>new T.Vector3(...p)));
- mesh(head,new T.TubeGeometry(smile,15,.0055,6,false),ink,0,0,0);
+ const nose=new T.Shape().moveTo(-.014,.008).quadraticCurveTo(0,.013,.014,.008)
+  .quadraticCurveTo(.010,-.004,0,-.009).quadraticCurveTo(-.010,-.004,-.014,.008).closePath();
+ clay(head,new T.ShapeGeometry(nose,8),0x9c514c,0,-.044,.153);
+ curve(head,[[-.021,-.064,.149],[-.011,-.070,.152],[0,-.057,.155],[.011,-.070,.152],[.022,-.064,.149]],.0026,ink);
+ for(const x of [-.031,0,.031]){
+  curve(head,[[x*.75,.111,.063],[x,.098,.088],[x*1.16,.079,.108]],.006,tabby);
+ }
  batchStatic(body);batchStatic(head);
 }
 function keeperPlaque(obj,kind){
@@ -4241,7 +4245,7 @@ function keeperFoldout(home){
    object.scale.z=1/home.scale.z;
    let detail={};
    if(i===0)gingerKeeperCat(object);else detail=keeperPlaque(object,i-1);
-   const anchor=group(object,0,i===0?.910:i===1?.151:.654,i===0?.15:i===1?.283:.092);
+   const anchor=group(object,0,i===0?.693:i===1?.151:.654,i===0?.177:i===1?.283:.092);
    batchStatic(object);return {object,anchor,...detail};
   });
   setOpen(progress);
