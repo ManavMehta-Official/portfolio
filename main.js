@@ -109,6 +109,7 @@ function showStudioShot(i,trigger=document.activeElement){
 function showDeccanEcommerce(trigger){
  const a=node("article","entry portfolio-detail");a.append(detailHeading("Deccan Ecommerce"));
  const layout=node("div","detail-grid"),body=node("div","detail-notes detail-project-copy");
+ layout.append(detailImage(new URL("./assets/deccan-ecommerce-catalog.webp",import.meta.url),"Illustration of the Deccan Ecommerce catalog with sample categories, prices, stock and featured items","Catalog illustration · sample products"));
  body.append(
   detailSection("What it is","A back-office template for running a product catalog. It brings products, categories, stock, pricing and images into one place."),
   detailSection("How it works","Admins can filter and edit products, organize their images and choose a cover photo. The media library keeps product images easy to find and reuse."),
