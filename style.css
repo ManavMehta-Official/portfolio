@@ -1656,6 +1656,7 @@ body:has(#world[data-lighting="day"]) #details[data-view]:not([data-view="picker
 
 .award-product-media{display:grid;gap:14px;margin:16px 0 20px}
 .award-product-shot{margin:0;min-width:0}
-.award-product-shot img{display:block;width:100%;height:auto;border:1px solid #ddd4c5;border-radius:12px;background:#f3eee6}
+/* Override the generic dialog image cap so screenshots keep their natural ratio. */
+#dcontent .award-product-shot img{display:block;width:100%;height:auto;max-height:none;margin:0;border:1px solid #ddd4c5;border-radius:12px;background:#f3eee6}
 .award-product-shot figcaption{margin:6px 0 0;color:#5c5144;font-size:.82rem;line-height:1.4}
 .award-product-media>.award-product-context{margin:0;font-size:.86rem;color:#5c5144}

@@ -132,23 +132,24 @@ function showDeccanEcommerce(trigger){
 }
 const awardProjectScreens={
 5:[
-  {src:new URL("./assets/vaultone-calculator.webp",import.meta.url),alt:"VaultOne fixed-deposit calculator with a ₹5 lakh sample principal, 36-month term and a maturity estimate.",caption:"Fixed-deposit calculator · fictional rates and sample inputs"},
-  {src:new URL("./assets/vaultone-landing.webp",import.meta.url),alt:"VaultOne’s dark green landing screen with an illustrative savings and transactions dashboard.",caption:"VaultOne landing screen · coursework prototype"}
+  {src:new URL("./assets/vaultone-calculator.webp",import.meta.url),width:1440,height:1097,alt:"VaultOne fixed-deposit calculator with a ₹5 lakh sample principal, 36-month term and a maturity estimate.",caption:"Fixed-deposit calculator · fictional rates and sample inputs"},
+  {src:new URL("./assets/vaultone-landing.webp",import.meta.url),width:1328,height:1110,alt:"VaultOne’s dark green landing screen with an illustrative savings and transactions dashboard.",caption:"VaultOne landing screen · coursework prototype"}
  ],
 6:[
-  {src:new URL("./assets/freshline-checkout.webp",import.meta.url),alt:"Freshline clerk checkout with sample groceries in the bill and the amount due.",caption:"Freshline checkout · synthetic basket"},
-  {src:new URL("./assets/freshline-sales-report.webp",import.meta.url),alt:"Freshline manager’s sales report with simulated revenue, cost and gross profit.",caption:"Freshline sales report · synthetic transactions"}
+  {src:new URL("./assets/freshline-checkout.webp",import.meta.url),width:1440,height:1080,alt:"Freshline clerk checkout with sample groceries in the bill and the amount due.",caption:"Freshline checkout · synthetic basket"},
+  {src:new URL("./assets/freshline-sales-report.webp",import.meta.url),width:1440,height:1080,alt:"Freshline manager’s sales report with simulated revenue, cost and gross profit.",caption:"Freshline sales report · synthetic transactions"}
  ]
 };
 function attachAwardScreens(container,shots){
  if(!shots?.length)return;
  const media=node("div","award-product-media");
  if(container.dataset.awardExhibit==="5")media.append(node("p","award-product-context","Coursework demo. The figures and rates shown are examples, not a live deposit offer."));
- for(const {src,alt,caption} of shots){
+ for(const {src,width,height,alt,caption} of shots){
   const figure=node("figure","award-product-shot"),img=node("img");
-  img.src=src;img.alt=alt;img.decoding="async";img.loading="lazy";figure.append(img,node("figcaption","",caption));media.append(figure);
+  img.src=src;img.width=width;img.height=height;img.alt=alt;img.decoding="async";img.loading="lazy";figure.append(img,node("figcaption","",caption));media.append(figure);
  }
- container.querySelector(".award-heading").after(media);
+ const credits=container.querySelector(".award-credits");
+ if(credits)credits.after(media);else container.append(media);
 }
 const awardExhibits=["1st Place","2nd Place","3rd Place","Certificates","M#","VaultOne","Freshline"];
 function showAwards(selected,trigger){

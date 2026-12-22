@@ -59,3 +59,10 @@ test("Frame credits Vansh Jaju in the article reused by its detail view",()=>{
  const frame=read("index.html").split('<article id="frame"')[1].split("</article>")[0];
  assert.match(frame,/Built with Vansh Jaju/);
 });
+
+test("Award screenshots keep their ratios below the teammate credits",()=>{
+ const main=read("main.js"),style=read("style.css");
+ assert.match(main,/if\(credits\)credits\.after\(media\)/);
+ assert.match(main,/img\.width=width;img\.height=height/);
+ assert.match(style,/#dcontent \.award-product-shot img\{[^}]*height:auto;max-height:none/);
+});
