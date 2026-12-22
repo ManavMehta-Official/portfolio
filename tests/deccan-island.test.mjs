@@ -24,31 +24,44 @@ test("Deccan is a new, navigable stop with its own real project link",()=>{
  assert(hullClearance(tour.mooring.position.x,tour.mooring.position.z,tour.mooring.heading,shores)>0);
 });
 
-test("Deccan’s headquarters folds open to a selectable dashboard on phone and desktop",()=>{
+test("Deccan’s headquarters folds open outward to two selectable exhibits on phone and desktop",()=>{
  const scene=new Scene(),land=island(scene,7),{cabinet}=land;
  const building=scene.getObjectByName("deccan-headquarters"),sign=scene.getObjectByName("deccan-wordmark");
  assert(building&&sign&&scene.getObjectByName("deccan-dashboard-wall"));
  assert.equal(sign.children.length,6);
  cabinet.prepare();batchStatic(scene);
- const [dashboard]=cabinet.furnish(1);
+ const [dashboard,ecommerce]=cabinet.furnish(2);
+ assert.equal(ecommerce.object.name,"deccan-ecommerce-exhibit");
+ assert.equal(cabinet.walls.length,4);
  assert.equal(dashboard.object.name,"deccan-dashboard-exhibit");
  cabinet.setOpen(0);
  assert.equal(dashboard.object.parent.visible,false);
+ assert.equal(cabinet.roof.visible,true);
  cabinet.setOpen(1);scene.updateMatrixWorld(true);
  assert.equal(dashboard.object.parent.visible,true);
+ assert.equal(cabinet.roof.visible,false);
+ for(const wall of cabinet.walls){
+  const {axis,dir}=wall.userData.fold,pivot=wall.getWorldPosition(new Vector3());
+  const tip=wall.localToWorld(new Vector3(0,1,0));
+  assert.equal(wall.rotation[axis]*dir,Math.PI/2);
+  assert(Math.abs(tip.y-pivot.y)<1e-9);
+  assert((tip.x-pivot.x)*Math.sign(wall.position.x)+(tip.z-pivot.z)*Math.sign(wall.position.z)>.99);
+ }
  const shown=o=>o?.visible&&(!o.parent||shown(o.parent));
  for(const [w,h] of [[320,568],[390,844],[1200,800]]){
   const phone=w<661,eye=new Vector3(),look=new Vector3(),camera=new PerspectiveCamera(55,w/h,.2,340);
   arrivalPose(land.center,land.dock,phone,eye,look);
   exhibitPose(eye,look,cabinet.focus.getWorldPosition(new Vector3()),1,phone);
   camera.position.copy(eye);camera.lookAt(look);camera.updateMatrixWorld();
-  const q=dashboard.anchor.getWorldPosition(new Vector3()).project(camera);
+  for(const [exhibit,x] of [[dashboard,0],[ecommerce,-.27]]){
+  const q=exhibit.anchor.getWorldPosition(new Vector3()).project(camera);
   assert(Math.abs(q.x)<.75&&Math.abs(q.y)<.75&&q.z<1);
-  const target=dashboard.object.localToWorld(new Vector3(0,.84,.02));
+  const target=exhibit.object.localToWorld(new Vector3(x,.84,.02));
   const ray=new Raycaster(eye,target.sub(eye).normalize());
   let hit=ray.intersectObject(land.object,true).find(h=>shown(h.object))?.object;
-  while(hit&&hit!==dashboard.object)hit=hit.parent;
-  assert(hit,`dashboard unobstructed at ${w} × ${h}`);
+  while(hit&&hit!==exhibit.object)hit=hit.parent;
+  assert(hit,`${exhibit.object.name} unobstructed at ${w} × ${h}`);
+  }
  }
 });
 
