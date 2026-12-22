@@ -1615,7 +1615,7 @@ body:has(#world[data-lighting="day"]) #details[data-view]:not([data-view="picker
 .award-heading>p{margin:0;font-size:.85rem}
 .award-credits{margin-top:14px}
 .award-credits ul{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:7px 0 0;padding:0}
-.award-credits li{padding:5px 9px;border-radius:999px;background:#ede7dc;color:#413a32;font-size:.8rem}
+.award-credits li{padding:5px 9px;border-radius:999px;background:#e9e1d4;color:#38332d;font-size:.8rem;box-shadow:inset 0 0 0 1px #d9cfc0}
 .award-exhibit>.detail-link{margin-top:14px}
 .award-honours,.award-credentials{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0 16px;padding:0}
 .award-honours>div,.award-credentials li{display:grid;align-content:start;justify-items:start;gap:5px;border-radius:12px;background:#f2ece2;padding:11px;list-style:none}

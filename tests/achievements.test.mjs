@@ -62,7 +62,19 @@ test("Frame credits Vansh Jaju in the article reused by its detail view",()=>{
 
 test("Award screenshots keep their ratios below the teammate credits",()=>{
  const main=read("main.js"),style=read("style.css");
- assert.match(main,/if\(credits\)credits\.after\(media\)/);
+ assert.match(main,/container\.append\(media\)/);
  assert.match(main,/img\.width=width;img\.height=height/);
  assert.match(style,/#dcontent \.award-product-shot img\{[^}]*height:auto;max-height:none/);
+});
+
+test("Manav appears once and first in each gallery team",()=>{
+ for(const id of [0,1,2,5,6]){
+  const roster=exhibit(id).split('class="award-credits"')[1];
+  assert.match(roster,/<ul><li>Manav Mehta<\/li>/);
+  assert.equal((roster.match(/<li>Manav Mehta<\/li>/g)??[]).length,1);
+ }
+});
+test("Both pictured projects link to their real public codebases",()=>{
+ assert.match(exhibit(5),/href="https:\/\/github\.com\/Anmol-240958212\/FD_Module" target="_blank"/);
+ assert.match(exhibit(6),/href="https:\/\/github\.com\/ManavMehta-Official\/super-market-automation" target="_blank"/);
 });

@@ -148,8 +148,8 @@ function attachAwardScreens(container,shots){
   const figure=node("figure","award-product-shot"),img=node("img");
   img.src=src;img.width=width;img.height=height;img.alt=alt;img.decoding="async";img.loading="lazy";figure.append(img,node("figcaption","",caption));media.append(figure);
  }
- const credits=container.querySelector(".award-credits");
- if(credits)credits.after(media);else container.append(media);
+ // Images follow team credits and links in the content order.
+ container.append(media);
 }
 const awardExhibits=["1st Place","2nd Place","3rd Place","Certificates","M#","VaultOne","Freshline"];
 function showAwards(selected,trigger){
