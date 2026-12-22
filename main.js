@@ -68,6 +68,7 @@ function buildProjectDirectory(){
  const images={
   bitepay:new URL("./assets/portfolio-bitepay-card.webp",import.meta.url),
   frame:new URL("./assets/portfolio-frame-camera.webp",import.meta.url),
+  deccan:new URL("./assets/portfolio-deccan-chart.webp",import.meta.url),
   notes:new URL("./assets/portfolio-telescope.webp",import.meta.url),
   skyclub:new URL("./assets/portfolio-plane.webp",import.meta.url),
   oviya:new URL("./assets/portfolio-oviya-logo.webp",import.meta.url),
@@ -82,7 +83,6 @@ function buildProjectDirectory(){
  const pokerClips='<rect x="48" y="244" width="607" height="378" rx="189"/>'+seats.map(([x,y,w,h,r])=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'"/>').join("")+holeCards.map(([x,y])=>'<rect x="'+x+'" y="'+y+'" width="'+(y===567?38:34)+'" height="'+(y===567?55:47)+'" rx="5"/>').join("");
  // Cut out the table and its attached seats from the real Playroom demo hand.
  const pokerTable='<svg viewBox="10 185 681 500" focusable="false"><defs><clipPath id="project-poker-cutout">'+pokerClips+'</clipPath></defs><image href="'+playroomGames[0].image+'" width="1030" height="785" clip-path="url(#project-poker-cutout)"/></svg>';
- const deccanGraph='<svg viewBox="0 0 260 126" width="260" height="126" focusable="false"><path d="M15 29H246M15 55H246M15 81H246M15 108H246" fill="none" stroke="#607b9b" stroke-opacity=".25" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="3 6"/><g fill="#aabccd"><rect x="28" y="76" width="24" height="32" rx="4"/><rect x="70" y="57" width="24" height="51" rx="4"/><rect x="112" y="67" width="24" height="41" rx="4"/><rect x="154" y="46" width="24" height="62" rx="4"/><rect x="196" y="29" width="24" height="79" rx="4" fill="#7898ba"/></g><path d="M20 78C38 78 55 53 76 55S110 69 129 61 167 37 181 37 213 26 230 15" fill="none" stroke="#2c5b8e" stroke-width="4" stroke-linecap="round"/><circle cx="230" cy="15" r="6" fill="#2c5b8e" stroke="#e9edf1" stroke-width="2"/></svg>';
  const blurbs={
   playroom:"A browser arcade for friends. One link, no accounts or installs.",
   studio:"Six interface designs, from concert passes to public services.",
@@ -121,7 +121,7 @@ function buildProjectDirectory(){
    }
   }else{
    media.classList.add("project-tile-vector");
-   media.innerHTML=key==="playroom"?pokerTable:key==="studio"?studioTickets:deccanGraph;
+   media.innerHTML=key==="playroom"?pokerTable:studioTickets;
   }
   tile.append(media);
   tile.onclick=()=>showCard(index,undefined,tile);
@@ -551,10 +551,7 @@ function init(){
   else setTimeout(()=>{opening.hidden=true;world.dataset.opening="closed";},1670);
  }
  el("opening-tour").onclick=e=>{e.stopPropagation();enterHarbor(true)};
- opening.addEventListener("click",e=>{
-  if(e.defaultPrevented||e.target.closest(".opening-links"))return;
-  enterHarbor();
- });
+ opening.addEventListener("click",()=>enterHarbor());
  function scrollTour(direction){
   if(mode==="intro"&&direction>0){enterHarbor(true);return true}
   if(!touring||mode!=="land"||performance.now()<tourScrollAt)return false;
