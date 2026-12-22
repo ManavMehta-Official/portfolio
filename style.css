@@ -1673,3 +1673,14 @@ body:has(#world[data-lighting="day"]) #details[data-view]:not([data-view="picker
  .award-record-list>.award-record-recognition{grid-template-columns:minmax(0,1fr);justify-items:start}
  .award-record-recognition .profile-award-rank{justify-self:start}
 }
+
+/* A documented campus rollout, distinct from the wallet design image. */
+#details[data-view="bitepay"] .bitepay-intro{font-size:clamp(15px,1.45vw,17px);line-height:1.55}
+#details[data-view="bitepay"] .bitepay-result{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;border-top:1px solid #ddd5c8;border-bottom:1px solid #ddd5c8;padding:11px 0}
+#details[data-view="bitepay"] .bitepay-result strong{font-size:clamp(22px,3vw,36px);line-height:1.1;letter-spacing:-.04em;color:#275342;white-space:nowrap}
+#details[data-view="bitepay"] .bitepay-result p{margin:0;font-size:.83rem;line-height:1.4;color:#574c40}
+.bitepay-links{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px 14px}
+
+@media(max-width:700px){
+ #details[data-view="bitepay"]:not([data-view="picker"]) .portfolio-detail{grid-template-areas:"title" "notes" "media"}
+}

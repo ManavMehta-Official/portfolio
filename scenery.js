@@ -1521,6 +1521,18 @@ function foodCourtRib(width){
 function mitFoodCourt(town){
  const c=foodCourtPaint,site=group(town,0,0,-.59);site.name="bitepay-food-court-site";site.rotation.y=.12;
  const g=group(site);g.name="bitepay-food-court-1";g.userData.facet="mit-food-court-1";
+ // Keep the closed model in the same positions. Independent backing, canopy
+ // and two glazed wings form a service court once the building opens.
+ const canopy=group(g,0,2.51,-1.28);canopy.name="bitepay-lifting-canopy";
+ const overhead=group(canopy,0,-2.51,1.28);
+ const paired=[-1,1].map(side=>{
+  const hinge=group(g,side*2.856,0,1.188);
+  hinge.name=side<0?"bitepay-glass-wing-left":"bitepay-glass-wing-right";
+  return {side,hinge,skin:group(hinge,-side*2.856,0,-1.188)};
+ });
+ function wingAt(x){return paired[x<0?0:1].skin;}
+ const backing=group(g);backing.name="bitepay-closed-backing";
+ for(const part of [canopy,backing,...paired.map(p=>p.hinge)])part.userData.batchBoundary=true;
  const base=group(site);base.name="bitepay-entry-terrace";
  inkBox(base,0,.012,-.075,6.29,.196,2.949,c.stone);
  // Blue tiled base and low side terraces frame the broad central steps.
@@ -1569,22 +1581,26 @@ function mitFoodCourt(town){
  
  // Simple curtain walls, never a Japanese roof. Two sets of blue reflection
  // panels vary by course, like broad flat washes in the rest of the island.
- inkBox(g,0,1.361,-.012,5.835,2.16,2.302,c.glassDark);
- inkBox(g,0,2.477,-.024,6.069,.179,2.722,c.shadow);
- inkBox(g,0,2.576,.017,6.252,.166,2.949,c.cream);
- const fascia=box(g,0,2.568,1.505,6.285,.199,.116,c.cream);
+ inkBox(backing,0,1.361,-.012,5.835,2.16,2.302,c.glassDark);
+ inkBox(overhead,0,2.477,-.024,6.069,.179,2.722,c.shadow);
+ inkBox(overhead,0,2.576,.017,6.252,.166,2.949,c.cream);
+ const fascia=box(overhead,0,2.568,1.505,6.285,.199,.116,c.cream);
  fascia.name="food-court-continuous-fascia";
- box(g,0,2.459,1.498,6.259,.034,.10,0xb08068);
+ box(overhead,0,2.459,1.498,6.259,.034,.10,0xb08068);
  const glassTones=[c.glass,0x374f64,0x2e4357,0x415c71,c.glassLight,0x3a5267];
  for(let j=0;j<12;j++){
   const x=(j-5.5)*.474;
   for(let k=0;k<5;k++){
    const y=.50+k*.381;
-   box(g,x,y,1.158,.447,.360,.035,glassTones[(j*5+k)%glassTones.length]);
+   box(wingAt(x),x,y,1.158,.447,.360,.035,glassTones[(j*5+k)%glassTones.length]);
   }
  }
- for(let j=0;j<13;j++)box(g,(j-6)*.474,1.346,1.185,.021,2.094,.027,c.glassDark);
- for(let j=0;j<6;j++)box(g,0,.296+j*.383,1.188,5.755,.023,.035,c.glassDark);
+ for(let j=0;j<13;j++){
+  const x=(j-6)*.474;box(wingAt(x),x,1.346,1.185,.021,2.094,.027,c.glassDark);
+ }
+ for(const {side,skin} of paired)for(let j=0;j<6;j++){
+  box(skin,side*1.43875,.296+j*.383,1.188,2.8775,.023,.035,c.glassDark);
+ }
  for(const dir of [-1,1]){
   for(let j=0;j<6;j++){
    const z=(j-2.5)*.379;
@@ -1599,14 +1615,14 @@ function mitFoodCourt(town){
  }
  for(const dir of [-1,1])for(let j=0;j<4;j++){
   const x=dir*[.855,1.632,2.415,3.061][j],w=[.415,.470,.455,.254][j];
-  const rib=mesh(g,foodCourtRib(w),[0xe1ac91,0xdfa98d,0xe3af94,0xe1ac91][j],x,0,0);
+  const rib=mesh(overhead,foodCourtRib(w),[0xe1ac91,0xdfa98d,0xe3af94,0xe1ac91][j],x,0,0);
   rib.name="food-court-concrete-rib";rib.userData.draftedEdge=true;
-  const reveal=mesh(g,foodCourtRib(.036),0xbcc0bc,x-dir*(w*.5+.022),0,-.015);
+  const reveal=mesh(overhead,foodCourtRib(.036),0xbcc0bc,x-dir*(w*.5+.022),0,-.015);
   reveal.name="food-court-pale-reveal";
   box(g,x,.297,1.175,.056,.231,.057,0xa47d68);
  }
  // A double entry sits in a wider recessed bay, not behind a center rib.
- const entry=group(g,0,0,1.212);entry.name="food-court-entry-bay";
+ const entry=group(g,0,0,1.212);entry.name="food-court-entry-bay";entry.userData.batchBoundary=true;
  box(entry,0,1.377,.004,1.295,2.088,.092,0x172229);
  box(entry,0,1.704,.064,1.200,.068,.057,0x243238);
  for(const x of [-.333,.333]){
@@ -1624,8 +1640,120 @@ function mitFoodCourt(town){
  const badge=cyl(numeral,0,0,0,.060,.060,.010,0xb77852,12);badge.rotation.x=Math.PI/2;
  box(numeral,.004,0,.010,.014,.068,.008,0xe8e0cd);
  box(numeral,-.010,.021,.010,.020,.012,.008,0xe8e0cd);
+ g.foodCourtPieces={canopy,paired,backing,entry};
  return g;
 }
+// A tray of props, service rails, and a tilting payment screen replace the generic case.
+function bitePayServiceCourt(shell){
+ const site=shell.parent,{canopy,paired,backing,entry}=shell.foodCourtPieces,c=foodCourtPaint;
+ const focus=group(site,0,.88,.50);
+ const navy=0x273d4c,slate=0x4e6372,wood=0xc5936d,white=0xf6e8d8,green=0x5ca69b,brass=0xe6b474;
+ const slateTile=0x8eabae;
+ let interior,props=[];
+ const ease=(u,a,b)=>T.MathUtils.smoothstep(u,a,b);
+ function prepare(){
+  for(const part of [backing,entry,canopy,...paired.map(p=>p.hinge)])batchStatic(part);
+  batchStatic(shell);
+ }
+ function furnish(){
+  if(interior)return props;
+  interior=group(site,0,0,0);interior.name="bitepay-service-court";interior.visible=false;
+  interior.userData.batchBoundary=true;
+  inkBox(interior,0,.201,-.049,5.72,.127,2.55,c.sand);
+  box(interior,0,.271,-.05,5.65,.022,2.47,slateTile);
+  for(let j=-5;j<=5;j++)box(interior,j*.492,.287,-.05,.017,.008,2.47,0x709096);
+  for(let j=-2;j<=2;j++)box(interior,0,.286,j*.482-.05,5.62,.008,.012,0x72969a);
+  inkBox(interior,0,.624,-1.218,5.55,.715,.121,c.stone);
+  box(interior,0,.993,-1.21,5.60,.051,.176,c.cream);
+  // Two color-coded dining counters with warm service lights and menu slats.
+  for(const side of [-1,1]){
+   const stall=group(interior,side*1.72,0,-.66);stall.name=side<0?"bitepay-service-order":"bitepay-service-pickup";
+   const accent=side<0?0xad6d57:0x4b8179;
+   inkBox(stall,0,.505,0,1.75,.42,.495,accent);
+   rounded(stall,0,.754,.017,1.83,.104,.57,wood,.024);
+   for(let j=-8;j<=8;j++)box(stall,j*.096,.506,.251,.017,.365,.015,side<0?0xbe8062:0x639c91);
+   const menu=group(stall,0,1.117,-.195);
+   inkBox(menu,0,0,0,1.58,.361,.095,navy);
+   for(const x of [-.49,0,.49]){
+    box(menu,x,.061,.052,.355,.056,.014,white);
+    box(menu,x,-.032,.052,.264,.023,.014,accent);
+    box(menu,x,-.082,.052,.202,.016,.014,brass);
+   }
+   for(const x of [-.66,.66]){
+    cyl(stall,x,.915,-.186,.026,.026,.328,navy,8);
+    luminous(box(stall,x,1.000,-.129,.174,.028,.108,brass),brass);
+   }
+   // Cups and warm trays signal actual food service, not a generic showroom.
+   for(const [x,z,tone] of [[-.58,.011,white],[-.40,-.021,slate],[.40,.131,green]]){
+    cyl(stall,x,.857,z,.065,.055,.101,tone,12);
+    cyl(stall,x,.912,z,.068,.068,.014,white,12);
+   }
+   rounded(stall,.60,.821,.064,.31,.026,.26,navy,.012);
+   cyl(stall,.62,.861,.043,.103,.072,.050,white,16);
+   // Compact dining benches and a tray next to the central approach.
+   const table=group(interior,side*1.85,.285,.69);table.name="bitepay-terrace-table";
+   for(const x of [-.41,.41]){
+    inkBox(table,x,.118,0,.078,.22,.462,navy);
+    for(const z of [-.38,.38])inkBox(table,x,.078,z,.070,.16,.233,navy);
+   }
+   rounded(table,0,.278,0,1.07,.085,.51,wood,.027);
+   for(const z of [-.38,.38])rounded(table,0,.173,z,1.07,.069,.21,wood,.026);
+   const tray=rounded(table,-.14,.333,0,.365,.026,.258,side<0?0x547668:0x8e533f,.012);tray.rotation.y=side*.14;
+   cyl(table,-.12,.369,0,.100,.076,.041,white,16);
+   cyl(table,.24,.366,.069,.050,.043,.071,brass,12);
+  }
+  // Keep the QR exhibit centered and unobstructed in the walk-in camera.
+  const obj=group(interior,0,.285,.425);obj.name="bitepay-payment-counter";
+  obj.userData.exhibitIndex=0;obj.userData.batchBoundary=true;
+  inkBox(obj,0,.149,0,1.11,.295,.64,navy);
+  rounded(obj,0,.334,.016,1.24,.095,.75,wood,.025);
+  box(obj,0,.177,.327,.84,.097,.020,0x335b69);
+  for(const x of [-.37,.37])box(obj,x,.177,.342,.029,.100,.021,brass);
+  rounded(obj,-.139,.433,.002,.34,.122,.32,slate,.032);
+  const terminal=group(obj,-.139,.709,.025);terminal.rotation.x=-.28;terminal.rotation.y=.12;
+  inkBox(terminal,0,0,0,.505,.567,.131,navy);
+  rounded(terminal,0,.016,.071,.433,.458,.041,0x6ec3b3,.017);
+  const display=box(terminal,0,.022,.095,.382,.395,.015,green);
+  display.userData.batchBoundary=true;
+  display.material=new T.MeshBasicMaterial({color:0x65bfae,toneMapped:false});
+  // Readable graphic, not an encoded/live payment request.
+  rounded(terminal,0,.056,.107,.248,.237,.016,white,.015);
+  const dots=[[0,0],[0,1],[1,0],[1,1],[5,0],[6,0],[5,1],[6,1],[0,5],[1,5],[0,6],[1,6],[3,2],[5,3],[3,4],[6,4],[3,6],[5,6],[6,6]];
+  for(const [x,y] of dots)box(terminal,(x-3)*.027,.055+(3-y)*.026,.120,.024,.024,.010,navy);
+  box(terminal,0,-.119,.107,.150,.029,.016,white);
+  const handset=group(obj,.431,.515,.155);handset.rotation.x=-.94;handset.rotation.z=.19;
+  rounded(handset,0,0,0,.263,.389,.063,navy,.020);
+  rounded(handset,0,0,.037,.220,.337,.023,0x436c88,.013);
+  for(let j=0;j<3;j++)box(handset,0,.097-j*.061,.051,.132-j*.029,.022,.010,white);
+  const anchor=group(obj,0,.875,.193),corners=[];
+  for(const x of [-.64,.64])for(const y of [.405,1.013])for(const z of [-.17,.434])corners.push(new T.Vector3(x,y,z));
+  batchStatic(obj);batchStatic(interior);
+  props=[{object:obj,anchor,corners,setHighlighted(on){display.material.color.setHex(on?0xa6eadb:0x65bfae);}}];
+  return props;
+ }
+ function setOpen(amount){
+  const u=T.MathUtils.clamp(amount,0,1),lift=ease(u,.015,.81),swing=ease(u,.22,.93),door=ease(u,.08,.63);
+  // The architectural ribs remain whole; the canopy glides up and onto the rear rail.
+  canopy.position.y=2.51+.39*lift;
+  canopy.position.z=-1.28-2.49*lift;
+  canopy.rotation.x=-.30*lift;
+  for(const {side,hinge} of paired){
+   hinge.position.x=side*(2.856+.06*swing);
+   hinge.rotation.y=-side*Math.PI*.505*swing;
+  }
+  entry.position.y=-1.73*door;
+  entry.visible=door<1;
+  backing.visible=u<.19;
+  if(interior){
+   interior.visible=u>.15;
+   const reveal=ease(u,.18,.85);
+   interior.position.y=-.19*(1-reveal);
+   props[0].object.position.y=.285-.34*(1-ease(u,.49,.98));
+  }
+ }
+ return {canopy,paired,backing,entry,focus,prepare,furnish,setOpen};
+}
+
 
 // A production backlot with a working soundstage footprint and an Art Deco street front.
 const framePaint={plaster:0xe7c9a6,ivory:0xfce2bd,sand:0xc5a684,brick:0xb46a58,
@@ -4937,6 +5065,7 @@ function awardsFoldout(hall){
 }
 
 function openingBuilding(town,shell,i){
+ if(i===2)return bitePayServiceCourt(shell);
  if(i===7)return deccanFoldout(town,shell);
  if(i===8)return oviyaLotusFoldout(shell);
  if(i===5)return skyClubFoldout(shell);
@@ -4946,7 +5075,7 @@ function openingBuilding(town,shell,i){
  if(i===3)return studioFoldout(town,shell);
  if(i===9)return scDevFoldout(shell);
  if(i===10)return awardsFoldout(shell);
- if(i===1||i===2)town=shell.parent; // Keep the hinged shell aligned with its forecourt.
+ if(i===1)town=shell.parent; // Keep the hinged shell aligned with its forecourt.
  const [w,d]=[[5.95,3.38],[5.53,2.79],[5.82,2.52],[4.43,2.59],[3.15,2.54],[3.74,2.09],[2.17,1.98],[5.76,3.04],null,[6.52,3.02]][i];
  const x=shell.position.x,z=shell.position.z;
  const focus=group(town,x,.72,z);

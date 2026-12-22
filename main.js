@@ -208,7 +208,7 @@ function showCard(i,selected,trigger=document.activeElement){
   );
   layout.append(visuals);
  }
- if(i===2)layout.append(detailImage(new URL("./assets/bitepay.webp",import.meta.url),"BitePay wallet screen","BitePay · campus wallet concept"));
+ if(i===2)layout.append(detailImage(new URL("./assets/bitepay.webp",import.meta.url),"BitePay mobile wallet design with the balance card and Scan action","BitePay · wallet interface design"));
  if(i===3)layout.append(detailImage(studioShots[0].image,studioShots[0].alt,"Selected work · digital ticket passes"));
  if(p[0]==="deccan")layout.append(detailImage(new URL("./assets/deccan-admin-dashboard.webp",import.meta.url),"Deccan Admin overview with user counts, 14-day activity charts, and recent audit events","Deccan · admin dashboard"));
  body.append(...source.childNodes);layout.append(body);a.append(layout);
@@ -235,8 +235,8 @@ function showCard(i,selected,trigger=document.activeElement){
    tag.append(copy,arrow);team?.append(tag);
   }
  }
- const view=i===4?"case-study":i===5?"skyclub":i===6?"lighthouse":p[0]==="scdev"?"scdev":"project";
- displayDetails(a,view,p[1]+" / "+(i===4?"Research paper":i===6?"About me":"Project details"),trigger);
+ const view=i===2?"bitepay":i===4?"case-study":i===5?"skyclub":i===6?"lighthouse":p[0]==="scdev"?"scdev":"project";
+ displayDetails(a,view,p[1]+" / "+(i===2?"Revels 2026":i===4?"Research paper":i===6?"About me":"Project details"),trigger);
 }
 el("close").addEventListener("click",()=>dialog.close());
 dialog.addEventListener("close",()=>focusBack?.focus?.({preventScroll:true}));
@@ -337,15 +337,18 @@ function init(){
  let cueIndex=-1;
  let panelMotion=null;
  const exhibitPins=el("exhibit-pins");
+ let exhibitLayout=0,exhibitLayoutAt=0;
+ const invalidateExhibitLayout=()=>{exhibitLayout++;exhibitLayoutAt=performance.now();};
  let touring=false,tourScrollAt=0,touchStart=null,wheelSum=0,lastWheel=0;
  const opening=el("opening"), header=world.querySelector("header"), controls=header.querySelector(".actions");
  const camGoal=new T.Vector3(), lookGoal=new T.Vector3(), roomFocus=new T.Vector3(), work=new T.Vector3(), arrivalEye=new T.Vector3(), arrivalLook=new T.Vector3();
  const angle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
  const inWorld=()=>world.getBoundingClientRect().bottom>0&&world.getBoundingClientRect().top<innerHeight;
- function resize(){layout++;const w=world.clientWidth,h=world.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();fitIslandChart(ortho,land,w/h,land[6].center)}
+ function resize(){layout++;invalidateExhibitLayout();const w=world.clientWidth,h=world.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();fitIslandChart(ortho,land,w/h,land[6].center)}
  new ResizeObserver(resize).observe(world);resize();
- const topInset=()=>world.style.setProperty("--touch-card-top",Math.ceil(header.getBoundingClientRect().height+8)+"px");
+ const topInset=()=>{world.style.setProperty("--touch-card-top",Math.ceil(header.getBoundingClientRect().height+8)+"px");invalidateExhibitLayout();};
  new ResizeObserver(topInset).observe(header);topInset();
+ new ResizeObserver(invalidateExhibitLayout).observe(islandPanel);
  function paintChart(){
   chartPaintLayout=layout;
   const width=world.clientWidth,height=world.clientHeight;
@@ -536,10 +539,10 @@ function init(){
  }
  function goInside(before=measurePanel()){
   if(mode!=="land")return;
-  const p=projects[docked],cabinet=land[docked].cabinet,isFrame=docked===1,isPlayroom=docked===0,isStudio=docked===3,isLab=docked===4,isSky=docked===5,isHome=docked===6,isDeccan=p[0]==="deccan",isOviya=p[0]==="oviya",isSCDev=p[0]==="scdev",isAwards=p[0]==="achievements";
-  const names=isAwards?awardExhibits:isFrame?["Frame"]:isPlayroom?playroomGames.map(game=>game.name):isStudio?studioShots.map(shot=>shot.short):isLab?[p[3]]:isSky?[p[1]]:isDeccan?["Admin Dashboard","Deccan Ecommerce"]:isOviya?oviyaCollections.map(({name})=>name):isSCDev?[...scDevTeam.map(({name})=>name),"Campus projects"]:isHome?["Ginger cat",...keeperProfiles.map(([label])=>label)]:p[6].map(([label])=>label);
+  const p=projects[docked],cabinet=land[docked].cabinet,isFrame=docked===1,isBitePay=docked===2,isPlayroom=docked===0,isStudio=docked===3,isLab=docked===4,isSky=docked===5,isHome=docked===6,isDeccan=p[0]==="deccan",isOviya=p[0]==="oviya",isSCDev=p[0]==="scdev",isAwards=p[0]==="achievements";
+  const names=isAwards?awardExhibits:isFrame?["Frame"]:isBitePay?["QR checkout"]:isPlayroom?playroomGames.map(game=>game.name):isStudio?studioShots.map(shot=>shot.short):isLab?[p[3]]:isSky?[p[1]]:isDeccan?["Admin Dashboard","Deccan Ecommerce"]:isOviya?oviyaCollections.map(({name})=>name):isSCDev?[...scDevTeam.map(({name})=>name),"Campus projects"]:isHome?["Ginger cat",...keeperProfiles.map(([label])=>label)]:p[6].map(([label])=>label);
   const props=cabinet.furnish(names.length);
-  const open={cabinet,props,names,isFrame,isPlayroom,isStudio,isLab,isSky,isHome,isDeccan,isOviya,isSCDev,isAwards,meowUntil:0,nextMeow:isHome?performance.now()+1800+Math.random()*2500:Infinity,progress:reduced?1:0,closing:false,buttons:[],highlight:-1,pinsLayout:-1,pinSizes:[],leaders:[],pickables:props.filter((_,i)=>!isHome||i!==0).map(a=>a.object)};
+  const open={cabinet,props,names,isFrame,isBitePay,isPlayroom,isStudio,isLab,isSky,isHome,isDeccan,isOviya,isSCDev,isAwards,meowUntil:0,nextMeow:isHome?performance.now()+1800+Math.random()*2500:Infinity,progress:reduced?1:0,closing:false,buttons:[],highlight:-1,pinsLayout:-1,meowPlacement:null,leaders:[],pickables:props.filter((_,i)=>!isHome||i!==0).map(a=>a.object)};
   openBuilding=open;mode="room";ui();exhibitPins.replaceChildren();
   el("exhibit-controls").toggleAttribute("data-playroom",isPlayroom);
   el("exhibit-controls").toggleAttribute("data-studio",isStudio);
@@ -558,7 +561,7 @@ function init(){
   el("exhibit-hint").textContent=isPlayroom
    ?"I built Playroom so friends could start game night with a single link. It runs right in the browser, with no app or account needed."
    :isStudio?"Six projects, one approach: make the next step obvious."
-   :isFrame?"Select the vintage film camera to explore the project.":isLab?"A working paper on Slice and how college-age users choose UPI apps.":isSky?"A runway, a parked plane, and a project about finding affordable flights.":isHome?"A warm place to stay. Find me around the web below.":isDeccan?"Two templates: one for the admin workspace, one for managing a product catalog.":isOviya?"Explore five handcrafted collections inside the lotus.":isSCDev?"Meet the team at their desks, or open the laptop for our campus projects.":isAwards?"Explore the awards, certificates, and campus projects.":"Pick an object to explore.";
+   :isFrame?"Select the vintage film camera to explore the project.":isBitePay?"Open the QR checkout to see how volunteers used BitePay at Revels.":isLab?"A working paper on Slice and how college-age users choose UPI apps.":isSky?"A runway, a parked plane, and a project about finding affordable flights.":isHome?"A warm place to stay. Find me around the web below.":isDeccan?"Two templates: one for the admin workspace, one for managing a product catalog.":isOviya?"Explore five handcrafted collections inside the lotus.":isSCDev?"Meet the team at their desks, or open the laptop for our campus projects.":isAwards?"Explore the awards, certificates, and campus projects.":"Pick an object to explore.";
   const instruction=el("exhibit-instruction");instruction.hidden=!isPlayroom;
   instruction.textContent=isPlayroom?"Choose a game to see it in action.":"";
   el("exhibit-title").dataset.mobileTitle=p[1];
@@ -566,11 +569,11 @@ function init(){
   names.forEach((label,i)=>{
    if(isHome&&i===0)return;
    const pin=document.createElement("button");
-   pin.type="button";pin.dataset.exhibitIndex=i;pin.title=label;pin.setAttribute("aria-label",isSCDev&&i<scDevTeam.length?"Open "+scDevTeam[i].fullName+" on LinkedIn":label);if(open.isFrame||open.isPlayroom||open.isStudio||open.isLab||open.isSky||open.isHome||open.isDeccan||open.isOviya||open.isSCDev||open.isAwards){
+   pin.type="button";pin.dataset.exhibitIndex=i;pin.title=label;pin.setAttribute("aria-label",isSCDev&&i<scDevTeam.length?"Open "+scDevTeam[i].fullName+" on LinkedIn":label);if(open.isFrame||open.isBitePay||open.isPlayroom||open.isStudio||open.isLab||open.isSky||open.isHome||open.isDeccan||open.isOviya||open.isSCDev||open.isAwards){
     pin.className="game-exhibit-hit";
     if(isSCDev)pin.dataset.scRole=i===0?"lead":i===scDevTeam.length?"projects":"teammate";
     const arrow=document.createElement("span");arrow.setAttribute("aria-hidden","true");
-    if(open.isDeccan||open.isOviya||open.isAwards)arrow.innerHTML='<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>';
+    if(open.isBitePay||open.isDeccan||open.isOviya||open.isAwards)arrow.innerHTML='<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>';
     else arrow.textContent="↗";
     pin.append(isLab?"UPI Paper":label==="Four in a Row"?"4 in a Row":label);
     if(!isSky&&(!isHome||i>0))pin.append(arrow);
@@ -629,7 +632,7 @@ function init(){
  el("browse-exhibits").onclick=showRoomPicker;
  function highlightExhibit(index){
   const o=openBuilding;
-  if(!o||!(o.isFrame||o.isPlayroom||o.isStudio||o.isLab||o.isSky||o.isHome||o.isDeccan||o.isOviya||o.isSCDev||o.isAwards))return;
+  if(!o||!(o.isFrame||o.isBitePay||o.isPlayroom||o.isStudio||o.isLab||o.isSky||o.isHome||o.isDeccan||o.isOviya||o.isSCDev||o.isAwards))return;
   const next=index??-1;
   if(o.highlight===next)return;
   const last=o.highlight;
@@ -661,29 +664,41 @@ function init(){
   o.cabinet.setOpen(o.progress);
   if(o.closing&&o.progress===0)clearBuilding();
  }
- function positionExhibits(view){
-  const o=openBuilding;
-  if(!o||o.closing||o.progress<(o.isOviya?.94:.77))return;
-  if(o.pinsLayout!==layout){
-   o.pinsLayout=layout;
-   o.pinSizes=o.buttons.map(button=>{
-    const wasHidden=button.hidden;button.hidden=false;
-    const size={width:button.offsetWidth,height:button.offsetHeight};button.hidden=wasHidden;
-    return size;
-   });
+ function updateKeeperMeow(o,now){
+  if(now>=o.nextMeow&&!dialog.open&&!directory.open){
+   o.meowUntil=now+2300;o.nextMeow=now+keeperMeowDelay();
   }
+  meow.hidden=!o.meowPlacement||now>=o.meowUntil||dialog.open||directory.open;
+ }
+ function positionExhibits(view,now){
+  const o=openBuilding;
+  if(mode!=="room"||!o||o.closing)return;
+  if(o.pinsLayout===exhibitLayout){
+   if(o.isHome)updateKeeperMeow(o,now);
+   return;
+  }
+  // The floor, exhibit anchors, camera and responsive panel all animate. A
+  // collision solve during any of them can choose a different side on every
+  // frame. Publish one finished layout, then reflow only on a real resize.
+  if(view!==camera||o.progress<1||panelMotion||!camPos.equals(camGoal)||!focus.equals(lookGoal)||
+   (!reduced&&now-exhibitLayoutAt<90))return;
   const width=world.clientWidth,height=world.clientHeight;
   const worldRect=world.getBoundingClientRect();
   const block=(element)=>{
    const r=element.getBoundingClientRect();
    return {left:r.left-worldRect.left,right:r.right-worldRect.left,top:r.top-worldRect.top,bottom:r.bottom-worldRect.top};
   };
+  const pinSizes=o.buttons.map(button=>{
+   const wasHidden=button.hidden;button.hidden=false;
+   const size={width:button.offsetWidth,height:button.offsetHeight};button.hidden=wasHidden;
+   return size;
+  });
   const anchors=o.props.map(({anchor},i)=>{
    anchor.getWorldPosition(work).project(view);
-   return {x:(work.x+1)*width/2,y:(1-work.y)*height/2,hidden:work.z>=1,...o.pinSizes[i]};
+   return {x:(work.x+1)*width/2,y:(1-work.y)*height/2,hidden:work.z>=1,...pinSizes[i]};
   });
-  const blockers=[block(islandPanel),block(header)];
-  let positions;
+  let blockers=[block(islandPanel),block(header)],positions;
+  const gallery=o.isOviya||o.isFrame||o.isBitePay||o.isSCDev||o.isAwards;
   if(o.isHome){
    const faces=o.props.map(({plaque})=>{
     if(!plaque)return null;
@@ -694,29 +709,23 @@ function init(){
     return {left:Math.min(...points.map(p=>p.x)),right:Math.max(...points.map(p=>p.x)),
      top:Math.min(...points.map(p=>p.y)),bottom:Math.max(...points.map(p=>p.y))};
    });
-   const now=performance.now();
-   if(now>=o.nextMeow&&!dialog.open&&!directory.open){
-    o.meowUntil=now+2300;o.nextMeow=now+keeperMeowDelay();
-   }
-   const cat=now<o.meowUntil&&!dialog.open&&!directory.open?anchors[0]:null;
-   const {spots,bubble}=placeKeeperOverlays({anchors,faces,cat,width,height,blockers});
-   positions=spots;
-   meow.hidden=!bubble;
-   if(bubble){
-    meow.style.left=bubble.x+"px";meow.style.top=bubble.y+"px";
-   }
-  }else if(o.isOviya||o.isFrame||o.isSCDev||o.isAwards){
+   const {spots,bubble}=placeKeeperOverlays({anchors,faces,cat:anchors[0],width,height,blockers});
+   positions=spots;o.meowPlacement=bubble;
+   if(bubble){meow.style.left=bubble.x+"px";meow.style.top=bubble.y+"px";}
+   updateKeeperMeow(o,now);
+  }else if(gallery){
    const art=galleryFootprints(o.props,view,width,height,work);
-   const signature=[width,height,...art.flatMap(({left,right,top,bottom})=>[left,right,top,bottom]),
-    ...anchors.flatMap(({x,y,width,height,hidden})=>[x,y,width,height,Number(hidden)]),
-    ...blockers.flatMap(({left,right,top,bottom})=>[left,right,top,bottom])]
-    .map(v=>Math.round(v*2)).join(",");
-   if(o.gallerySignature!==signature){
-    o.gallerySignature=signature;
-    o.galleryPills=placeGalleryPills(anchors,art,width,height,blockers);
+   positions=placeGalleryPills(anchors,art,width,height,blockers);
+   if(o.isSCDev){
+    // Once needed in this room, retain the accessible list. Its appearance
+    // can enlarge the card, so solve around the final card before publishing.
+    const controls=el("exhibit-controls");
+    if(positions.some(p=>!p)&&!controls.hasAttribute("data-show-workspace-list")){
+     controls.setAttribute("data-show-workspace-list","");
+     blockers=[block(islandPanel),block(header)];
+     positions=placeGalleryPills(anchors,art,width,height,blockers);
+    }
    }
-   positions=o.galleryPills;
-   if(o.isSCDev)el("exhibit-controls").toggleAttribute("data-show-workspace-list",positions.some(p=>!p));
   }else positions=placeExhibitPills(anchors,width,height,blockers);
   positions.forEach((p,i)=>{
    const button=o.buttons[i],guide=o.leaders[i],anchor=anchors[i];
@@ -728,10 +737,11 @@ function init(){
    if(p.shifted){
     guide.setAttribute("x1",anchor.x);guide.setAttribute("y1",anchor.y);
     const dx=anchor.x-p.x,dy=anchor.y-p.y;
-    const ratio=(o.isOviya||o.isFrame||o.isSCDev||o.isAwards)?Math.min(1,1/Math.max(Math.abs(dx)/(anchor.width/2),Math.abs(dy)/(anchor.height/2))):0;
+    const ratio=gallery?Math.min(1,1/Math.max(Math.abs(dx)/(anchor.width/2),Math.abs(dy)/(anchor.height/2))):0;
     guide.setAttribute("x2",p.x+dx*ratio);guide.setAttribute("y2",p.y+dy*ratio);
    }
   });
+  o.pinsLayout=exhibitLayout;
  }
  function startGuidedTour(){touring=true;route(guidedTourOrder[0])}
  el("startTour").onclick=startGuidedTour;
@@ -831,7 +841,7 @@ function init(){
  mobileCards.addEventListener("change",resetStick);
  const c=renderer.domElement,ray=new T.Raycaster(),pointer=new T.Vector2();
  function pickExhibit(e){
-  if(mode!=="room"||!openBuilding||openBuilding.progress<.77||openBuilding.closing||dialog.open||directory.open)return null;
+  if(mode!=="room"||!openBuilding||openBuilding.pinsLayout!==exhibitLayout||openBuilding.closing||dialog.open||directory.open)return null;
   const r=c.getBoundingClientRect();
   pointer.set(2*(e.clientX-r.left)/r.width-1,1-2*(e.clientY-r.top)/r.height);
   ray.setFromCamera(pointer,camera);
@@ -1019,6 +1029,11 @@ function init(){
     const roomFollow=mode==="room"?1-Math.exp(-8.5*dt):follow;
     camPos.lerp(camGoal,roomFollow);focus.lerp(lookGoal,roomFollow);
     frameFov=camera.fov+(frameFov-camera.fov)*follow;
+    if(mode==="room"&&openBuilding?.progress===1&&Math.abs(frameFov-55)<.025&&
+     camPos.distanceToSquared(camGoal)<.0004&&focus.distanceToSquared(lookGoal)<.0004){
+     // Sub-pixel remainder: settle to the exact pose used by the static pins.
+     camPos.copy(camGoal);focus.copy(lookGoal);frameFov=55;
+    }
    }
    camera.position.copy(camPos);camera.lookAt(focus);
   }
@@ -1028,7 +1043,7 @@ function init(){
   petals?.update(time,view.position,mode==="sail"||mode==="land"||mode==="room"||mode==="intro",blendDay);
   for(const halo of lanternHalos)halo.quaternion.copy(view.quaternion);sky.visible=mode!=="chart";sky.position.copy(view.position);renderer.render(scene,view);
   updateIslandCue(view);
-  positionExhibits(view);
+  positionExhibits(view,now);
   if(mode==="room")refreshExhibitHover();
   if(mode==="chart"&&chartPaintLayout!==layout)paintChart();
  }
