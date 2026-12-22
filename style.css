@@ -1704,8 +1704,8 @@ body:has(#world[data-lighting="day"]) #details[data-view]:not([data-view="picker
   overflow:hidden;clip-path:inset(50%);white-space:nowrap;
  }
  #world[data-lighting] #island-panel[data-spot="room"] #room-actions{display:block}
- #world[data-lighting] #island-panel[data-spot="room"] #browse-exhibits{display:none}
- #world[data-lighting] #island-panel[data-spot="room"] #out{
+ #world[data-lighting] #island-panel[data-spot="room"] #exhibit-controls #browse-exhibits{display:none}
+ #world[data-lighting] #island-panel[data-spot="room"] #exhibit-controls #out{
   display:flex;width:100%;min-height:calc(52px + env(safe-area-inset-bottom));box-sizing:border-box;
   padding:6px max(12px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
   border-radius:17px 17px 0 0;font-size:14px;
