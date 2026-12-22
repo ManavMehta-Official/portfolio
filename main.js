@@ -137,6 +137,7 @@ const awardProjectScreens={
   inceptioTeamPhoto
  ],
 1:[
+  {src:new URL("./assets/tccam-team.webp",import.meta.url),width:1440,height:1080,wide:true,alt:"Four TCCAM Case-A-Thon teammates taking a group photo at the event.",caption:"Our Case-A-Thon team · Magnify 2026"},
   {src:new URL("./assets/tccam-certificate.webp",import.meta.url),width:1440,height:810,alt:"Certificate of Merit awarded to Manav Mehta for second place at Case-A-Thon 2026.",caption:"TCCAM Case-A-Thon · Second-place certificate"},
   {src:new URL("./assets/tccam-delegate-badge.webp",import.meta.url),width:900,height:1200,alt:"Manav’s blue Magnify Case-A-Thon delegate badge.",caption:"Magnify 2026 · Delegate badge"},
   {src:new URL("./assets/tccam-venue.webp",import.meta.url),width:900,height:1200,alt:"Competition tables under the Magnify banner inside the venue.",caption:"Magnify 2026 · Event venue"}
@@ -164,9 +165,9 @@ function attachAwardScreens(container,shots){
  const eventPhotos=Number(container.dataset.awardExhibit)<5;
  if(eventPhotos)media.classList.add("award-event-media");
  if(container.dataset.awardExhibit==="5")media.append(node("p","award-product-context","Coursework demo. The figures and rates shown are examples, not a live deposit offer."));
- for(const {src,width,height,alt,caption} of shots){
+ for(const {src,width,height,wide,alt,caption} of shots){
   const figure=node("figure","award-product-shot"),img=node("img");
-  if(eventPhotos&&width/height>1.55)figure.classList.add("award-event-wide");
+  if(eventPhotos&&(wide||width/height>1.55))figure.classList.add("award-event-wide");
   img.src=src;img.width=width;img.height=height;img.alt=alt;img.decoding="async";img.loading="lazy";figure.append(img,node("figcaption","",caption));media.append(figure);
  }
  // Images follow team credits and links in the content order.

@@ -21,8 +21,8 @@ test("The directory records all listed credentials without exposing a résumé o
  const all=read("index.html").split('<article id="achievements"')[1].split("</article>")[0];
  assert.equal((all.match(/data-award-exhibit=/g)??[]).length,7);
  for(const name of ["Mayank Arora","Divyansh Singh Chouhan","Yashovardhan Singh"])assert(all.includes(name));
- const credentials=all.split('data-award-exhibit="3"')[1].split("</section>")[0];
- assert.equal((credentials.match(/<li><strong>/g)??[]).length,8);
+ const credentials=all.split('data-award-exhibit="3"')[1].split('data-award-exhibit="4"')[0];
+ assert.equal((credentials.match(/<li data-credential>/g)??[]).length,8);
  assert.doesNotMatch(all,/\b(?:UC-[0-9a-f]|YOGBJXWK|K5WRCSGO|CV\.pdf|resume\.pdf)/i);
 });
 
@@ -81,7 +81,7 @@ test("Both pictured projects link to their real public codebases",()=>{
 
 test("Uploaded photos map to the four correct Achievements exhibits",()=>{
  const main=read("main.js"),build=read("build.mjs");
- for(const [id,shot] of [[0,"inceptio-entrepreneurship-results.webp"],[1,"tccam-certificate.webp"],[2,"inceptio-marketing-results.webp"],[4,"msharp-techshila-small.webp"]]){
+ for(const [id,shot] of [[0,"inceptio-entrepreneurship-results.webp"],[1,"tccam-team.webp"],[2,"inceptio-marketing-results.webp"],[4,"msharp-techshila-small.webp"]]){
   const media=main.split("const awardProjectScreens={")[1].split("\n"+id+":[")[1].split("\n ],")[0];
   assert(media.includes(shot),shot);
  }
@@ -90,4 +90,17 @@ test("Uploaded photos map to the four correct Achievements exhibits",()=>{
   assert(build.includes(path));
   assert.equal(readFileSync(new URL("../assets/"+path,import.meta.url)).subarray(8,12).toString(),"WEBP");
  }
+});
+
+test("TCCAM links directly to Mayank’s post and carries the new team photo",()=>{
+ assert.match(exhibit(1),/data-mayank-recap href="https:\/\/www\.linkedin\.com\/posts\/angeloarise_malpemeen-tccam-casecompetition-ugcPost-7473707259366121472-Vc2k\/" target="_blank"/);
+ assert.match(read("main.js"),/new URL\("\.\/assets\/tccam-team\.webp"/);
+ assert.match(read("build.mjs"),/tccam-team\.webp/);
+ assert.equal(readFileSync(new URL("../assets/tccam-team.webp",import.meta.url)).subarray(8,12).toString(),"WEBP");
+});
+test("The certificate view keeps three structured categories and all eight issuers and dates",()=>{
+ const wall=read("index.html").split('data-award-exhibit="3"')[1].split('data-award-exhibit="4"')[0];
+ assert.equal((wall.match(/<section class="award-credential-group">/g)??[]).length,3);
+ assert.equal((wall.match(/<time datetime="\d{4}-\d{2}"/g)??[]).length,8);
+ assert.equal((wall.match(/class="award-record-copy"/g)??[]).length,10);
 });
