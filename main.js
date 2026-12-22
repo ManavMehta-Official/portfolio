@@ -130,21 +130,21 @@ function showDeccanEcommerce(trigger){
  );
  layout.append(body);a.append(layout);displayDetails(a,"project","Deccan / Ecommerce",trigger);
 }
-const awardExhibits=["1st Place","2nd Place","3rd Place","Certificates","M#"];
+const awardExhibits=["1st Place","2nd Place","3rd Place","Certificates","M#","VaultOne","Freshline"];
 function showAwards(selected,trigger){
  const a=node("article","entry portfolio-detail");
- a.append(detailHeading(selected===undefined?"Achievements":selected===4?"M# Hackathon":awardExhibits[selected]));
- const source=cardSource.getElementById("achievements");
- const gallery=source.querySelector(".award-gallery");
- if(selected===undefined)a.append(source.querySelector(".awards-intro").cloneNode(true),gallery.cloneNode(true));
- else{
+ const source=cardSource.getElementById("achievements"),gallery=source.querySelector(".award-gallery");
+ if(selected===undefined){
+  a.append(detailHeading("Achievements"),source.querySelector(".awards-intro").cloneNode(true),gallery.cloneNode(true));
+ }else{
   const exhibit=gallery.querySelector('[data-award-exhibit="'+selected+'"]');
   if(!exhibit)return;
-  const layout=node("div","award-gallery"),copy=exhibit.cloneNode(true);
-  if(selected===4)copy.querySelector("h4").textContent="Organizing the hackathon";
-  layout.append(copy);a.append(layout);
+  const copy=exhibit.cloneNode(true),title=copy.querySelector("h4");
+  a.append(detailHeading(title.textContent));
+  title.remove();
+  const layout=node("div","award-gallery award-gallery-single");layout.append(copy);a.append(layout);
  }
- displayDetails(a,"achievements",selected===undefined?"Awards & certificates":"Achievements / "+awardExhibits[selected],trigger);
+ displayDetails(a,"achievements",selected===undefined?"Awards, certificates & campus work":"Achievements / "+awardExhibits[selected],trigger);
 }
 function showCard(i,selected,trigger=document.activeElement){
  if(projects[i]?.[0]==="achievements"){showAwards(selected,trigger);return;}
@@ -503,7 +503,7 @@ function init(){
   el("exhibit-hint").textContent=isPlayroom
    ?"I built Playroom so friends could start game night with a single link. It runs right in the browser, with no app or account needed."
    :isStudio?"Six projects, one approach: make the next step obvious."
-   :isFrame?"Select the vintage film camera to explore the project.":isLab?"A working paper on Slice and how college-age users choose UPI apps.":isSky?"A runway, a parked plane, and a project about finding affordable flights.":isHome?"A warm place to stay. Find me around the web below.":isDeccan?"Two templates: one for the admin workspace, one for managing a product catalog.":isOviya?"Explore five handcrafted collections inside the lotus.":isSCDev?"Meet the team at their desks, or open the laptop for our campus projects.":isAwards?"Explore the trophies, certificates, or the M# hackathon.":"Pick an object to explore.";
+   :isFrame?"Select the vintage film camera to explore the project.":isLab?"A working paper on Slice and how college-age users choose UPI apps.":isSky?"A runway, a parked plane, and a project about finding affordable flights.":isHome?"A warm place to stay. Find me around the web below.":isDeccan?"Two templates: one for the admin workspace, one for managing a product catalog.":isOviya?"Explore five handcrafted collections inside the lotus.":isSCDev?"Meet the team at their desks, or open the laptop for our campus projects.":isAwards?"Explore the awards, certificates, and campus projects.":"Pick an object to explore.";
   const instruction=el("exhibit-instruction");instruction.hidden=!isPlayroom;
   instruction.textContent=isPlayroom?"Choose a game to see it in action.":"";
   el("exhibit-title").dataset.mobileTitle=p[1];

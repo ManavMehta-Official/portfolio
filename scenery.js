@@ -4730,7 +4730,7 @@ function awardsFoldout(hall){
  const show=(u,a,b)=>T.MathUtils.smoothstep(u,a,b);
  function interiorPose(eye,look,progress,portrait,aspect){
   const blend=show(progress,.065,1),fit=Math.max(1,.63/Math.max(.30,aspect));
-  hall.localToWorld(stagedEye.set(portrait?.18:.39,1.48+(portrait?6.44:6.15)*fit,.37+(portrait?9.15:8.38)*fit));
+  hall.localToWorld(stagedEye.set(portrait?.18:.39,1.48+(portrait?7.04:6.75)*fit,.37+(portrait?9.15:8.38)*fit));
   focus.getWorldPosition(stagedLook);
   eye.lerp(stagedEye,blend);look.lerp(stagedLook,blend);
  }
@@ -4811,6 +4811,69 @@ function awardsFoldout(hall){
   rounded(keyboard,.209,.04,.087,.106,.013,.049,0xd7a479,.007);
   for(const x of [-.338,.338])box(keyboard,x,-.010,.071,.028,.013,.119,bezel);
  }
+ function vaultOneLockbox(parent){
+  // A miniature bank vault: graphite steel, inset door, brass bolts and
+  // a real modeled three-spoke handwheel. This is a display prop only.
+  const navy=0x40515f,steel=0x657d8a,alloy=0x9caeb0,light=0xe5c07b;
+  const vault=group(parent);vault.name="awards-vaultone-lockbox";
+  vault.rotation.y=.085;
+  for(const x of [-.35,.35])rounded(vault,x,.066,-.016,.190,.128,.56,a.dark,.026);
+  rounded(vault,0,.394,-.043,.982,.668,.650,navy,.063);
+  rounded(vault,0,.396,.285,.903,.593,.099,a.dark,.050);
+  rounded(vault,0,.395,.348,.796,.508,.071,steel,.037);
+  rounded(vault,0,.395,.390,.681,.411,.034,navy,.029);
+  for(const x of [-.289,.289])for(const y of [.236,.554]){
+   const bolt=cyl(vault,x,y,.413,.023,.023,.025,alloy,8);bolt.rotation.x=Math.PI/2;
+  }
+  for(const y of [.257,.531]){
+   rounded(vault,.404,y,.363,.076,.093,.093,alloy,.019);
+   cyl(vault,.411,y,.401,.029,.029,.11,a.dark,8);
+  }
+  const wheel=group(vault,-.082,.395,.430);wheel.name="awards-vaultone-handwheel";
+  const rim=mesh(wheel,new T.TorusGeometry(.152,.027,8,24),light,0,0,.035);
+  const hub=cyl(wheel,0,0,.035,.050,.050,.085,alloy,12);hub.rotation.x=Math.PI/2;
+  for(let i=0;i<3;i++){
+   const t=i*Math.PI*2/3+.39;
+   bough(wheel,[0,0,.038],[Math.sin(t)*.137,Math.cos(t)*.137,.034],.021,light);
+  }
+  rounded(vault,.202,.397,.418,.133,.082,.024,a.dark,.014);
+  luminous(box(vault,.203,.414,.435,.078,.013,.006,0x9fd6c4),0x9fd6c4);
+  for(let i=0;i<3;i++)box(vault,.178+i*.024,.383,.435,.012,.014,.006,alloy);
+ }
+ function freshlineBasket(parent){
+  const sage=0x729184,deep=0x46685f,cream=0xe2ca9a;
+  const basket=group(parent);basket.name="awards-freshline-basket";basket.rotation.y=-.084;
+  const lowX=.424,lowZ=.252,topX=.485,topZ=.307;
+  rounded(basket,0,.070,.017,.913,.120,.586,deep,.058);
+  for(const sign of [-1,1]){
+   for(const side of [-1,1]){
+    bough(basket,[sign*lowX,.118,side*lowZ],[sign*topX,.390,side*topZ],.036,sage);
+   }
+   for(let i=-3;i<=3;i++)bough(basket,[i*.120,.110,sign*lowZ],[i*.132,.386,sign*topZ],.023,sage);
+   for(let i=-1;i<=1;i++)bough(basket,[sign*lowX,.110,i*.116],[sign*topX,.386,i*.133],.026,sage);
+   rounded(basket,0,.399,sign*topZ,.998,.062,.070,sage,.025);
+   rounded(basket,sign*topX,.398,0,.074,.063,.593,sage,.029);
+  }
+  for(const side of [-1,1]){
+   const curl=new T.CubicBezierCurve3(new T.Vector3(-.426,.402,0),new T.Vector3(-.369,.82,side*.043),new T.Vector3(.369,.82,side*.043),new T.Vector3(.426,.402,0));
+   mesh(basket,new T.TubeGeometry(curl,16,.029,8,false),cream,0,0,0);
+   const grip=rounded(basket,.01,.704,side*.031,.228,.076,.048,a.wood,.023);
+  }
+  const bottle=group(basket,-.237,.160,-.09);bottle.rotation.z=.22;
+  const glass=0xb3ccc4;
+  rounded(bottle,0,.166,0,.204,.246,.183,glass,.043);
+  cyl(bottle,0,.310,0,.054,.101,.080,glass,12);
+  cyl(bottle,0,.361,0,.053,.053,.054,0xd3b17d,12);
+  rounded(bottle,0,.172,.092,.119,.087,.023,cream,.012);
+  for(const [x,y,z,r,col] of [[.192,.258,.068,.107,0xc87f63],[.305,.279,-.052,.105,0xd3a66d],[.063,.291,-.084,.097,0xa2ae70]]){
+   sphere(basket,x,y,z,r,col);
+   const leaf=sphere(basket,x+.028,y+r*.80,z,.068,deep);leaf.scale.set(.90,.254,.52);leaf.rotation.z=.33;
+  }
+  const tag=group(basket,0,.281,.331);tag.name="awards-freshline-produce-tag";
+  rounded(tag,0,0,0,.333,.185,.035,cream,.026);
+  const seed=sphere(tag,0,.011,.023,.066,deep);seed.scale.set(.57,.95,.14);seed.rotation.z=-.52;
+  bough(tag,[-.044,-.045,.032],[.029,.058,.033],.010,0xb8c29a);
+ }
  function furnish(){
   if(room)return props;
   room=group(hall);room.name="awards-open-gallery";room.visible=false;room.userData.batchBoundary=true;
@@ -4821,17 +4884,23 @@ function awardsFoldout(hall){
   rounded(floor,0,.328,.458,1.78,.023,2.76,a.green,.143);
   for(const sign of [-1,1]){
    box(floor,sign*.75,.345,.482,.022,.009,2.53,a.brass);
-   const bench=group(floor,sign*2.12,.328,-1.285);bench.rotation.y=sign*.17;
+   const bench=group(floor,sign*2.98,.328,-.64);bench.rotation.y=sign*1.43;
    for(const side of [-1,1])inkBox(bench,side*.233,.090,0,.082,.18,.27,a.dark);
    rounded(bench,0,.203,0,.68,.095,.39,a.oak,.027);
   }
   batchStatic(floor);
-  const exhibits=[[0,-1.12,.14,"gold"],[-1.70,-.07,.06,"silver"],[1.70,-.07,.06,"bronze"],[-.90,1.34,.015,"certificates"],[.90,1.34,.015,"m-sharp"]];
+  // Three stepped rows preserve the cup/medal positions and separate the
+  // models and their click targets even at the phone's portrait angle.
+  const exhibits=[
+   [0,-1.23,.14,"gold"],[-1.68,.14,.06,"silver"],[1.68,.14,.06,"bronze"],
+   [-.87,1.48,.015,"certificates"],[.87,1.48,.015,"m-sharp"],
+   [-1.87,-1.45,.104,"vaultone"],[1.87,-1.45,.104,"freshline"],
+  ];
   for(const [i,[x,z,step,key]] of exhibits.entries()){
    const object=group(room,x,.34,z);object.name="awards-exhibit-"+key;
    object.userData.exhibitIndex=i;object.userData.batchBoundary=true;
-   const tone=[a.brassBright,0xc0d9dd,0xd8a080,0xcabd9a,0x96dcc9][i];
-   const wide=i>=3;
+   const tone=[a.brassBright,0xc0d9dd,0xd8a080,0xcabd9a,0x96dcc9,0xa9bbd4,0xb8ca95][i];
+   const wide=i===3||i===4;
    const base=cyl(object,0,.077+step*.5,0,wide?.639:.56,wide?.66:.59,.154+step,a.dark,20);
    const wood=rounded(object,0,.165+step,0,wide?1.21:1.05,.058,wide?.82:.963,a.oak,.045);
    const accent=cyl(object,0,.125+step,0,wide?.645:.571,wide?.647:.575,.022,tone,20);
@@ -4840,10 +4909,12 @@ function awardsFoldout(hall){
    if(i<2)furnishingCup(item,i?0x9caeb7:0xc9a156,tone,!!i);
    else if(i===2)bronzeMedal(item);
    else if(i===3)certificates(item);
-   else mSharpTerminal(item);
-   const anchor=group(object,0,[.96,.88,.75,.80,.67][i]+step,.106);
+   else if(i===4)mSharpTerminal(item);
+   else if(i===5)vaultOneLockbox(item);
+   else freshlineBasket(item);
+   const anchor=group(object,0,[.96,.88,.75,.80,.67,.595,.630][i]+step,.106);
    const corners=[];
-   for(const px of (wide?[-.63,.63]:[-.55,.55]))for(const yy of [.14,[1.11,1.08,.98,1.12,1.08][i]+step])for(const pz of [-.39,.51])corners.push(new T.Vector3(px,yy,pz));
+   for(const px of (wide?[-.63,.63]:[-.55,.55]))for(const yy of [.14,[1.11,1.08,.98,1.12,1.08,.961,.960][i]+step])for(const pz of [-.39,.51])corners.push(new T.Vector3(px,yy,pz));
    batchStatic(object);props.push({object,anchor,corners,setHighlighted:on=>accent.material.color.setHex(on?0xffefd3:tone)});
   }
   return props;

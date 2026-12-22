@@ -19,17 +19,27 @@ test("Podium shades remain distinct and the two non-podium pills use one neutral
 });
 test("The directory records all listed credentials without exposing a résumé or credential IDs",()=>{
  const all=read("index.html").split('<article id="achievements"')[1].split("</article>")[0];
- assert.equal((all.match(/data-award-exhibit=/g)??[]).length,5);
+ assert.equal((all.match(/data-award-exhibit=/g)??[]).length,7);
  for(const name of ["Mayank Arora","Divyansh Singh Chouhan","Yashovardhan Singh"])assert(all.includes(name));
  const credentials=all.split('data-award-exhibit="3"')[1].split("</section>")[0];
  assert.equal((credentials.match(/<li><strong>/g)??[]).length,8);
  assert.doesNotMatch(all,/\b(?:UC-[0-9a-f]|YOGBJXWK|K5WRCSGO|CV\.pdf|resume\.pdf)/i);
 });
 
-test("M# is a separate exhibit, credits the full committee and keeps coursework distinct",()=>{
- const h=read("index.html").split('data-award-exhibit="4"')[1].split("</article>")[0];
- assert.match(read("main.js"),/"Certificates","M#"/);
- assert.match(h,/one of 18 Core Committee members/);
- for(const label of ["GitHub","Build checkpoints","VaultOne","Freshline"])assert(h.includes(label));
- assert.doesNotMatch(h,/won|participants served|5,000\+/i);
+
+const exhibit=(id)=>read("index.html").split('data-award-exhibit="'+id+'"')[1].split("</section>")[0];
+test("M#, VaultOne and Freshline are three separate exhibits",()=>{
+ const m=read("main.js");
+ assert.match(m,/"Certificates","M#","VaultOne","Freshline"/);
+ assert.match(exhibit(4),/one of 18 Core Committee members/);
+ assert.match(exhibit(4),/Build checkpoints/);
+ assert.doesNotMatch(exhibit(4),/VaultOne|Freshline|More campus work/);
+ for(const name of ["Dhruv Tewtia","Anmol Singh","Mayank Arora","Manav Mehta","Sai Darshith","Shrey Vashishth"])assert(exhibit(5).includes(name));
+ assert.match(exhibit(6),/Vansh Jaju[\s\S]*?Mayank Arora/);
+});
+test("Each podium finish gives its national context and credits the right team",()=>{
+ for(const i of [0,1,2])assert.match(exhibit(i),/National-level (event|competition)/);
+ for(const i of [0,2])assert.match(exhibit(i),/Ananya Bhardwaj[\s\S]*?Nekhilesh Agarwal/);
+ assert.match(exhibit(1),/data-mayank-recap[^>]*target="_blank" rel="noopener noreferrer"/);
+ assert.match(read("style.css"),/\.award-podium\s*\{\s*background:transparent;border:0/);
 });

@@ -1633,10 +1633,23 @@ body:has(#world[data-lighting="day"]) #details[data-view]:not([data-view="picker
 /* Campus casework reads as a different category from ranked awards. */
 .campus-role-mark{display:inline-flex;align-items:center;gap:6px;justify-self:start;margin-bottom:6px;padding:5px 9px;border-radius:99px;background:#ece7df;color:#403a33;font-size:.75rem;font-weight:700}
 .campus-contributions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0 0}
-.campus-contributions>div,.campus-work li{min-width:0;padding:12px;border-radius:12px;background:#f2ece2}
-.campus-contributions dt,.campus-work strong{font-weight:730;line-height:1.32}
-.campus-contributions dd,.campus-work li>span{display:block;margin:4px 0 0;color:#5a5044;font-size:.88rem;line-height:1.46}
-.campus-work{margin-top:20px;padding-top:16px;border-top:1px solid #dfd6c8}
-.campus-work ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0 0;padding:0;list-style:none}
-.campus-work li>.detail-link{margin-top:10px}
-@media(max-width:660px){.campus-contributions,.campus-work ul{grid-template-columns:minmax(0,1fr)}}
+.campus-contributions>div{min-width:0;padding:12px;border-radius:12px;background:#f2ece2}
+.campus-contributions dt{font-weight:730;line-height:1.32}
+.campus-contributions dd{display:block;margin:4px 0 0;color:#5a5044;font-size:.88rem;line-height:1.46}
+@media(max-width:660px){.campus-contributions{grid-template-columns:minmax(0,1fr)}}
+
+/* The parent sheet is the card; keep individual competition details flat. */
+#details[data-view="achievements"] .award-podium{
+ background:transparent;border:0;border-radius:0;padding:0 0 16px;
+}
+#details[data-view="achievements"] .award-podium+ .award-podium{
+ border-top:1px solid #dcd3c5;padding-top:20px;
+}
+#details[data-view="achievements"] .award-gallery-single .award-exhibit{
+ padding:0;background:transparent;border:0;border-radius:0;
+}
+.award-heading .award-scope{
+ display:flex;flex-wrap:wrap;align-items:baseline;gap:5px 10px;margin:3px 0 0;
+}
+.award-scope strong{font-size:.86rem;font-weight:750;color:#302820}
+.award-scope span{font-size:.85rem;color:#62584c}

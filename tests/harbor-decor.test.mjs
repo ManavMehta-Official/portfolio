@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
-import {Scene,Vector3,Raycaster,PerspectiveCamera} from "three";
+import {Box3,Scene,Vector3,Raycaster,PerspectiveCamera} from "three";
 import {projects} from "../projects.js";
 import {batchStatic,island,islandCollision,points,constrainToLagoon} from "../scenery.js";
 import {hullClearance,moveHull,planTourLeg,advanceTourLeg,sidewaysMooring,arrivalPose,galleryFootprints,placeGalleryPills} from "../navigation.js";
@@ -60,19 +60,25 @@ test("Frame’s rear production bay and its fixed loading apron are separate fro
  assert(apron.getWorldPosition(new Vector3()).distanceTo(before)<1e-8);
 });
 
-test("Achievement pavilion opens to five distinct, reachable exhibits without hidden objects",()=>{
- const scene=new Scene(),{object,cabinet,center,dock}=island(scene,10),exhibits=cabinet.furnish(5);
+test("Achievement pavilion opens to seven distinct, reachable exhibits without hidden objects",()=>{
+ const scene=new Scene(),{object,cabinet,center,dock}=island(scene,10),exhibits=cabinet.furnish(7);
  const seen=o=>o?.visible&&(!o.parent||seen(o.parent));
- assert.deepEqual(exhibits.map(({object})=>object.name),["gold","silver","bronze","certificates","m-sharp"].map(k=>"awards-exhibit-"+k));
- assert.deepEqual(exhibits.map(({object})=>object.userData.exhibitIndex),[0,1,2,3,4]);
+ assert.deepEqual(exhibits.map(({object})=>object.name),["gold","silver","bronze","certificates","m-sharp","vaultone","freshline"].map(k=>"awards-exhibit-"+k));
+ assert.deepEqual(exhibits.map(({object})=>object.userData.exhibitIndex),[0,1,2,3,4,5,6]);
  assert(exhibits[4].object.getObjectByName("awards-m-sharp-terminal"));
  assert(exhibits[4].object.getObjectByName("awards-terminal-m-sharp-mark"));
+ assert(exhibits[5].object.getObjectByName("awards-vaultone-handwheel"));
+ assert(exhibits[6].object.getObjectByName("awards-freshline-produce-tag"));
  assert.equal(cabinet.walls.length,4);
  cabinet.prepare();batchStatic(scene);cabinet.setOpen(0);scene.updateMatrixWorld(true);
  assert(seen(cabinet.roof));assert(exhibits.every(({object})=>!seen(object)));
  cabinet.setOpen(1);scene.updateMatrixWorld(true);
  assert(!seen(cabinet.roof));assert(exhibits.every(({object})=>seen(object)));
  assert(cabinet.walls.every(w=>Math.abs(Math.max(Math.abs(w.rotation.x),Math.abs(w.rotation.z))-Math.PI/2)<1e-8));
+ const bounds=exhibits.map(({object})=>new Box3().setFromObject(object));
+ for(let i=0;i<bounds.length;i++)for(let j=i+1;j<bounds.length;j++){
+  assert(!bounds[i].intersectsBox(bounds[j]),`Exhibits ${i} and ${j} stay physically separate`);
+ }
  for(const [w,h] of [[320,568],[390,844],[667,420],[1200,800],[1366,900],[1920,1080]]){
   const eye=new Vector3(),look=new Vector3(),cam=new PerspectiveCamera(55,w/h,.2,340),phone=w<661,work=new Vector3();
   arrivalPose(center,dock,phone,eye,look);cabinet.interiorPose(eye,look,1,phone,w/h);
@@ -81,11 +87,11 @@ test("Achievement pavilion opens to five distinct, reachable exhibits without hi
   assert(art.every(({left,right,top,bottom})=>left>12&&right<w-12&&top>60&&bottom<h-82));
   const anchors=exhibits.map(({anchor},i)=>{
    anchor.getWorldPosition(work).project(cam);
-   return {x:(work.x+1)*w/2,y:(1-work.y)*h/2,width:[110,113,118,110,72][i],height:26,hidden:work.z>=1};
+   return {x:(work.x+1)*w/2,y:(1-work.y)*h/2,width:[110,113,118,110,72,97,95][i],height:26,hidden:work.z>=1};
   });
   const blockers=[{left:0,top:0,right:w,bottom:phone?64:75},
    phone?{left:14,top:h-83,right:w-14,bottom:h-18}:{left:Math.max(16,w*.04),top:h-(h<500?128:168),right:Math.max(16,w*.04)+(h<500?585:350),bottom:h-16}];
-  assert.equal(placeGalleryPills(anchors,art,w,h,blockers).filter(Boolean).length,5,`all signs fit at ${w}×${h}`);
+  assert.equal(placeGalleryPills(anchors,art,w,h,blockers).filter(Boolean).length,7,`all signs fit at ${w}×${h}`);
   const logo=exhibits[4].object.getObjectByName("awards-terminal-m-sharp-mark");
   const visibleGlyph=[[-.244,.056],[-.050,.041],[.12,-.030]].filter(([x,y])=>{
    logo.localToWorld(work.set(x,y,.009));
@@ -94,6 +100,21 @@ test("Achievement pavilion opens to five distinct, reachable exhibits without hi
    return hit?.object.material.color.getHex()===0x9de6cb;
   });
   assert(visibleGlyph.length>=2,`M# terminal's in-scene lettering is visible at ${w}×${h}`);
+  // These rays hit each special model's front detail, rather than counting
+  // a hit on the shared award plinth as visibility of the design itself.
+  for(const [i,key,spots,expected] of [
+   [5,"awards-vaultone-handwheel",[[0,0,.083],[.15,0,.062],[0,.15,.060]],[0x9caeb0,0xe5c07b]],
+   [6,"awards-freshline-produce-tag",[[0,.012,.044],[.101,.049,.026],[-.104,-.036,.025]],[0x46685f,0xe2ca9a,0xb8c29a]],
+  ]){
+   const detail=exhibits[i].object.getObjectByName(key);
+   const seenDetail=spots.filter(([x,y,z])=>{
+    detail.localToWorld(work.set(x,y,z));
+    const hit=new Raycaster(eye,work.sub(eye).normalize()).intersectObject(object,true)
+     .find(({object:o})=>o.isMesh&&seen(o));
+    return expected.includes(hit?.object.material.color.getHex());
+   });
+   assert(seenDetail.length>0,`${key} is visible at ${w}×${h}`);
+  }
   for(const {object:item,anchor} of exhibits){
    const hit=[[0,0,0],[.091,-.13,0],[-.10,-.20,.047],[0,-.47,.18]].some(([x,y,z])=>{
     anchor.getWorldPosition(work).add(new Vector3(x,y,z));
