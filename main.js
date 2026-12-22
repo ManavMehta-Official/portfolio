@@ -127,6 +127,7 @@ function showCard(i,selected,trigger=document.activeElement){
  const layout=node("div","detail-grid"),body=node("div","detail-notes detail-project-copy");
  if(i===2)layout.append(detailImage(new URL("./assets/bitepay.webp",import.meta.url),"BitePay wallet screen","BitePay · campus wallet concept"));
  if(i===3)layout.append(detailImage(studioShots[0].image,studioShots[0].alt,"Selected work · digital ticket passes"));
+ if(p[0]==="deccan")layout.append(detailImage(new URL("./assets/deccan-admin-dashboard.webp",import.meta.url),"Deccan Admin overview with user counts, 14-day activity charts, and recent audit events","Deccan · admin dashboard"));
  body.append(...source.childNodes);layout.append(body);a.append(layout);
  const view=i===4?"case-study":i===5?"skyclub":"project";
  displayDetails(a,view,p[1]+" / "+(i===4?"Research paper":"Project details"),trigger);
