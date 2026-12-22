@@ -1563,8 +1563,8 @@ body:has(#world[data-lighting="day"]) #details[data-view]:not([data-view="picker
 
 
 /* Podium medals use a raised rim, an embossed mark, and color-specific metal. */
-#details[data-view="lighthouse"] .profile-awards li{grid-template-columns:97px minmax(0,1fr)}
-.profile-award-rank[data-place]{
+#details[data-view="lighthouse"] .profile-awards li{grid-template-columns:106px minmax(0,1fr)}
+.profile-award-rank:is([data-place],[data-award]){
  display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:3px 8px 3px 5px;
  border:1px solid var(--metal-edge);color:var(--metal-ink);
  background:linear-gradient(155deg,var(--metal-light) 0%,var(--metal-mid) 55%,var(--metal-rich) 100%);
@@ -1580,7 +1580,7 @@ body:has(#world[data-lighting="day"]) #details[data-view]:not([data-view="picker
 .profile-award-rank[data-place="3"]{
  --metal-light:#ffe2c1;--metal-mid:#ffb57c;--metal-rich:#e88a4b;--metal-edge:#ab5d30;--metal-base:#c37540;--metal-ink:#642e14;--medal-ribbon:#a64c56;--medal-ribbon-base:#752b3a;
 }
-.profile-award-rank[data-place] svg{flex:none;filter:drop-shadow(0 1px 1px #3a220e4a)}
+.profile-award-rank:is([data-place],[data-award]) svg{flex:none;filter:drop-shadow(0 1px 1px #3a220e4a)}
 .medal-ribbon{fill:var(--medal-ribbon)}
 .medal-ribbon-shadow{fill:var(--medal-ribbon-base)}
 .medal-edge{fill:var(--metal-edge)}
@@ -1593,3 +1593,14 @@ body:has(#world[data-lighting="day"]) #details[data-view]:not([data-view="picker
 }
 .sc-team-photo-placeholder svg{width:17px;height:17px;fill:currentColor}
 .sc-project[data-sc-brand="revels"] .sc-project-brand{height:42px}
+
+.profile-award-rank[data-award="finalist"]{
+ --metal-light:#e1fff5;--metal-mid:#9de2ce;--metal-rich:#5fbfae;
+ --metal-edge:#308578;--metal-base:#4da697;--metal-ink:#134c43;
+ --medal-ribbon:#219b86;--medal-ribbon-base:#1a6059;
+}
+.profile-award-rank[data-award="recognition"]{
+ --metal-light:#f6edff;--metal-mid:#dcc4f4;--metal-rich:#b898e2;
+ --metal-edge:#8968b5;--metal-base:#a382cf;--metal-ink:#4a2e68;
+ --medal-ribbon:#a36fd3;--medal-ribbon-base:#714c9b;
+}

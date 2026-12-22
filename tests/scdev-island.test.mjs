@@ -171,7 +171,18 @@ test("Techshila characters have distinct builds and colors; Lakshya's eyes are u
  const [manav,praket,pragun,sarthak,lakshya]=models;
  assert.deepEqual(models.map(({shades},i)=>shades.has([0xd39a78,0x865438,0xe8b08c,0xe9b18a,0xb78362][i])),[true,true,true,true,true]);
  assert(manav.size.x<praket.size.x&&lakshya.size.x<pragun.size.x);
- assert(sarthak.size.z>pragun.size.z&&sarthak.size.z>praket.size.z);
+ assert(sarthak.size.x<pragun.size.x&&sarthak.size.x<praket.size.x);
+ assert(sarthak.size.z<pragun.size.z&&sarthak.size.z<praket.size.z);
+ assert(sarthak.shades.has(0x493930)&&sarthak.shades.has(0x4e3d33));
+ const head=people[3].object.getObjectByName("techshila-avatar-head");
+ const seen=[];
+ for(const [x,y] of [[0,-.137],[-.077,-.116],[.078,-.116],[.036,-.063]]){
+  const origin=head.localToWorld(new Vector3(x,y,.42));
+  const aim=head.localToWorld(new Vector3(x,y,0)).sub(origin).normalize();
+  const hit=new Raycaster(origin,aim).intersectObject(head,true).find(({object})=>object.isMesh);
+  seen.push(hit?.object.material.color.getHex());
+ }
+ assert(seen.filter(color=>color===0x493930||color===0x4e3d33).length>=3,"Sarthak’s groomed beard is actually visible along the jaw");
  assert(!lakshya.shades.has(0x292830)&&lakshya.shades.has(0x322c30));
  assert(pragun.shades.has(0x292930)&&manav.shades.has(0x34333b));
 });

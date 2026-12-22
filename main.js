@@ -49,7 +49,9 @@ const scAppMarks={
 const scPortraits={
  Manav:new URL("./assets/sc-team-manav.webp",import.meta.url),
  Pragun:new URL("./assets/sc-team-pragun.webp",import.meta.url),
- Lakshya:new URL("./assets/sc-team-lakshya.webp",import.meta.url)
+ Lakshya:new URL("./assets/sc-team-lakshya.webp",import.meta.url),
+ Praket:new URL("./assets/sc-team-praket.webp",import.meta.url),
+ Sarthak:new URL("./assets/sc-team-sarthak.webp",import.meta.url)
 };
 let focusBack=null;
 function node(tag,cls,text){

@@ -4286,18 +4286,18 @@ function scDevFoldout(hall){
    [0x76a9ce,0xd39a78,0x282326,0xf7c276,0],
    [0xa05b48,0x865438,0x302526,0xf0a97f,1],
    [0x355348,0xe8b08c,0x282422,0x84d3c1,2],
-   [0xd2a460,0xe9b18a,0x342b27,0xefd17d,3],
+   [0x3d4853,0xe9b18a,0x342b27,0xefd17d,3],
    [0xe0dccf,0xb78362,0x25252a,0xc6b5e7,4],
   ][i];
-  // Chest, waist, depth, hip, limb radius, face broadness, lower-cheek width.
+  // Chest, waist, depth, hip, limb radius, and face broadness.
   // Different meshes, not uniform scaling: the athletic silhouettes taper
-  // from the shoulder and Sarthak's crewneck rounds out through the waist.
-  const [chest,waist,depth,hips,limb,faceWidth,jaw]=[
-   [.412,.349,.270,.393,.80,.93,.89],
-   [.548,.411,.330,.444,1.07,.98,.99],
-   [.544,.420,.320,.449,1.04,.98,.96],
-   [.534,.520,.387,.514,1.04,1.06,1.13],
-   [.409,.369,.276,.377,.81,.95,.92],
+  // from the shoulder while Sarthak's tailored jacket stays slim.
+  const [chest,waist,depth,hips,limb,faceWidth]=[
+   [.412,.349,.270,.393,.80,.93],
+   [.548,.411,.330,.444,1.07,.98],
+   [.544,.420,.320,.449,1.04,.98],
+   [.467,.402,.302,.419,.94,.973],
+   [.409,.369,.276,.377,.81,.95],
   ][style];
   const bench=group(p);bench.name="techshila-bench";
   rounded(bench,0,.018,.07,1.64,.036,1.42,lead?0x487d86:0x818a7d,.070);
@@ -4327,7 +4327,7 @@ function scDevFoldout(hall){
   person.scale.setScalar(size);
   const torso=group(person);torso.name="techshila-avatar-torso";torso.userData.batchBoundary=true;
   rounded(torso,0,.620,.025,chest,.349,depth,shirt,.141).rotation.x=.15;
-  rounded(torso,0,.512,.045,waist,.267,depth+(style===3?.021:.001),shirt,.126).rotation.x=.13;
+  rounded(torso,0,.512,.045,waist,.267,depth+.001,shirt,.126).rotation.x=.13;
   rounded(torso,0,.508,depth*.50,.66*waist,.021,.024,style===2?0x2b453c:shirt,.009);
   batchStatic(torso);
   const arms=[];
@@ -4342,7 +4342,7 @@ function scDevFoldout(hall){
    bough(person,[sign*chest*.423,.685,.079],elbow.toArray(),.084*limb,shirt);
    const sleeve=group(person,...elbow);sleeve.userData.batchBoundary=true;
    cyl(sleeve,0,.46,0,.053*limb,.073*limb,.92,shirt,12);
-   cyl(sleeve,0,.936,0,.052*limb,.058*limb,.128,[0x648caa,0x824d42,0x2d4940,0xad854f,0xc9c4b7][i],12);
+   cyl(sleeve,0,.936,0,.052*limb,.058*limb,.128,[0x648caa,0x824d42,0x2d4940,0x32404c,0xc9c4b7][i],12);
    batchStatic(sleeve);
    const hand=group(person);hand.name=sign<0?"techshila-left-hand":"techshila-right-hand";
    hand.userData.batchBoundary=true;
@@ -4373,11 +4373,6 @@ function scDevFoldout(hall){
   const lookPitch=-.25,lookYaw=[.06,.13,-.10,.12,-.13][i],lookTilt=i===4?-.065:.025;
   head.rotation.set(lookPitch,lookYaw,lookTilt);
   sphere(head,0,.001,0,lead?.212:.197,skin).scale.set(faceWidth,style===3?1.018:1.06,.88);
-  if(style===3){
-   // Rounded cheeks integrate with the lower silhouette instead of thickening
-   // facial accessories or hiding the mouth under a second opaque shape.
-   for(const sign of [-1,1])sphere(head,sign*.069,-.053,.049,.125,skin).scale.set(jaw,1,.88);
-  }
   for(const sign of [-1,1])sphere(head,sign*.177*faceWidth,-.016,-.001,.043,skin).scale.set(.70,1,.83);
   sphere(head,0,.144,-.036,.174,hair).scale.set(1.06,style===2?.79:style===4?.51:.66,1);
   sphere(head,0,.065,-.137,.122,hair).scale.set(1.49,1.05,.58);
@@ -4385,6 +4380,10 @@ function scDevFoldout(hall){
   for(const [j,px] of strands.entries()){
    const wave=sphere(head,px,(style===4?.137:.157)+(style===1?.023:0)+(j%2)*.017,(style===4?.110:.092)+(j%2)*.018,.071,hair);
    wave.scale.set(style===0?1.22:.88,style===2?.88:.76,.83);wave.rotation.z=(j-1.5)*.29;
+   if(style===3){
+    const fringe=sphere(head,px-.014,.145+(3-j)*.013,.129+(j%2)*.011,.059,hair);
+    fringe.scale.set(.98,.66,1.01);fringe.rotation.z=.34-j*.093;
+   }
    if(style===2){
     const curl=sphere(head,px-.015,.201+(j%2)*.025,.066,.067,j%2?0x342f2d:hair);
     curl.scale.set(.88,.81,1.06);curl.rotation.z=(j-2)*.32;
@@ -4395,7 +4394,52 @@ function scDevFoldout(hall){
    const brow=box(head,sign*.075,.058,.153,.050,.011,.012,hair);brow.rotation.z=sign*.09;
   }
   sphere(head,0,-.031,.167,.031,skin).scale.set(.84,.85,1.25);
-  const mouth=box(head,0,-.086,.148,.055,.012,.009,0x7c4c3e);mouth.rotation.z=.080;
+  const mouth=box(head,0,-.086,style===3?.164:.148,.055,.012,.009,0x7c4c3e);mouth.rotation.z=.080;
+  if(style===3){
+   // Curved beard silhouette wraps the jaw, with the outline under the mouth.
+   // Project the individual patches onto the face ellipsoid so they read
+   // from the close camera without looking like floating strokes.
+   const fitBeard=(shape,color)=>{
+    const planar=new T.ShapeGeometry(shape,10),flat=planar.toNonIndexed(),points=flat.getAttribute("position"),vertices=[];
+    const midway=(a,b)=>[(a[0]+b[0])*.5,(a[1]+b[1])*.5];
+    const round=(a,b,c,levels)=>{
+     if(levels){
+      const ab=midway(a,b),bc=midway(b,c),ca=midway(c,a),more=levels-1;
+      round(a,ab,ca,more);round(ab,b,bc,more);round(ca,bc,c,more);round(ab,bc,ca,more);
+     }else for(const [x,y] of [a,b,c]){
+      const z=Math.sqrt(Math.max(.004,1-(x/(.197*faceWidth))**2-((y-.001)/(.197*1.018))**2))*(.197*.88)+.008;
+      vertices.push(x,y,z);
+     }
+    };
+    for(let j=0;j<points.count;j+=3){
+     const read=k=>[points.getX(j+k),points.getY(j+k)];
+     round(read(0),read(1),read(2),2);
+    }
+    planar.dispose();flat.dispose();
+    const geometry=new T.BufferGeometry();
+    geometry.setAttribute("position",new T.Float32BufferAttribute(vertices,3));
+    geometry.computeVertexNormals();
+    mesh(head,geometry,color,0,0,0);
+   };
+   const beard=new T.Shape();
+   beard.moveTo(-.155,-.037);
+   beard.bezierCurveTo(-.167,-.088,-.107,-.162,-.057,-.181);
+   beard.quadraticCurveTo(0,-.204,.060,-.182);
+   beard.bezierCurveTo(.116,-.158,.168,-.091,.155,-.037);
+   beard.quadraticCurveTo(.129,-.062,.112,-.072);
+   beard.quadraticCurveTo(.064,-.089,.061,-.103);
+   beard.quadraticCurveTo(0,-.117,-.060,-.102);
+   beard.quadraticCurveTo(-.068,-.086,-.113,-.071);
+   beard.quadraticCurveTo(-.136,-.060,-.155,-.037);
+   fitBeard(beard,0x493930);
+   const stache=new T.Shape();
+   stache.moveTo(-.064,-.083);
+   stache.quadraticCurveTo(-.033,-.053,0,-.063);
+   stache.quadraticCurveTo(.032,-.053,.064,-.083);
+   stache.quadraticCurveTo(.030,-.070,0,-.076);
+   stache.quadraticCurveTo(-.033,-.070,-.064,-.083);
+   fitBeard(stache,0x4e3d33);
+  }
   if(style===2){
    for(const side of [-1,1]){
     bough(head,[side*.102,-.106,.127],[side*.055,-.139,.133],.013,0x5e4939);
