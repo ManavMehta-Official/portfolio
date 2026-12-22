@@ -4,7 +4,7 @@ import {test} from "node:test";
 import {Scene,Vector3,PerspectiveCamera,Raycaster,Box3} from "three";
 import {island,points,islandCollision,batchStatic} from "../scenery.js";
 import {arrivalPose,exhibitPose,planTourLeg,sidewaysMooring} from "../navigation.js";
-import {projects} from "../projects.js";
+import {projects,oviyaCollections} from "../projects.js";
 
 test("House of Oviya is the ninth stop, with a petal-shaped shore and a working route",()=>{
  const i=projects.findIndex(([id])=>id==="oviya");
@@ -22,35 +22,46 @@ test("House of Oviya is the ninth stop, with a petal-shaped shore and a working 
  assert(planTourLeg(start.position,new Vector3(x,0,z+8.3),shores,start.heading)?.samples.length>1);
 });
 
-test("the pink lotus opens in-world and exposes the craft exhibit at phone and desktop sizes",()=>{
+test("the pink lotus opens in-world and exposes all five clickable craft exhibits at phone and desktop sizes",()=>{
  const scene=new Scene(),a=island(scene,8),{cabinet}=a;
  const shell=scene.getObjectByName("oviya-lotus-pavilion");
  assert(shell&&cabinet.petals.length>=16,"a full ring of petals is used at each tier");
  const size=new Box3().setFromObject(shell).getSize(new Vector3());
  assert(size.x>6&&size.y>3.8);
- const [craft]=cabinet.furnish(1);
- assert.equal(craft.object.name,"oviya-craft-display");
+ const crafts=cabinet.furnish();
+ assert.equal(crafts.length,oviyaCollections.length);
+ crafts.forEach(({object},i)=>{
+  assert.equal(object.userData.exhibitIndex,i);
+  assert.equal(object.name,"oviya-"+oviyaCollections[i].slug+"-display");
+  assert.equal(new URL(oviyaCollections[i].href).searchParams.get("category"),oviyaCollections[i].slug);
+ });
  cabinet.prepare();batchStatic(scene);
  const shown=o=>o?.visible&&(!o.parent||shown(o.parent));
- cabinet.setOpen(0);scene.updateMatrixWorld(true);assert(!shown(craft.object));
+ cabinet.setOpen(0);scene.updateMatrixWorld(true);assert(crafts.every(({object})=>!shown(object)));
  const chosen=shell.lotus.crown;
  const tip=chosen.quaternion.clone();
- cabinet.setOpen(1);scene.updateMatrixWorld(true);assert(shown(craft.object));
+ cabinet.setOpen(1);scene.updateMatrixWorld(true);assert(crafts.every(({object})=>shown(object)));
  assert(chosen.quaternion.angleTo(tip)>.6);
- for(const [w,h] of [[320,568],[390,844],[1200,800]]){
+ for(const [w,h] of [[320,568],[390,844],[667,420],[1200,800]]){
   const eye=new Vector3(),look=new Vector3(),cam=new PerspectiveCamera(55,w/h,.2,340),phone=w<661;
   arrivalPose(a.center,a.dock,phone,eye,look);
   exhibitPose(eye,look,cabinet.focus.getWorldPosition(new Vector3()),1,phone);
   cam.position.copy(eye);cam.lookAt(look);cam.updateMatrixWorld(true);
-  const q=craft.anchor.getWorldPosition(new Vector3()).project(cam);
-  assert(Math.abs(q.x)<.82&&Math.abs(q.y)<.82&&q.z<1);
-  const target=craft.object.localToWorld(new Vector3(0,.46,.035));
-  const ray=new Raycaster(eye,target.sub(eye).normalize());
-  let hit=ray.intersectObject(a.object,true).find(h=>shown(h.object))?.object;
-  while(hit&&hit!==craft.object)hit=hit.parent;
-  assert(hit,`craft visible at ${w}×${h}`);
+  crafts.forEach(craft=>{
+   const pick=craft.anchor.getWorldPosition(new Vector3());
+   const q=pick.clone().project(cam);
+   assert(Math.abs(q.x)<.93&&Math.abs(q.y)<.94&&q.z<1,`${craft.object.name} is on screen at ${w}×${h}`);
+   const found=[0,-.156,.156].some(dx=>{
+    const target=craft.anchor.localToWorld(new Vector3(dx,0,0));
+    const ray=new Raycaster(eye,target.sub(eye).normalize());
+    let hit=ray.intersectObject(a.object,true).find(h=>shown(h.object))?.object;
+    while(hit&&hit!==craft.object)hit=hit.parent;
+    return Boolean(hit);
+   });
+   assert(found,`${craft.object.name} is selectable at ${w}×${h}`);
+  });
  }
- cabinet.setOpen(0);assert(!shown(craft.object));
+ cabinet.setOpen(0);assert(crafts.every(({object})=>!shown(object)));
  assert(chosen.quaternion.angleTo(tip)<1e-7);
 });
 

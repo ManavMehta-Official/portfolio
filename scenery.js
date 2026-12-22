@@ -2143,41 +2143,108 @@ function oviyaGardens(p){
   }
  }
 }
-function oviyaCraftDisplay(p){
- const o=group(p,0,.28,.17);o.name="oviya-craft-display";o.userData.exhibitIndex=0;
- inkBox(o,0,.094,0,1.42,.191,1.10,0xb48b75);
- rounded(o,0,.230,0,1.52,.12,1.192,0xf1d7bb,.055);
- const bowl=group(o,0,.305,.015);
- cyl(bowl,0,.058,0,.421,.377,.115,0xbb8a54,32);
- cyl(bowl,0,.111,0,.395,.409,.028,0xe2ac6b,32);
- for(let j=0;j<10;j++){
-  const theta=j*2*Math.PI/10;
-  const leaf=sphere(bowl,Math.cos(theta)*.335,.136,Math.sin(theta)*.335,.16,j%2?0xb76473:0xca7b85);
-  leaf.scale.set(1.0,.18,.44);leaf.rotation.y=-theta;
- }
- for(const [x,z,r] of [[0,.025,.122],[-.170,-.130,.086],[.171,-.130,.086]]){
-  cyl(bowl,x,.138,z,r,r,.032,0xad7749,20);
-  cyl(bowl,x,.165,z,r*.82,r*.89,.028,0xe6c490,20);
-  const f=sphere(bowl,x,.220,z,.042,0xffd88f);f.scale.set(.68,1.59,.66);luminous(f,0xffcf83);
- }
- // A small hanging display frames the platter with beads and leaf garlands.
- const stand=group(o,0,0,-.456);
- for(const side of [-1,1]){
-  const x=side*.637;
-  cyl(stand,x,.509,0,.024,.038,.598,0x996c57,9);
-  sphere(stand,x,.809,0,.049,0xc48763);
- }
- bough(stand,[-.62,.792,0],[.62,.792,0],.030,0xa17761);
- for(let j=0;j<11;j++){
-  const x=(j-5)*.113,y=.758-.085*(1-Math.abs(x)/.58);
-  bough(stand,[x,.784,0],[x,y,0],.009,0xc2895d);
-  const bead=sphere(stand,x,y,0,.045,j%2?0xdd9d58:0xb96558);
-  bead.scale.set(1,.84,.78);
-  const leaf=sphere(stand,x,y-.063,0,.054,0x77885c);leaf.scale.set(.66,1.35,.45);
- }
- const anchor=group(o,0,.860,0);
- batchStatic(o);
- return {object:o,anchor};
+function oviyaCollectionDisplays(p){
+ const layouts=[
+  ["pooja-chowki",-1.20,-.59,.55],["shubh-labh",0,-.73,.42],["tealight",1.20,-.59,.55],
+  ["toran",-.91,.63,.30],["wooden-serveware",.91,.63,.43]
+ ];
+ const brass=0xdaac68,marigold=0xf3ac4c,rose=0xbc5d70,leaf=0x718c60,walnut=0x946345;
+ return layouts.map(([slug,x,z,rise],i)=>{
+  const o=group(p,x,.34,z);o.name="oviya-"+slug+"-display";
+  o.userData.exhibitIndex=i;o.userData.batchBoundary=true;
+  rounded(o,0,rise*.5,0,.75,rise,.64,0xbd9985,.04);
+  const plinth=rounded(o,0,.087+rise,0,.86,.17,.74,i%2?0xd9af9d:0xe6c6af,.045);
+  const glaze=plinth.material.color.clone();
+  const litGlaze=glaze.clone().lerp(new T.Color(0xffecd2),.62);
+  plinth.material=celPaint(plinth.material.clone());
+  plinth.userData.batchBoundary=true;
+  const model=group(o,0,.18+rise,0);
+  let y=.46,zPick=.02;
+  switch(slug){
+   case "pooja-chowki":{
+    for(const x of [-.252,.252])for(const z of [-.204,.204])cyl(model,x,.064,z,.052,.066,.128,walnut,12);
+    rounded(model,0,.143,0,.715,.14,.56,0xbd593f,.042);
+    rounded(model,0,.217,0,.639,.035,.49,brass,.025);
+    box(model,0,.239,0,.54,.015,.39,0xbf6655);
+    cyl(model,0,.26,0,.077,.077,.026,0xf3d29a,18);
+    for(let j=0;j<8;j++){
+     const theta=j*Math.PI/4;
+     const petal=sphere(model,Math.sin(theta)*.125,.266,Math.cos(theta)*.125,.064,0xefc587);
+     petal.scale.set(.62,.17,1.15);petal.rotation.y=theta;
+    }
+    y=.45;break;
+   }
+   case "shubh-labh":{
+    // Two separate matching beaded hangings.
+    for(const x of [-.28,.28])cyl(model,x,.355,-.145,.027,.044,.71,walnut,12);
+    bough(model,[-.295,.695,-.145],[.295,.695,-.145],.029,walnut);
+    for(const side of [-1,1]){
+     const x=side*.156;
+     bough(model,[x,.675,-.132],[x,.515,-.112],.009,brass);
+     for(let j=0;j<8;j++){
+      const theta=j*Math.PI*.25;
+      const petal=sphere(model,x+Math.cos(theta)*.081,.420+Math.sin(theta)*.081,-.097,.059,rose);
+      petal.scale.set(1,.86,.53);
+     }
+     const medallion=sphere(model,x,.42,-.058,.082,brass);medallion.scale.set(1,1,.43);
+     const stone=sphere(model,x,.42,-.019,.043,side<0?0xf5c48d:0x94a480);stone.scale.z=.36;
+     for(let j=0;j<3;j++)sphere(model,x+(j-1)*.033,.302+.018*Math.abs(j-1),-.074,.022,0xf5dbaa);
+    }
+    y=.60;zPick=-.11;break;
+   }
+   case "tealight":{
+    cyl(model,0,.038,0,.369,.322,.076,walnut,26);
+    cyl(model,0,.084,0,.355,.363,.025,brass,26);
+    for(let j=0;j<8;j++){
+     const theta=j*Math.PI*.25;
+     const petal=sphere(model,Math.cos(theta)*.275,.11,Math.sin(theta)*.275,.105,rose);
+     petal.scale.set(1.28,.29,.48);petal.rotation.y=-theta;
+    }
+    for(const [x,z,r] of [[0,.08,.102],[-.14,-.099,.07],[.14,-.099,.07]]){
+     cyl(model,x,.135,z,r,r,.079,brass,18);
+     cyl(model,x,.181,z,r*.82,r*.88,.021,0xffe0ab,18);
+     const flame=sphere(model,x,.229,z,.029,0xffc06b);flame.scale.set(.67,1.58,.67);luminous(flame,0xffcc81);
+    }
+    y=.42;zPick=.077;break;
+   }
+   case "toran":{
+    for(const x of [-.37,.37])cyl(model,x,.297,-.135,.024,.039,.59,walnut,12);
+    bough(model,[-.37,.58,-.135],[.37,.58,-.135],.025,walnut);
+    let prev;
+    for(let j=0;j<9;j++){
+     const x=(j-4)*.089,y=.565-.14*(1-(x/.37)**2);
+     const next=[x,y,-.09];
+     if(prev)bough(model,prev,next,.019,brass);
+     prev=next;
+     const puff=sphere(model,...next,.058,j%2?marigold:0xf6cb68);puff.scale.set(1,.88,.91);
+     const mango=sphere(model,x,y-.079,-.07,.046,leaf);
+     mango.scale.set(.66,1.28,.48);mango.rotation.z=x*.9;
+     sphere(model,x,y-.14,-.062,.024,brass);
+    }
+    y=.635;zPick=-.09;break;
+   }
+   default:{
+    // Carved wooden tray with a raised rim, two handles and inset dishes.
+    rounded(model,0,.066,0,.71,.13,.50,walnut,.074);
+    rounded(model,0,.13,0,.64,.028,.419,0xbf8b56,.025);
+    for(const side of [-1,1]){
+     rounded(model,0,.156,side*.219,.62,.064,.042,0xa06b45,.02);
+     rounded(model,side*.334,.157,0,.054,.061,.42,0xa06b45,.022);
+     const handle=mesh(model,new T.TorusGeometry(.083,.015,7,18),brass,side*.366,.176,0);
+     handle.rotation.y=Math.PI/2;
+    }
+    for(const [x,z,r] of [[-.145,.032,.13],[.115,-.05,.109]]){
+     cyl(model,x,.171,z,r,r*.81,.073,0xc29869,23);
+     cyl(model,x,.211,z,r*.91,r,.016,0xd9af75,23);
+     cyl(model,x,.22,z,r*.68,r*.77,.011,0xb88450,23);
+    }
+    y=.405;zPick=.03;
+   }
+  }
+  const anchor=group(o,0,y+rise,zPick);
+  batchStatic(o);
+  return {object:o,anchor,setHighlighted:on=>plinth.material.color.copy(on?litGlaze:glaze)};
+ });
 }
 
 function oviyaLotusFoldout(shell){
@@ -2185,7 +2252,7 @@ function oviyaLotusFoldout(shell){
  const {outerLeft,outerRight,crown}=shell.lotus;
  const petals=[outerLeft,outerRight,crown,...bloom.map(({pivot})=>pivot)];
  for(const o of petals)o.userData.batchBoundary=true;
- const focus=group(shell,0,.879,.197);
+ const focus=group(shell,0,1.21,.197);
  let room, props=[];
  function prepare(){
   for(const o of petals)batchStatic(o);
@@ -2195,12 +2262,11 @@ function oviyaLotusFoldout(shell){
   if(room)return props;
   room=group(shell,0,0,.12);room.visible=false;
   room.name="oviya-open-atelier";room.userData.batchBoundary=true;
-  inkBox(room,0,.130,.04,3.86,.28,2.62,0xa87378);
-  rounded(room,0,.280,.04,3.68,.082,2.48,0xeaccac,.04);
-  for(let i=0;i<4;i++)box(room,0,.327,-.73+i*.469,3.62,.012,.014,0xbe9d89);
+  inkBox(room,0,.130,.04,4.16,.28,2.68,0xa87378);
+  rounded(room,0,.280,.04,3.98,.082,2.54,0xeaccac,.04);
+  for(let i=0;i<4;i++)box(room,0,.327,-.73+i*.469,3.92,.012,.014,0xbe9d89);
   const rug=cyl(room,0,.336,.18,.982,.982,.019,0xc2838d,36);rug.scale.z=.74;
-  props=[oviyaCraftDisplay(room)];
-  props[0].object.userData.batchBoundary=true;
+  props=oviyaCollectionDisplays(room);
   batchStatic(room);
   return props;
  }
@@ -2209,19 +2275,19 @@ function oviyaLotusFoldout(shell){
   const spread=T.MathUtils.smoothstep(u,0,.81),peel=T.MathUtils.smoothstep(u,.19,.96);
   outerLeft.rotation.z=spread*.86;outerRight.rotation.z=-spread*.86;
   outerLeft.position.x=-.688-spread*.32;outerRight.position.x=.688+spread*.32;
-  crown.rotation.x=-peel*1.15;crown.position.z=.121-peel*.23;
+  crown.rotation.x=-peel*1.61;crown.position.y=.320-peel*.35;crown.position.z=.121-peel*.79;
   for(const {pivot,ring,angle} of bloom){
    const near=(1+Math.cos(angle))*.5;
    const outer=ring===0,inner=ring>=2;
    const unfold=T.MathUtils.smoothstep(u,outer?.015:inner?.21:.09,outer?.82:.99);
    // Open a low path on the dock side; the back stays raised as the gallery's canopy.
-   const tilt=(outer?.32:inner?.78:.51)+near*(outer?.24:inner?.20:.25);
+   const tilt=(outer?.41:inner?1.00:.72)+near*(outer?.25:inner?.25:.34);
    pivot.rotation.x=tilt*unfold;
   }
   if(room){
    const lift=T.MathUtils.smoothstep(u,.44,.96);
    room.visible=u>.40;
-   props[0].object.position.y=.34-(1-lift)*.50;
+   for(const {object} of props)object.position.y=.34-(1-lift)*.50;
   }
  }
  return {prepare,furnish,setOpen,focus,petals,bloom};

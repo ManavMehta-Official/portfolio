@@ -1,7 +1,7 @@
 import * as T from "three";
 import {nightSky,waterShader,seaVertexShader,waveGLSL,waterHeight} from "./night.js";
 import {planTourLeg,advanceTourLeg,sidewaysMooring,newCameraRig,updateCameraRig,arrivalPose,fitIslandChart,placeChartLabels,stepSteering,startDeparture,departureFrame,closestCameraShore,nearbyIslandIndex,exhibitPose,placeExhibitPills,placeKeeperOverlays,keeperMeowDelay,joystickInput,islandCueIndex,islandCueBearing,placeIslandCue,moveHull,planHullRecoil,advanceHullRecoil} from "./navigation.js";
-import {projects,chartGroups} from "./projects.js";
+import {projects,chartGroups,oviyaCollections} from "./projects.js";
 import {island,illum,boat,batchStatic,distantShore,lighthouseLamp,lighthouseAngle,bankAngle,waterWake,cherryFall,harborWildlife,harborGarden,harborGardenCollision,constrainToLagoon,setIslandDaylight,playroomLogo,islandCollision} from "./scenery.js";
 const el=id=>document.getElementById(id);
 const themeKey="portfolio-daylight";
@@ -422,7 +422,7 @@ function init(){
  function goInside(before=measurePanel()){
   if(mode!=="land")return;
   const p=projects[docked],cabinet=land[docked].cabinet,isPlayroom=docked===0,isStudio=docked===3,isLab=docked===4,isSky=docked===5,isHome=docked===6,isDeccan=p[0]==="deccan",isOviya=p[0]==="oviya",isSCDev=p[0]==="scdev";
-  const names=isPlayroom?playroomGames.map(game=>game.name):isStudio?studioShots.map(shot=>shot.short):isLab?[p[3]]:isSky?["Parked aircraft"]:isDeccan?["Admin Dashboard","Deccan Ecommerce"]:isOviya?["Oviya craft display"]:isSCDev?["Dev workbench"]:isHome?["Ginger cat",...keeperProfiles.map(([label])=>label)]:p[6].map(([label])=>label);
+  const names=isPlayroom?playroomGames.map(game=>game.name):isStudio?studioShots.map(shot=>shot.short):isLab?[p[3]]:isSky?["Parked aircraft"]:isDeccan?["Admin Dashboard","Deccan Ecommerce"]:isOviya?oviyaCollections.map(({name})=>name):isSCDev?["Dev workbench"]:isHome?["Ginger cat",...keeperProfiles.map(([label])=>label)]:p[6].map(([label])=>label);
   const props=cabinet.furnish(names.length);
   const open={cabinet,props,names,isPlayroom,isStudio,isLab,isSky,isHome,isDeccan,isOviya,isSCDev,meowUntil:0,nextMeow:isHome?performance.now()+1800+Math.random()*2500:Infinity,progress:reduced?1:0,closing:false,buttons:[],highlight:-1,pinsLayout:-1,pinSizes:[],leaders:[],pickables:props.filter((_,i)=>!isHome||i!==0).map(a=>a.object)};
   openBuilding=open;mode="room";ui();exhibitPins.replaceChildren();
@@ -432,14 +432,14 @@ function init(){
   el("exhibit-controls").toggleAttribute("data-airfield",isSky);
   el("exhibit-controls").toggleAttribute("data-keeper",isHome);
   el("exhibit-controls").toggleAttribute("data-deccan",isDeccan);
-  el("browse-exhibits").textContent="Exhibits";
+  el("browse-exhibits").textContent=isOviya?"Collections":"Exhibits";
   const story=el("studio-story");story.hidden=!isStudio;
   const leaders=document.createElementNS("http://www.w3.org/2000/svg","svg");
   leaders.classList.add("exhibit-leaders");leaders.setAttribute("aria-hidden","true");exhibitPins.append(leaders);
   el("exhibit-hint").textContent=isPlayroom
    ?"I built Playroom so friends could start game night with a single link. It runs right in the browser, with no app or account needed."
    :isStudio?"Six projects, one approach: make the next step obvious."
-   :isLab?"A working paper on Slice and how college-age users choose UPI apps.":isSky?"A runway, a parked plane, and a project about finding affordable flights.":isHome?"A warm place to stay. Find me around the web below.":isDeccan?"Two templates: one for the admin workspace, one for managing a product catalog.":isOviya?"At the center of the lotus is a handcrafted décor display.":isSCDev?"A little workbench for the team that builds campus tools.":"Pick an object to explore.";
+   :isLab?"A working paper on Slice and how college-age users choose UPI apps.":isSky?"A runway, a parked plane, and a project about finding affordable flights.":isHome?"A warm place to stay. Find me around the web below.":isDeccan?"Two templates: one for the admin workspace, one for managing a product catalog.":isOviya?"Explore five handcrafted collections inside the lotus.":isSCDev?"A little workbench for the team that builds campus tools.":"Pick an object to explore.";
   const instruction=el("exhibit-instruction");instruction.hidden=!isPlayroom;
   instruction.textContent=isPlayroom?"Choose a game to see it in action.":"";
   el("exhibit-title").dataset.mobileTitle=p[1];
@@ -480,6 +480,10 @@ function init(){
    const profile=keeperProfiles[index-1];
    if(profile)window.open(profile[1],"_blank","noopener,noreferrer");
   }
+  else if(openBuilding.isOviya){
+   const collection=oviyaCollections[index];
+   if(collection)window.open(collection.href,"_blank","noopener,noreferrer");
+  }
   else if(openBuilding.isDeccan&&index===1)showDeccanEcommerce(trigger);
   else showCard(docked,index,trigger);
  }
@@ -499,12 +503,12 @@ function init(){
    item.onclick=()=>{if(openBuilding===o)openExhibit(i,el("browse-exhibits"));};grid.append(item);
   });
   a.append(grid);
-  displayDetails(a,"picker",o.isPlayroom?"Playroom / Games":o.isStudio?"Design Studio / Artwork":"Island / Exhibits",el("browse-exhibits"));
+  displayDetails(a,"picker",o.isPlayroom?"Playroom / Games":o.isStudio?"Design Studio / Artwork":o.isOviya?"House of Oviya / Collections":"Island / Exhibits",el("browse-exhibits"));
  }
  el("browse-exhibits").onclick=showRoomPicker;
  function highlightExhibit(index){
   const o=openBuilding;
-  if(!o||!(o.isPlayroom||o.isStudio||o.isLab||o.isSky||o.isHome||o.isDeccan))return;
+  if(!o||!(o.isPlayroom||o.isStudio||o.isLab||o.isSky||o.isHome||o.isDeccan||o.isOviya))return;
   const next=index??-1;
   if(o.highlight===next)return;
   const last=o.highlight;
