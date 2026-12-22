@@ -6,7 +6,7 @@ await mkdir("dist/vendor",{recursive:true});
 for(const f of ["three.module.min.js","three.core.min.js"]) await copyFile("node_modules/three/build/"+f,"dist/vendor/"+f);
 await copyFile("node_modules/three/LICENSE","dist/vendor/THREE-LICENSE.txt");
 await cp("assets","dist/assets",{recursive:true});
-for(const f of ["main.js","scenery.js","projects.js","navigation.js","night.js","style.css"]) await copyFile(f,"dist/"+f);
+for(const f of ["main.js","scenery.js","projects.js","navigation.js","night.js","style.css","pageviews.js"]) await copyFile(f,"dist/"+f);
 for(const f of ["favicon.svg","favicon-48.png","favicon-dark-48.png","favicon.ico","apple-touch-icon.png"]) await copyFile("assets/"+f,"dist/"+f);
 const source=await rd("index.html");
 const {canonical,description}=await writeSeo(source);
@@ -24,7 +24,7 @@ if(process.argv.includes("--portable")){
   const js=`const blob=s=>URL.createObjectURL(new Blob([s],{type:'text/javascript'}));
 const core=blob(${json(core)}),lib=blob(${json(mod)}.replaceAll('./three.core.min.js',core));
 const scenery=blob(${json(scene)}.replace('from "three"','from "'+lib+'"')),data=blob(${json(data)}),nav=blob(${json(nav)}.replace('from "three"','from "'+lib+'"')),night=blob(${json(night)}.replace('from "three"','from "'+lib+'"'));
-import(blob(${json(main)}.replace('from "three"','from "'+lib+'"').replace('./scenery.js',scenery).replace('./projects.js',data).replace('./navigation.js',nav).replace('./night.js',night))).catch(e=>{console.error("Portable startup failed",e);document.getElementById('fallback').hidden=false});`;
+import(blob(${json(main)}.replace('from "three"','from "'+lib+'"').replace('./scenery.js',scenery).replace('./projects.js',data).replace('./navigation.js',nav).replace('./night.js',night))).catch(e=>{console.error("Portable startup failed",e);document.dispatchEvent(new Event("harbor:error"))});`;
   const inlineIcon="data:image/svg+xml;base64,"+(await readFile("assets/favicon.svg")).toString("base64");
   const offline=source.replace("<!-- portfolio-seo -->",
     '<meta name="robots" content="noindex"><meta name="description" content="'+description+'"><link rel="icon" href="'+inlineIcon+'">')

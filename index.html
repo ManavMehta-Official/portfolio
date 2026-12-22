@@ -1,8 +1,27 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><noscript><style>#world,.skip{display:none}.no-world{max-width:68ch;margin:auto;padding:clamp(28px,9vw,100px) 24px;color:#26231f}.no-world h1{font-size:clamp(42px,8vw,80px);letter-spacing:-.05em;line-height:1.05;margin:0 0 16px}.no-world p{font-size:17px;line-height:1.6}.no-world a{font-weight:700}</style></noscript><title>Manav Mehta</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><noscript><style>#world,.skip,#harbor-loading{display:none!important}.no-world{max-width:68ch;margin:auto;padding:clamp(28px,9vw,100px) 24px;color:#26231f}.no-world h1{font-size:clamp(42px,8vw,80px);letter-spacing:-.05em;line-height:1.05;margin:0 0 16px}.no-world p{font-size:17px;line-height:1.6}.no-world a{font-weight:700}</style></noscript><title>Manav Mehta</title>
   <!-- portfolio-seo -->
+  <style>
+    #harbor-loading{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 46%,#293955,#151b35 58%,#11172c 100%);color:#fff0d5;font-family:system-ui,sans-serif;text-align:center;opacity:1;transition:opacity .32s ease}
+    #harbor-loading[hidden]{display:none}
+    #harbor-loading[data-state="leaving"]{opacity:0;pointer-events:none}
+    .harbor-loader-title{font-size:clamp(26px,6vw,38px);font-weight:740;letter-spacing:-.045em;margin:10px 0 3px;line-height:1.14}
+    .harbor-loader-status{display:block;color:#c6deda;font-size:13px;min-height:20px;margin:0 0 13px}
+    .harbor-loader-work{color:#fff0d5;font-size:13px;text-underline-offset:4px;padding:8px;display:inline-block}
+    .harbor-loader-work:focus-visible{outline:2px solid #bfffe5;outline-offset:2px}
+    .harbor-loader-illustration{display:block;width:min(250px,70vw);height:auto;margin:auto}
+    .harbor-loader-boat{transform-box:fill-box;transform-origin:center;animation:harbor-loader-rock 2.6s ease-in-out infinite}
+    .harbor-loader-wave{animation:harbor-loader-wave 2.6s ease-in-out infinite alternate}
+    .harbor-loader-wave:nth-child(2){animation-delay:-1s}
+    .harbor-loader-beacon{transform-origin:128px 34px;animation:harbor-loader-beacon 4s ease-in-out infinite alternate}
+    #harbor-loading[data-state="fallback"] :is(.harbor-loader-boat,.harbor-loader-wave,.harbor-loader-beacon){animation:none}
+    @keyframes harbor-loader-rock{0%,100%{transform:translate(-5px,1px) rotate(-5deg)}50%{transform:translate(6px,-5px) rotate(4deg)}}
+    @keyframes harbor-loader-wave{from{transform:translateX(-7px);opacity:.45}to{transform:translateX(7px);opacity:.9}}
+    @keyframes harbor-loader-beacon{from{transform:scaleX(.45);opacity:.24}to{transform:scaleX(1);opacity:.66}}
+    @media(prefers-reduced-motion:reduce){#harbor-loading,.harbor-loader-boat,.harbor-loader-wave,.harbor-loader-beacon{transition:none;animation:none}}
+  </style>
   <link rel="stylesheet" href="./style.css"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script></head><body>
-<a class="skip" href="#project-directory" data-project-directory>Skip the 3D world</a>
-<div id="world" tabindex="-1" aria-label="Sailable portfolio world" aria-describedby="keyboard-guide"><span id="keyboard-guide" class="world-sr-only">Use the arrow keys or WASD to steer. When an island card appears, press Enter to step inside. Press Escape to step outside.</span><span id="approach-announcement" class="world-sr-only" role="status" aria-live="polite" aria-atomic="true"></span><div id="scene"></div><section id="chart-atlas" aria-labelledby="chart-title" hidden>
+<a class="skip" href="#project-directory" data-project-directory inert>Skip the 3D world</a>
+<div id="world" inert aria-busy="true" tabindex="-1" aria-label="Sailable portfolio world" aria-describedby="keyboard-guide"><span id="keyboard-guide" class="world-sr-only">Use the arrow keys or WASD to steer. When an island card appears, press Enter to step inside. Press Escape to step outside.</span><span id="approach-announcement" class="world-sr-only" role="status" aria-live="polite" aria-atomic="true"></span><div id="scene"></div><section id="chart-atlas" aria-labelledby="chart-title" hidden>
  <div id="chart-heading"><h2 id="chart-title" tabindex="-1">Menu Chart</h2></div>
  <button id="chart-dismiss" type="button" aria-label="Close chart" title="Close chart"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
  <svg id="chart-plot" aria-hidden="true"><g class="chart-coast-lines"></g><g class="chart-leaders"></g></svg>
@@ -181,4 +200,50 @@
 <dialog id="project-directory" aria-labelledby="directory-title"><div class="dialogbar"><span>MANAV MEHTA / PORTFOLIO</span><button id="close-directory" type="button" aria-label="Close projects"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="project-directory-intro"><h2 id="directory-title">Projects</h2><p>Explore the work without sailing to each island.</p></div><div id="projectlist" aria-label="Portfolio projects"></div><footer><a href="./work/">Text portfolio</a> · Map-led format inspired by <a href="https://mingshendu.com/">Ming Shen Du’s portfolio</a>.</footer></dialog>
 <noscript><main class="no-world"><h1>Manav Mehta</h1><p>Designer &amp; developer studying Computer Science and Financial Technology at MIT Manipal.</p><p><a href="./work/">Browse the text portfolio</a> to read about my projects without JavaScript, or find me on <a href="https://github.com/ManavMehta-Official">GitHub</a> and <a href="https://dribbble.com/manav_mehta">Dribbble</a>.</p></main></noscript>
 <dialog id="details" aria-labelledby="dtitle"><div class="dialogbar"><span id="details-kicker">THE COAST / PROJECTS</span><button id="close" type="button" aria-label="Close details"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="dcontent"></div></dialog>
+
+<section id="harbor-loading" aria-label="Loading Manav Mehta’s portfolio">
+ <div>
+  <svg class="harbor-loader-illustration" viewBox="0 0 256 130" width="256" height="130" fill="none" aria-hidden="true">
+   <path class="harbor-loader-beacon" d="m128 34 97-20v41z" fill="#efcc83" opacity=".55"/>
+   <circle cx="128" cy="34" r="7" fill="#ffd68d"/>
+   <g class="harbor-loader-wave" stroke="#b0e7d6" stroke-linecap="round" stroke-width="2"><path d="M43 100q10-5 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0"/></g>
+   <g class="harbor-loader-wave" stroke="#729aa7" stroke-linecap="round" stroke-width="2"><path d="M72 112q10-4 20 0t20 0 20 0 20 0 20 0 20 0"/></g>
+   <g class="harbor-loader-boat">
+    <path d="M87 83h79l-13 14h-47z" fill="#e38671"/><path d="M105 91h49" stroke="#f6c6af" stroke-linecap="round"/>
+    <path d="M126 49v27m-4 6h34l-11-9h-19" stroke="#fff0d5" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>
+    <path d="M127 49h18l-7 5 7 5h-18z" fill="#bfffe5"/>
+   </g>
+  </svg>
+  <p class="harbor-loader-title">Manav Mehta</p>
+  <span class="harbor-loader-status" role="status">Preparing the harbor…</span>
+  <a class="harbor-loader-work" href="./work/">Browse projects without 3D</a>
+ </div>
+</section>
+<script>
+  (() => {
+    const loader=document.getElementById("harbor-loading");
+    const world=document.getElementById("world");
+    const timer=setTimeout(()=>showFallback("The 3D world is taking a little longer."),12000);
+    function showFallback(text){
+      loader.dataset.state="fallback";
+      loader.querySelector(".harbor-loader-status").textContent=text;
+    }
+    document.addEventListener("harbor:error",()=>{
+      clearTimeout(timer);
+      showFallback("The 3D world couldn’t load on this device.");
+    },{once:true});
+    document.addEventListener("harbor:ready",()=>{
+      clearTimeout(timer);
+      const wasFocused=loader.contains(document.activeElement);
+      world.inert=false;
+      world.removeAttribute("aria-busy");
+      document.querySelector(".skip").inert=false;
+      loader.dataset.state="leaving";
+      loader.inert=true;
+      if(wasFocused)(document.querySelector("#opening:not([hidden]) #opening-projects")||world).focus({preventScroll:true});
+      if(matchMedia("(prefers-reduced-motion: reduce)").matches)loader.hidden=true;
+      else setTimeout(()=>{loader.hidden=true},340);
+    },{once:true});
+  })();
+</script>
 <script type="module" src="./main.js"></script></body></html>
