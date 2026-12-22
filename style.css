@@ -1773,7 +1773,8 @@ body:has(#details[open]) #project-directory[open]::backdrop{background:transpare
  display:block;margin-top:9px;height:clamp(150px,17vw,225px);background:#201e1b0a;
  overflow:hidden;border-radius:10px;
 }
-.project-tile-media img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
+.project-tile-media:not(.project-tile-marks){display:grid;place-items:center;box-sizing:border-box;padding:6px}
+.project-tile-media img{display:block;width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain}
 #project-directory footer{padding:22px var(--directory-gutter) max(23px,env(safe-area-inset-bottom));color:#595148;font-size:12px}
 #project-directory footer a{color:inherit;text-underline-offset:3px}
 @media(max-width:900px){
@@ -1807,11 +1808,8 @@ body:has(#details[open]) #project-directory[open]::backdrop{background:transpare
 }
 #projectlist .project-tile[data-project="playroom"] .project-tile-media{background:#242633}
 #projectlist .project-tile[data-project="playroom"] .project-tile-media img{object-fit:contain}
-#projectlist .project-tile[data-project="bitepay"] .project-tile-media img{object-position:center 30%}
-#projectlist .project-tile[data-project="deccan"] .project-tile-media img{object-position:center 25%}
 #projectlist .project-tile[data-project="frame"] .project-tile-media{background:#222f43}
 #projectlist .project-tile[data-project="frame"] .project-tile-media img{object-fit:contain}
-#projectlist .project-tile[data-project="achievements"] .project-tile-media img{object-position:center 37%}
 #projectlist .project-tile[data-project="notes"]{--tile-paper:#eeeae0}
 #projectlist .project-tile[data-project="skyclub"]{--tile-paper:#e6eef2}
 #projectlist .project-tile[data-project="oviya"]{--tile-paper:#f2e8e9}
@@ -1832,4 +1830,15 @@ body:has(#details[open]) #project-directory[open]::backdrop{background:transpare
 @media(max-width:520px){
  #projectlist .project-tile:not([data-project="playroom"],[data-project="studio"]) .project-tile-media{height:76px}
  .project-tile-marks{grid-template-columns:repeat(2,minmax(0,29px));gap:5px}
+}
+
+/* Showcase the full artwork, sized by its own aspect ratio. */
+#projectlist .project-tile:is([data-project="bitepay"],[data-project="oviya"],[data-project="achievements"],[data-project="home"]) .project-tile-media{
+ background:transparent;height:clamp(112px,11.7vw,166px);padding:6px 10px;
+}
+#projectlist .project-tile[data-project="oviya"] .project-tile-media img{max-width:min(100%,185px)}
+#projectlist .project-tile[data-project="bitepay"] .project-tile-media img{max-width:min(100%,300px)}
+#projectlist .project-tile[data-project="studio"] .project-tile-media{background:#f7eee2}
+@media(max-width:520px){
+ #projectlist .project-tile:is([data-project="bitepay"],[data-project="oviya"],[data-project="achievements"],[data-project="home"]) .project-tile-media{height:100px;padding:5px}
 }
