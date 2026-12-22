@@ -3,7 +3,7 @@ import {readFileSync} from "node:fs";
 import {test} from "node:test";
 import {Scene,Vector3,PerspectiveCamera,Raycaster,Box3} from "three";
 import {island,points,islandCollision,batchStatic} from "../scenery.js";
-import {arrivalPose,exhibitPose,planTourLeg,sidewaysMooring} from "../navigation.js";
+import {arrivalPose,exhibitPose,galleryFootprints,placeGalleryPills,planTourLeg,sidewaysMooring} from "../navigation.js";
 import {projects,oviyaCollections} from "../projects.js";
 
 test("House of Oviya is the ninth stop, with a petal-shaped shore and a working route",()=>{
@@ -42,11 +42,35 @@ test("the pink lotus opens in-world and exposes all five clickable craft exhibit
  const tip=chosen.quaternion.clone();
  cabinet.setOpen(1);scene.updateMatrixWorld(true);assert(crafts.every(({object})=>shown(object)));
  assert(chosen.quaternion.angleTo(tip)>.6);
- for(const [w,h] of [[320,568],[390,844],[667,420],[1200,800]]){
+ for(const [w,h] of [[320,568],[390,844],[667,420],[1024,600],[1440,900],[1920,1080]]){
   const eye=new Vector3(),look=new Vector3(),cam=new PerspectiveCamera(55,w/h,.2,340),phone=w<661;
   arrivalPose(a.center,a.dock,phone,eye,look);
-  exhibitPose(eye,look,cabinet.focus.getWorldPosition(new Vector3()),1,phone);
+  const target=cabinet.focus.getWorldPosition(new Vector3());
+  const formerEye=eye.clone(),formerLook=look.clone();
+  exhibitPose(formerEye,formerLook,target,1,phone);
+  exhibitPose(eye,look,target,1,phone,false,true);
+  assert(eye.distanceTo(look)<formerEye.distanceTo(formerLook), "the lotus uses a closer camera");
   cam.position.copy(eye);cam.lookAt(look);cam.updateMatrixWorld(true);
+  const art=galleryFootprints(crafts,cam,w,h);
+  const controls=[
+   {left:0,top:0,right:w,bottom:phone?64:75},
+   phone?{left:14,top:h-83,right:w-14,bottom:h-18}:{left:Math.max(16,w*.04),top:h-(h<500?128:168),right:Math.max(16,w*.04)+(h<500?585:350),bottom:h-16}
+  ];
+  const pins=crafts.map(({anchor},i)=>{
+   const q=anchor.getWorldPosition(new Vector3()).project(cam);
+   return {x:(q.x+1)*w/2,y:(1-q.y)*h/2,width:[109,101,79,67,139][i],height:26};
+  });
+  const pills=placeGalleryPills(pins,art,w,h,controls);
+  assert.equal(pills.filter(Boolean).length,5, "all labels visible at "+w+"×"+h);
+  const touch=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
+  const used=[];
+  pills.forEach((p,i)=>{
+   const a=pins[i],r={left:p.x-a.width/2,right:p.x+a.width/2,top:p.y-a.height/2,bottom:p.y+a.height/2};
+   assert(![...art,...controls,...used].some(o=>touch(o,r)), "label stays clear at "+w+"×"+h);
+   assert(r.left>=6&&r.right<=w-6&&r.top>=6&&r.bottom<=h-6);
+   used.push(r);
+  });
+  assert(art.every(r=>r.left>0&&r.right<w&&r.top>0&&r.bottom<h), "crafts stay in frame at "+w+"×"+h);
   crafts.forEach(craft=>{
    const pick=craft.anchor.getWorldPosition(new Vector3());
    const q=pick.clone().project(cam);

@@ -1,6 +1,6 @@
 import * as T from "three";
 import {nightSky,waterShader,seaVertexShader,waveGLSL,waterHeight} from "./night.js";
-import {planTourLeg,advanceTourLeg,sidewaysMooring,newCameraRig,updateCameraRig,arrivalPose,fitIslandChart,placeChartLabels,stepSteering,startDeparture,departureFrame,closestCameraShore,nearbyIslandIndex,exhibitPose,placeExhibitPills,placeKeeperOverlays,keeperMeowDelay,joystickInput,islandCueIndex,islandCueBearing,placeIslandCue,moveHull,planHullRecoil,advanceHullRecoil} from "./navigation.js";
+import {planTourLeg,advanceTourLeg,sidewaysMooring,newCameraRig,updateCameraRig,arrivalPose,fitIslandChart,placeChartLabels,stepSteering,startDeparture,departureFrame,closestCameraShore,nearbyIslandIndex,exhibitPose,placeExhibitPills,placeGalleryPills,galleryFootprints,placeKeeperOverlays,keeperMeowDelay,joystickInput,islandCueIndex,islandCueBearing,placeIslandCue,moveHull,planHullRecoil,advanceHullRecoil} from "./navigation.js";
 import {projects,chartGroups,oviyaCollections} from "./projects.js";
 import {island,illum,boat,batchStatic,distantShore,lighthouseLamp,lighthouseAngle,bankAngle,waterWake,cherryFall,harborWildlife,harborGarden,harborGardenCollision,constrainToLagoon,setIslandDaylight,playroomLogo,islandCollision} from "./scenery.js";
 const el=id=>document.getElementById(id);
@@ -537,7 +537,7 @@ function init(){
  }
  function positionExhibits(view){
   const o=openBuilding;
-  if(!o||o.closing||o.progress<.77)return;
+  if(!o||o.closing||o.progress<(o.isOviya?.94:.77))return;
   if(o.pinsLayout!==layout){
    o.pinsLayout=layout;
    o.pinSizes=o.buttons.map(button=>{
@@ -579,6 +579,17 @@ function init(){
    if(bubble){
     meow.style.left=bubble.x+"px";meow.style.top=bubble.y+"px";
    }
+  }else if(o.isOviya){
+   const art=galleryFootprints(o.props,view,width,height,work);
+   const signature=[width,height,...art.flatMap(({left,right,top,bottom})=>[left,right,top,bottom]),
+    ...anchors.flatMap(({x,y,width,height,hidden})=>[x,y,width,height,Number(hidden)]),
+    ...blockers.flatMap(({left,right,top,bottom})=>[left,right,top,bottom])]
+    .map(v=>Math.round(v*2)).join(",");
+   if(o.gallerySignature!==signature){
+    o.gallerySignature=signature;
+    o.galleryPills=placeGalleryPills(anchors,art,width,height,blockers);
+   }
+   positions=o.galleryPills;
   }else positions=placeExhibitPills(anchors,width,height,blockers);
   positions.forEach((p,i)=>{
    const button=o.buttons[i],guide=o.leaders[i],anchor=anchors[i];
@@ -589,7 +600,9 @@ function init(){
    button.style.left=p.x+"px";button.style.top=p.y+"px";
    if(p.shifted){
     guide.setAttribute("x1",anchor.x);guide.setAttribute("y1",anchor.y);
-    guide.setAttribute("x2",p.x);guide.setAttribute("y2",p.y);
+    const dx=anchor.x-p.x,dy=anchor.y-p.y;
+    const ratio=o.isOviya?Math.min(1,1/Math.max(Math.abs(dx)/(anchor.width/2),Math.abs(dy)/(anchor.height/2))):0;
+    guide.setAttribute("x2",p.x+dx*ratio);guide.setAttribute("y2",p.y+dy*ratio);
    }
   });
  }
@@ -848,7 +861,7 @@ function init(){
     const a=land[docked];arrivalPose(a.center,a.dock,portrait(),camGoal,lookGoal);
     if(openBuilding){
      a.cabinet.focus.getWorldPosition(roomFocus);
-     exhibitPose(camGoal,lookGoal,roomFocus,openBuilding.progress,portrait(),openBuilding.isHome);
+     exhibitPose(camGoal,lookGoal,roomFocus,openBuilding.progress,portrait(),openBuilding.isHome,openBuilding.isOviya);
     }
    }
    else{

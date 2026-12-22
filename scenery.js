@@ -2242,8 +2242,26 @@ function oviyaCollectionDisplays(p){
    }
   }
   const anchor=group(o,0,y+rise,zPick);
+  // Cache the craft's silhouette bounds once, excluding its plinth.
+  const bounds=new T.Box3(),scratch=new T.Vector3();
+  o.updateWorldMatrix(true,true);
+  const worldToDisplay=new T.Matrix4().copy(o.matrixWorld).invert();
+  const relative=new T.Matrix4();
+  model.traverse(part=>{
+   if(!part.isMesh)return;
+   if(!part.geometry.boundingBox)part.geometry.computeBoundingBox();
+   const {min,max}=part.geometry.boundingBox;
+   relative.multiplyMatrices(worldToDisplay,part.matrixWorld);
+   for(const x of [min.x,max.x])for(const y of [min.y,max.y])for(const z of [min.z,max.z]){
+    bounds.expandByPoint(scratch.set(x,y,z).applyMatrix4(relative));
+   }
+  });
+  const corners=[];
+  for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z]){
+   corners.push(new T.Vector3(x,y,z));
+  }
   batchStatic(o);
-  return {object:o,anchor,setHighlighted:on=>plinth.material.color.copy(on?litGlaze:glaze)};
+  return {object:o,anchor,corners,setHighlighted:on=>plinth.material.color.copy(on?litGlaze:glaze)};
  });
 }
 

@@ -353,10 +353,11 @@ export function departureFrame(from,toEye,toLook,toFov,dt,eye,look){
 }
 
 // Dolly within the landing frame; yaw and pitch do not change.
-export function exhibitPose(eye,look,target,progress,portrait,keeper=false){
+export function exhibitPose(eye,look,target,progress,portrait,keeper=false,lotus=false){
  const u=smooth(.08,1,progress);
- eye.sub(look).multiplyScalar(1-u*(keeper?(portrait?.50:.60):(portrait?.39:.51)));
- look.lerp(target,u*(keeper?.92:.79));
+ const zoom=lotus?(portrait?.50:.63):keeper?(portrait?.50:.60):(portrait?.39:.51);
+ eye.sub(look).multiplyScalar(1-u*zoom);
+ look.lerp(target,u*(lotus?.94:keeper?.92:.79));
  eye.add(look);
 }
 
@@ -386,6 +387,73 @@ export function placeExhibitPills(anchors,width,height,blockers=[]){
  });
 }
 
+
+// World-space craft bounds become screen-space no-label zones.
+export function galleryFootprints(props,view,width,height,work=new Vector3()){
+ return props.map(({object,corners})=>{
+  const box={left:Infinity,right:-Infinity,top:Infinity,bottom:-Infinity};
+  for(const p of corners){
+   work.copy(p).applyMatrix4(object.matrixWorld).project(view);
+   const x=(work.x+1)*width/2,y=(1-work.y)*height/2;
+   box.left=Math.min(box.left,x);box.right=Math.max(box.right,x);
+   box.top=Math.min(box.top,y);box.bottom=Math.max(box.bottom,y);
+  }
+  return box;
+ });
+}
+
+const galleryOffsets=[0,-12,12,-25,25,-42,42,-64,64,-90,90,-125,125];
+export function placeGalleryPills(anchors,faces,width,height,blockers=[]){
+ const occupied=[...blockers,...faces],out=anchors.map(()=>null);
+ const edge=7,gap=7;
+ const candidates=anchors.map((a,i)=>{
+  if(!a||a.hidden||!a.width||!a.height||width<a.width+2*edge||height<a.height+2*edge)return [];
+  const f=faces[i],hw=a.width/2,hh=a.height/2;
+  const positions=[],seen=new Set();
+  const add=(x,y)=>{
+   x=Math.round(Math.max(hw+edge,Math.min(width-hw-edge,x)));
+   y=Math.round(Math.max(hh+edge,Math.min(height-hh-edge,y)));
+   const key=x+":"+y;
+   if(seen.has(key))return;
+   seen.add(key);
+   const b={left:x-hw,right:x+hw,top:y-hh,bottom:y+hh};
+   if(occupied.some(o=>overlapped(b,o,gap)))return;
+   positions.push({x,y,b,shifted:true,cost:Math.hypot(x-a.x,(y-a.y)*1.04)+(y>a.y?4:0)});
+  };
+  for(const d of [gap+1,25,45,68,94,130]){
+   for(const offset of galleryOffsets){
+    add(a.x+offset,f.top-hh-d);add(a.x+offset,f.bottom+hh+d);
+    add(f.left-hw-d,a.y+offset);add(f.right+hw+d,a.y+offset);
+   }
+  }
+  // The next closest free point can be on the other side of a neighbor.
+  return positions.sort((a,b)=>a.cost-b.cost).slice(0,96);
+ });
+ const order=candidates.map((_,i)=>i).sort((a,b)=>candidates[a].length-candidates[b].length);
+ const placed=[];
+ let remaining=850;
+ function assign(k){
+  if(k===order.length)return true;
+  const i=order[k];
+  if(!candidates[i].length)return assign(k+1);
+  for(const p of candidates[i]){
+   if(--remaining<0)return false;
+   if(placed.some(b=>overlapped(p.b,b,5)))continue;
+   out[i]=p;placed.push(p.b);
+   if(assign(k+1))return true;
+   placed.pop();out[i]=null;
+  }
+  return false;
+ }
+ if(!assign(0)){
+  out.fill(null);placed.length=0;
+  for(const i of order){
+   const p=candidates[i].find(p=>!placed.some(b=>overlapped(p.b,b,5)));
+   if(p){out[i]=p;placed.push(p.b);}
+  }
+ }
+ return out;
+}
 
 // Cottage chips are signposts, not overlays on the logos. Place them around
 // the actual projected plaques, then give the cat whatever space is left.
