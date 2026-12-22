@@ -450,9 +450,9 @@
  font:650 13px/1.2 system-ui,sans-serif;
 }
 #world[data-lighting] #arr-navigation button svg{flex:none}
-#world[data-lighting] #arr-navigation button:hover:not(:disabled){background:var(--nav-hover)}
+#world[data-lighting] #arr-navigation button:hover:not(:disabled){background:var(--nav-hover);color:var(--nav-ink)}
 #world[data-lighting] #arr-navigation #next:not(:disabled){background:var(--button-bg);color:var(--button-ink)}
-#world[data-lighting] #arr-navigation #next:hover:not(:disabled){background:var(--button-hover)}
+#world[data-lighting] #arr-navigation #next:hover:not(:disabled){background:var(--button-hover);color:var(--button-ink)}
 #world[data-lighting] #arr-navigation button:disabled{color:var(--nav-muted);opacity:1;cursor:default}
 #world[data-lighting] #arr-navigation button:focus-visible{outline:2px solid var(--nav-ink);outline-offset:-3px}
 #world #arr-navigation .return-to-sea{
@@ -1662,8 +1662,6 @@ body:has(#world[data-lighting="day"]) #details[data-view]:not([data-view="picker
 }
 
 /* Credentials are rows with fixed reading order, not a grid of little cards. */
-.award-credential-group + .award-credential-group{margin-top:24px}
-.award-certificate-wall .award-credential-group>h4{font-size:1.03rem;font-weight:740;letter-spacing:-.015em;margin:0 0 7px}
 .award-record-list{margin:0;padding:0;list-style:none;border-top:1px solid #ded5c8}
 .award-record-list>li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 16px;padding:12px 0;border-bottom:1px solid #e5dcd0}
 .award-record-copy{display:grid;gap:3px;min-width:0}
@@ -1673,6 +1671,6 @@ body:has(#world[data-lighting="day"]) #details[data-view]:not([data-view="picker
 .award-record-list .profile-award-rank{justify-self:end}
 @media(max-width:390px){
  .award-record-list>li{gap:5px 9px}
- .award-honours>li{grid-template-columns:minmax(0,1fr);justify-items:start}
- .award-honours .profile-award-rank{justify-self:start}
+ .award-record-list>.award-record-recognition{grid-template-columns:minmax(0,1fr);justify-items:start}
+ .award-record-recognition .profile-award-rank{justify-self:start}
 }

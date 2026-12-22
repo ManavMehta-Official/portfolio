@@ -98,9 +98,10 @@ test("TCCAM links directly to Mayank’s post and carries the new team photo",()
  assert.match(read("build.mjs"),/tccam-team\.webp/);
  assert.equal(readFileSync(new URL("../assets/tccam-team.webp",import.meta.url)).subarray(8,12).toString(),"WEBP");
 });
-test("The certificate view keeps three structured categories and all eight issuers and dates",()=>{
+test("Certificates form one list without subheadings and retain all issuers and dates",()=>{
  const wall=read("index.html").split('data-award-exhibit="3"')[1].split('data-award-exhibit="4"')[0];
- assert.equal((wall.match(/<section class="award-credential-group">/g)??[]).length,3);
+ assert.equal((wall.match(/<ul class="award-record-list"/g)??[]).length,1);
+ assert.doesNotMatch(wall,/<h[45]>(?:Recognition|Course &amp; training credentials|Hackathon participation)<\/h[45]>/);
  assert.equal((wall.match(/<time datetime="\d{4}-\d{2}"/g)??[]).length,8);
  assert.equal((wall.match(/class="award-record-copy"/g)??[]).length,10);
 });

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
-import {Box3,Scene,Vector3,Raycaster,PerspectiveCamera} from "three";
-import {projects} from "../projects.js";
+import {Box3,Scene,Vector3,Raycaster,PerspectiveCamera,OrthographicCamera} from "three";
+import {guidedTourOrder,projects} from "../projects.js";
 import {batchStatic,island,islandCollision,points,constrainToLagoon} from "../scenery.js";
-import {hullClearance,moveHull,planTourLeg,advanceTourLeg,sidewaysMooring,arrivalPose,galleryFootprints,placeGalleryPills} from "../navigation.js";
+import {hullClearance,moveHull,planTourLeg,advanceTourLeg,sidewaysMooring,arrivalPose,galleryFootprints,placeGalleryPills,fitIslandChart} from "../navigation.js";
 
 test("Achievements occupies the former garden with a solid shore and an eleventh guided stop",()=>{
  assert.equal(projects[10][0],"achievements");
@@ -16,20 +16,41 @@ test("Achievements occupies the former garden with a solid shore and an eleventh
  for(const polygon of shore.contours)for(const [x,z] of polygon)assert(!constrainToLagoon(new Vector3(x,0,z)));
  const [x,z]=points[10],pos=new Vector3(x,0,z+8);
  assert(moveHull(pos,Math.PI,Math.PI,14,shores).blocked,"the new jetty and reef are solid, not a pass-through");
+});
+
+test("the guided route starts at the upper-left chart stop, finishes at the Lighthouse, and is navigable in both directions",()=>{
+ assert.equal(guidedTourOrder.length,projects.length);
+ assert.deepEqual([...guidedTourOrder].sort((a,b)=>a-b),projects.map((_,i)=>i));
+ assert.equal(projects[guidedTourOrder[0]][0],"studio");
+ assert.equal(projects[guidedTourOrder.at(-1)][0],"home");
+ const chartStops=points.map(([x,z])=>({center:new Vector3(x,0,z)}));
+ const chart=new OrthographicCamera(-1,1,1,-1,1,340);
+ fitIslandChart(chart,chartStops,1.44,chartStops[guidedTourOrder.at(-1)].center);
+ const chartPositions=chartStops.map(({center})=>center.clone().project(chart));
+ const highest=Math.max(...chartPositions.map(p=>p.y));
+ const first=chartPositions[guidedTourOrder[0]];
+ assert(Math.abs(first.y-highest)<1e-9);
+ assert(first.x<0&&chartPositions.filter(p=>Math.abs(p.y-highest)<1e-9).every(p=>first.x<=p.x));
+
+ const shores=points.map((_,i)=>islandCollision(i));
  const docks=points.map(([x,z])=>new Vector3(x,0,z+8.3));
  let start={position:new Vector3(11,0,47),heading:-2.73};
- for(const [i,dock] of docks.entries()){
+ const returnOrder=guidedTourOrder.slice(0,-1).reverse();
+ const legs=[...guidedTourOrder,...returnOrder];
+ for(const [step,i] of legs.entries()){
+  const dock=docks[i],title=projects[i][1];
   const route=planTourLeg(start.position,dock,shores,start.heading);
-  assert(route,`route to stop ${i+1}`);
+  assert(route,`route to ${title}`);
   let speed=0,yawRate=0,heading=start.heading,done=false;const boat=start.position.clone();
   for(let frame=0;frame<2100&&!done;frame++){
    ({speed,heading,yawRate,done}=advanceTourLeg(route,1/30,speed,heading,yawRate,boat));
-   assert(hullClearance(boat.x,boat.z,heading,shores)>0,`tour leg ${i+1}, frame ${frame}`);
-   assert(!constrainToLagoon(boat.clone()),"tour remains inside the harbor");
+   assert(hullClearance(boat.x,boat.z,heading,shores)>0,`tour step ${step+1} to ${title}, frame ${frame}`);
+   assert(!constrainToLagoon(boat.clone()),`stay inside harbor toward ${title}`);
   }
-  assert(done,`arrival at stop ${i+1}`);
+  assert(done,`arrival at ${title}`);
   start=sidewaysMooring(dock,Math.sign(route.mooring.position.x-dock.x));
  }
+
 });
 
 test("each of the eleven islands has a distinct exterior vignette",()=>{

@@ -57,3 +57,6 @@ export const scDevTeam=[
   "#f6e5e3"
  ]
 ].map(([name,fullName,href,initials,ink,tint])=>({name,fullName,href,initials,ink,tint}));
+
+// Follow the coast clockwise from Design Studio, then end at the harbor’s central Lighthouse.
+export const guidedTourOrder=Object.freeze([3,7,8,5,1,10,4,9,2,0,6]);

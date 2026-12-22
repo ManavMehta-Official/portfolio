@@ -1,7 +1,7 @@
 import * as T from "three";
 import {nightSky,waterShader,seaVertexShader,waveGLSL,waterHeight} from "./night.js";
 import {planTourLeg,advanceTourLeg,sidewaysMooring,newCameraRig,updateCameraRig,arrivalPose,fitIslandChart,placeChartLabels,stepSteering,startDeparture,departureFrame,closestCameraShore,nearbyIslandIndex,exhibitPose,placeExhibitPills,placeGalleryPills,galleryFootprints,placeKeeperOverlays,keeperMeowDelay,joystickInput,islandCueIndex,islandCueBearing,placeIslandCue,moveHull,planHullRecoil,advanceHullRecoil} from "./navigation.js";
-import {projects,chartGroups,oviyaCollections,scDevTeam} from "./projects.js";
+import {projects,chartGroups,oviyaCollections,scDevTeam,guidedTourOrder} from "./projects.js";
 import {island,illum,boat,batchStatic,distantShore,lighthouseLamp,lighthouseAngle,bankAngle,waterWake,cherryFall,harborWildlife,constrainToLagoon,setIslandDaylight,playroomLogo,islandCollision} from "./scenery.js";
 const el=id=>document.getElementById(id);
 const themeKey="portfolio-daylight";
@@ -419,6 +419,14 @@ function init(){
   exhibitPins.hidden=mode!=="room";
   el("island-count").textContent=seen.size+"/"+projects.length;
  }
+ function adjacentIsland(i,delta){
+  if(touring){
+   const stop=guidedTourOrder.indexOf(i);
+   return stop<0?null:(guidedTourOrder[stop+delta]??null);
+  }
+  const neighbor=i+delta;
+  return i>=0&&land[neighbor]?neighbor:null;
+ }
  function syncIslandCard(){
   const preview=mode==="sail",i=mode==="land"?docked:preview?nearby:-1;
   const notice=preview&&i>=0?"Near "+projects[i][1]+". Press Enter to step inside.":"";
@@ -435,8 +443,9 @@ function init(){
   const p=projects[i];
   el("arr-type").textContent=p[2];el("arr-title").textContent=p[1];el("arr-hook").textContent=p[3];
   el("arr-description").textContent=p[4];
-  el("tour-scroll-hint").hidden=preview||!touring||i>=land.length-1;
-  el("prev").disabled=i===0;el("next").disabled=i===projects.length-1;
+  const next=adjacentIsland(i,1),prev=adjacentIsland(i,-1);
+  el("tour-scroll-hint").hidden=preview||!touring||next===null;
+  el("prev").disabled=prev===null;el("next").disabled=next===null;
  }
  function measurePanel(){
   const edge=mobileCards.matches?"top":"bottom";
@@ -471,8 +480,9 @@ function init(){
  function scrollTour(direction){
   if(mode==="intro"&&direction>0){enterHarbor(true);return true}
   if(!touring||mode!=="land"||performance.now()<tourScrollAt)return false;
-  const next=docked+Math.sign(direction);
-  if(next<0||next>=land.length)return false;
+  if(!direction)return false;
+  const next=adjacentIsland(docked,Math.sign(direction));
+  if(next===null)return false;
   route(next);return true;
  }
  world.addEventListener("wheel",e=>{
@@ -541,6 +551,7 @@ function init(){
    el("exhibit-controls").toggleAttribute("data-awards",isAwards);
   el("exhibit-controls").removeAttribute("data-show-workspace-list");
   el("browse-exhibits").textContent=isOviya?"Collections":isSCDev?"Workspace":isAwards?"Browse awards":"Exhibits";
+  el("browse-exhibits").hidden=isAwards&&touring;
   const story=el("studio-story");story.hidden=!isStudio;
   const leaders=document.createElementNS("http://www.w3.org/2000/svg","svg");
   leaders.classList.add("exhibit-leaders");leaders.setAttribute("aria-hidden","true");exhibitPins.append(leaders);
@@ -636,6 +647,11 @@ function init(){
    openBuilding.closing=true;highlightExhibit(null);
    openBuilding.buttons.forEach(b=>b.hidden=true);
   }
+  if(touring){
+   if(!folding)clearBuilding();
+   mode="land";ui();el("arr-title").focus({preventScroll:true});
+   return;
+  }
   resumeSailing(folding);
  }
  function updateBuilding(dt){
@@ -717,7 +733,7 @@ function init(){
    }
   });
  }
- function startGuidedTour(){touring=true;route(0)}
+ function startGuidedTour(){touring=true;route(guidedTourOrder[0])}
  el("startTour").onclick=startGuidedTour;
  function closeChart(){
   if(mode!=="chart")return;
@@ -741,7 +757,8 @@ function init(){
  }
  el("inside").onclick=enterIsland;
  el("card").onclick=()=>{const i=mode==="land"?docked:nearby;if(i>=0)showCard(i);};
- el("prev").onclick=()=>route(docked-1);el("next").onclick=()=>route(docked+1);
+ function stepIsland(delta){const next=adjacentIsland(docked,delta);if(next!==null)route(next);}
+ el("prev").onclick=()=>stepIsland(-1);el("next").onclick=()=>stepIsland(1);
  function resumeSailing(keepBuilding=false){
   if(docked>=0)departed=docked;
   sail(keepBuilding);
@@ -824,7 +841,7 @@ function init(){
   while(o&&o.userData.exhibitIndex===undefined)o=o.parent;
   return o?.userData.exhibitIndex??null;
  }
- c.addEventListener("click",e=>{const i=pickExhibit(e);if(i!==null){const pin=openBuilding.buttons[i];const trigger=pin&&!pin.hidden?pin:el("browse-exhibits");trigger.focus({preventScroll:true});openExhibit(i,trigger);}});
+ c.addEventListener("click",e=>{const i=pickExhibit(e);if(i!==null){const pin=openBuilding.buttons[i];const trigger=pin&&!pin.hidden?pin:el("browse-exhibits").hidden?el("exhibit-title"):el("browse-exhibits");trigger.focus({preventScroll:true});openExhibit(i,trigger);}});
  function refreshExhibitHover(){
   if(mode!=="room"||openBuilding?.closing||dialog.open||directory.open){
    if(c.style.cursor)c.style.cursor="";
