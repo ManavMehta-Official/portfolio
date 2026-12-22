@@ -1660,3 +1660,8 @@ body:has(#world[data-lighting="day"]) #details[data-view]:not([data-view="picker
 #dcontent .award-product-shot img{display:block;width:100%;height:auto;max-height:none;margin:0;border:1px solid #ddd4c5;border-radius:12px;background:#f3eee6}
 .award-product-shot figcaption{margin:6px 0 0;color:#5c5144;font-size:.82rem;line-height:1.4}
 .award-product-media>.award-product-context{margin:0;font-size:.86rem;color:#5c5144}
+
+@media(min-width:661px){
+ .award-event-media{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+ .award-event-media>.award-event-wide{grid-column:1/-1}
+}

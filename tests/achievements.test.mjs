@@ -78,3 +78,16 @@ test("Both pictured projects link to their real public codebases",()=>{
  assert.match(exhibit(5),/href="https:\/\/github\.com\/Anmol-240958212\/FD_Module" target="_blank"/);
  assert.match(exhibit(6),/href="https:\/\/github\.com\/ManavMehta-Official\/super-market-automation" target="_blank"/);
 });
+
+test("Uploaded photos map to the four correct Achievements exhibits",()=>{
+ const main=read("main.js"),build=read("build.mjs");
+ for(const [id,shot] of [[0,"inceptio-entrepreneurship-results.webp"],[1,"tccam-certificate.webp"],[2,"inceptio-marketing-results.webp"],[4,"msharp-techshila-small.webp"]]){
+  const media=main.split("const awardProjectScreens={")[1].split("\n"+id+":[")[1].split("\n ],")[0];
+  assert(media.includes(shot),shot);
+ }
+ assert.equal((main.match(/new URL\("\.\/assets\/inceptio-team\.webp"/g)??[]).length,1);
+ for(const path of ["msharp-techshila-small.webp","msharp-techshila-group.webp","tccam-delegate-badge.webp","tccam-venue.webp","tccam-certificate.webp","inceptio-entrepreneurship-results.webp","inceptio-team.webp","inceptio-marketing-results.webp"]){
+  assert(build.includes(path));
+  assert.equal(readFileSync(new URL("../assets/"+path,import.meta.url)).subarray(8,12).toString(),"WEBP");
+ }
+});
