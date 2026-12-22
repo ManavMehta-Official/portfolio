@@ -4251,7 +4251,8 @@ function scDevFoldout(hall){
  }
  const ease=(a,b,u)=>T.MathUtils.smoothstep(u,a,b);
  const ink=0x334350,oak=0xbc8a5c,trim=0xe2bf92,teal=0x477f90,cream=0xf3e9da;
- let room,props=[];
+ let room,props=[],active=false,moving=false;
+ const workspaceUp=new T.Vector3(0,1,0);
  function faceLaptop(p,x,y,z,w,tint,showcase=false){
   const h=w*.64;
   rounded(p,x,y,z,w,.050,w*.56,0x8b969b,.023);
@@ -4259,6 +4260,14 @@ function scDevFoldout(hall){
   for(let i=0;i<3;i++)box(p,x,y+.036,z+.01+i*w*.059,w*.57,.009,.010,0xb6c3c8);
   const screen=group(p,x,y+.031,z-w*.219);screen.rotation.x=-.24;
   rounded(screen,0,h*.5,0,w,h,.053,ink,.024);
+  if(!showcase){
+   // These screens face the people, not the camera. The outer lid still reads
+   // as a laptop thanks to its metallic inset and little power light.
+   rounded(screen,0,h*.50,-.027,w*.88,h*.81,.012,0x596d76,.017);
+   const mark=mesh(screen,new T.CircleGeometry(w*.046,12),0xe3dace,0,h*.52,-.035);
+   mark.rotation.y=Math.PI;
+   box(screen,w*.32,h*.18,-.037,w*.067,.012,.006,tint);
+  }
   rounded(screen,0,h*.52,.029,w*.865,h*.80,.015,0x283e4c,.014);
   luminous(box(screen,0,h*.83,.041,w*.83,h*.090,.005,tint),tint);
   if(showcase){
@@ -4291,25 +4300,50 @@ function scDevFoldout(hall){
   rounded(bench,0,.58,-.51,.62,.40,.086,0x546c76,.04);
   cyl(bench,0,.224,-.255,.068,.091,.32,ink,10);
   const laptopSide=i%2?-1:1;
-  const laptop=group(bench,laptopSide*.28,0,.04);laptop.rotation.y=-laptopSide*.13;
-  faceLaptop(laptop,0,.614,.615,lead?.58:.50,accent);
+  const laptopWidth=lead?.64:.56;
+  const laptop=group(bench,laptopSide*.102,.614,.633);
+  laptop.rotation.y=Math.PI+laptopSide*.16;
+  faceLaptop(laptop,0,0,0,laptopWidth,accent);
+  const keyboard=group(laptop,0,.045,.046);keyboard.name="techshila-keyboard-origin";
   rounded(bench,-laptopSide*.51,.617,.62,.25,.046,.21,0xd8c7a4,.015).rotation.y=-.18;
   for(let j=0;j<3;j++)box(bench,-laptopSide*.51,.643,.572+j*.065,.158,.006,.013,0x998675);
   cyl(bench,laptopSide*.602,.664,.601,.067,.063,.133,0xf4e5d2,12);
   cyl(bench,laptopSide*.602,.733,.601,.052,.052,.008,0x634a42,12);
   const mug=mesh(bench,new T.TorusGeometry(.052,.011,5,12),cream,laptopSide*.672,.67,.599);mug.rotation.y=.16;
-  // Sculptures lean toward the keyboard, with sleeves separated from their hands.
-  const person=group(p,0,0,-.192);
-  person.scale.setScalar(lead?1.25:1.12);
-  rounded(person,0,.562,.024,.51,.49,.331,shirt,.15).rotation.x=.12;
+  // The character's palms start over the keyboard, not beside or in front of
+  // the display. Individually articulated forearms keep the wrists connected.
+  const person=group(p,laptopSide*.056,0,-.192);
+  const size=lead?1.25:1.12;
+  person.scale.setScalar(size);
+  rounded(person,0,.562,.024,.51,.49,.331,shirt,.15).rotation.x=.17;
+  rounded(person,0,.508,.174,.34,.021,.027,style===2?0x2b453c:shirt,.009);
+  const arms=[];
+  const aim=new T.Vector3();
   rounded(person,0,.435,.041,.45,.139,.36,0x405464,.055);
   for(const sign of [-1,1]){
    bough(person,[sign*.13,.424,.19],[sign*.156,.400,.43],.072,0x405464);
    bough(person,[sign*.156,.4,.43],[sign*.164,.13,.446],.064,0x405464);
    rounded(person,sign*.164,.116,.506,.156,.089,.196,ink,.039);
-   bough(person,[sign*.217,.679,.08],[sign*.271,.542,.339],.075,shirt);
-   bough(person,[sign*.271,.542,.339],[sign*.173,.615,.618],.060,shirt);
-   sphere(person,sign*.167,.616,.664,.063,skin).scale.set(.87,.55,1.18);
+   const elbow=new T.Vector3(sign*.269,.535,.329);
+   bough(person,[sign*.217,.685,.079],elbow.toArray(),.084,shirt);
+   const sleeve=group(person,...elbow);sleeve.userData.batchBoundary=true;
+   cyl(sleeve,0,.46,0,.053,.073,.92,shirt,12);
+   cyl(sleeve,0,.936,0,.052,.058,.128,[0x648caa,0x824d42,0x2d4940,0xad854f,0xc9c4b7][i],12);
+   batchStatic(sleeve);
+   const hand=group(person);hand.name=sign<0?"techshila-left-hand":"techshila-right-hand";
+   hand.userData.batchBoundary=true;
+   sphere(hand,0,0,.014,.052,skin).scale.set(.96,.52,1.14);
+   for(let finger=0;finger<4;finger++){
+    const length=[.033,.048,.052,.039][finger],x=(finger-1.5)*.021*sign;
+    rounded(hand,x,-.007,.046+length*.23,.020,.023,length,skin,.009);
+   }
+   rounded(hand,sign*.048,-.008,.011,.028,.022,.057,skin,.009).rotation.y=sign*.48;
+   batchStatic(hand);
+   // Derive the rest grip from the same laptop transform as the keys.
+   const rest=new T.Vector3(-sign*laptopWidth*.17,.032,.029)
+    .applyEuler(laptop.rotation).add(keyboard.position.clone().applyEuler(laptop.rotation))
+    .add(laptop.position).sub(person.position).divideScalar(size);
+   arms.push({elbow,sleeve,hand,rest,sign});
   }
   rounded(person,0,.757,.055,.21,.08,.197,style===1?accent:0xe7ded1,.027);
   if(style===1||style===3)for(const sign of [-1,1]){
@@ -4320,7 +4354,10 @@ function scDevFoldout(hall){
    box(person,.012,.735,.205,.027,.031,.010,0x9fada1);
   }
   cyl(person,0,.809,.038,.102,.102,.143,skin,14);
-  const head=group(person,0,style===3?1.039:1.017,.057);head.name="techshila-avatar-head";head.rotation.set(-.30,[.04,.14,-.13,.14,-.14][i],i===4?-.065:.025);
+  const head=group(person,0,style===3?1.039:1.017,.057);
+  head.name="techshila-avatar-head";head.userData.batchBoundary=true;
+  const lookPitch=-.25,lookYaw=[.06,.13,-.10,.12,-.13][i],lookTilt=i===4?-.065:.025;
+  head.rotation.set(lookPitch,lookYaw,lookTilt);
   sphere(head,0,.001,0,lead?.212:.197,skin).scale.set(style===3?.94:1,1.06,.88);
   for(const sign of [-1,1])sphere(head,sign*.177,-.016,-.001,.043,skin).scale.set(.70,1,.83);
   sphere(head,0,.144,-.036,.174,hair).scale.set(1.06,style===2?.79:style===4?.51:.66,1);
@@ -4329,6 +4366,10 @@ function scDevFoldout(hall){
   for(const [j,px] of strands.entries()){
    const wave=sphere(head,px,(style===4?.137:.157)+(style===1?.023:0)+(j%2)*.017,(style===4?.110:.092)+(j%2)*.018,.071,hair);
    wave.scale.set(style===0?1.22:.88,style===2?.88:.76,.83);wave.rotation.z=(j-1.5)*.29;
+   if(style===2){
+    const curl=sphere(head,px-.015,.201+(j%2)*.025,.066,.067,j%2?0x342f2d:hair);
+    curl.scale.set(.88,.81,1.06);curl.rotation.z=(j-2)*.32;
+   }
   }
   for(const sign of [-1,1]){
    sphere(head,sign*.075,.012,.155,.024,0x322c30).scale.set(.69,.65,.50);
@@ -4343,17 +4384,22 @@ function scDevFoldout(hall){
    }
    bough(head,[-.049,-.138,.139],[.049,-.138,.139],.014,0x5e4939);
   }
-  if(style===0){
-   // Dark narrow frames, with open glass areas so the eyes stay visible.
+  if(style===0||style===2){
+   // Open lenses retain visible eyes. Pragun's softer rounded specs are
+   // distinct from Manav's thinner rectangular pair and Lakshya's sunglasses.
+   const frame=style===2?0x292930:0x34333b;
    for(const sign of [-1,1]){
-    const x=sign*.076,z=.174,w=.053,y=.011,h=.037,r=.010;
+    const x=sign*.076,z=.177,w=style===2?.057:.053,y=.011,h=style===2?.042:.037,r=style===2?.021:.010;
     const lens=[[x-w+r,y-h],[x+w-r,y-h],[x+w,y-h+r],[x+w,y+h-r],
      [x+w-r,y+h],[x-w+r,y+h],[x-w,y+h-r],[x-w,y-h+r]].map(([xx,yy])=>[xx,yy,z]);
-    lens.forEach((p,j)=>bough(head,p,lens[(j+1)%lens.length],.0055,0x34333b));
+    lens.forEach((p,j)=>bough(head,p,lens[(j+1)%lens.length],style===2?.010:.0065,frame));
+    bough(head,[sign*(.076+w),y+.01,z],[sign*.173,y+.021,.029],style===2?.008:.0065,frame);
    }
-   bough(head,[-.022,.022,.174],[.022,.022,.174],.006,0x34333b);
-   const sweep=sphere(head,-.061,.179,.081,.075,hair);
-   sweep.scale.set(1.93,.65,1.40);sweep.rotation.z=.29;
+   bough(head,[-.025,.022,.178],[.025,.022,.178],style===2?.010:.006,frame);
+   if(style===0){
+    const sweep=sphere(head,-.061,.179,.081,.075,hair);
+    sweep.scale.set(1.93,.65,1.40);sweep.rotation.z=.29;
+   }
   }
   if(style===4)for(const sign of [-1,1]){
    rounded(head,sign*.078,.017,.167,.118,.079,.023,0x292830,.014);
@@ -4362,7 +4408,30 @@ function scDevFoldout(hall){
   }
   const anchor=group(p,0,lead?1.272:1.151,-.055);
   const face=group(head,0,.012,.15);face.name="techshila-avatar-face";
-  return {anchor,face,setHighlighted:on=>strip.material.color.setHex(on?0xffefd2:accent)};
+  batchStatic(head);
+  function work(t,reduced){
+   // Each desk has its own rhythm and reading pauses. Fixed rest
+   // coordinates make reduced-motion poses and close/reopen deterministic.
+   const phase=t*(.81+i*.064)+i*1.791;
+   const reading=.17+.83*T.MathUtils.smoothstep(Math.sin(phase*.98-.15),-.77,.38);
+   const breathe=reduced?0:Math.sin(phase*1.67);
+   head.rotation.set(lookPitch+(reduced?0:.059*Math.sin(phase*1.13)+.018*breathe),
+    lookYaw+(reduced?0:laptopSide*.048*Math.sin(phase*.68+.65)),lookTilt+.019*breathe);
+   for(const {elbow,sleeve,hand,rest,sign} of arms){
+    const tap=reduced?0:reading*(.039*Math.pow(Math.max(0,Math.sin(phase*(sign<0?10.6:11.8)+sign*.76)),2));
+    const stretch=reduced?0:.024*Math.sin(phase*4.23+sign*.91);
+    hand.position.copy(rest);
+    hand.position.x+=stretch;
+    hand.position.y+=tap;
+    hand.position.z+=reduced?0:.016*Math.cos(phase*3.41+sign*.55);
+    hand.rotation.set(-.035+(tap/.039)*.15,sign*.10,sign*.055);
+    aim.copy(hand.position).sub(elbow);
+    sleeve.scale.y=aim.length();
+    sleeve.quaternion.setFromUnitVectors(workspaceUp,aim.normalize());
+   }
+  }
+  work(0,true);
+  return {anchor,face,work,setHighlighted:on=>strip.material.color.setHex(on?0xffefd2:accent)};
  }
  function furnish(){
   if(room)return props;
@@ -4424,9 +4493,9 @@ function scDevFoldout(hall){
    const obj=group(room,x,.515,z);
    obj.name="techshila-"+["manav","praket","pragun","sarthak","lakshya","project-laptop"][i];
    obj.userData.exhibitIndex=i;obj.userData.batchBoundary=true;
-   let anchor,face,setHighlighted;
+   let anchor,face,work,setHighlighted;
    if(i<5){
-    ({anchor,face,setHighlighted}=workbench(obj,i));
+    ({anchor,face,work,setHighlighted}=workbench(obj,i));
    }else{
     rounded(obj,0,.10,.033,1.56,.20,1.15,0x345e68,.095);
     rounded(obj,0,.242,.033,1.51,.068,1.09,trim,.034);
@@ -4447,12 +4516,13 @@ function scDevFoldout(hall){
      corners.push(point);
     }
    }else for(const xx of [-.76,.76])for(const y of [.14,1.11])for(const zz of [-.44,.60])corners.push(new T.Vector3(xx,y,zz));
-   batchStatic(obj);props.push({object:obj,anchor,face,corners,setHighlighted});
+   batchStatic(obj);props.push({object:obj,anchor,face,corners,setHighlighted,work});
   }
   return props;
  }
  function prepare(){for(const wall of walls){batchStatic(wall.deckLining);batchStatic(wall);}batchStatic(roof);batchStatic(middle);batchStatic(hall);}
  function setOpen(u){
+  active=u>.59;
   const shrink=ease(.015,.39,u);
   roof.visible=shrink<1;
   roof.scale.set(1-.28*shrink,1-.997*shrink,1-.28*shrink);roof.position.y=deck-.16*shrink;
@@ -4470,7 +4540,12 @@ function scDevFoldout(hall){
    }
   }
  }
- return {walls,roof,focus,interiorPose,prepare,furnish,setOpen};
+ function updateInterior(time,reduced=false){
+  if(!active||reduced&&!moving)return;
+  for(const {work} of props)work?.(time,reduced);
+  moving=!reduced;
+ }
+ return {walls,roof,focus,interiorPose,updateInterior,prepare,furnish,setOpen};
 }
 
 function furnishFrameSet(inside,w,d){

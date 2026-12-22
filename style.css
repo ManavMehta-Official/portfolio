@@ -1526,26 +1526,23 @@ body:has(#world[data-lighting="day"]) #details[data-view]:not([data-view="picker
 .sc-project-grid{display:grid;grid-template-columns:minmax(0,1fr)}
 .sc-project{
  position:relative;min-width:0;border-top:1px solid var(--detail-rule);
- padding:10px 0 10px 43px;
+ padding:10px 0 10px 69px;
 }
 .sc-project h5{font:650 15px/1.2 system-ui,sans-serif;margin:0 0 3px}
 #details[data-view="scdev"] .sc-project .sc-project-type{color:#514b45;font-size:12px;font-weight:600;margin-bottom:4px}
 #details[data-view="scdev"] .sc-project p{font-size:14px;line-height:1.43}
-.sc-project-icon{position:absolute;inset:11px auto auto 0;display:grid;place-items:center;color:#304e7a;background:#e2eafa;width:32px;height:32px;border-radius:9px}
-.sc-project-icon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
-.sc-wallet .sc-project-icon{color:#355544;background:#e4eee6}
-.sc-perm .sc-project-icon{color:#735025;background:#f4e7cb}
-.sc-revels .sc-project-icon{color:#58416f;background:#ede4f1}
-.sc-story-link{display:inline-flex;align-items:center;gap:5px;min-height:38px;font-size:13px;font-weight:620;text-decoration:underline;text-underline-offset:3px;margin-top:3px}
+#details[data-view] .sc-story-link{margin-top:9px;font-size:14px;font-weight:650;width:max-content;max-width:100%;text-decoration:none}
+#details[data-view="scdev"] .sc-story-link::before{width:38px;height:38px}
 .sc-team-section{border-left:1px solid var(--detail-rule);padding-left:clamp(15px,2.5vw,27px);min-width:0}
 .sc-team-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:3px}
 .sc-team-member{display:flex;align-items:center;gap:9px;padding:6px 7px;min-height:43px;text-decoration:none;border-radius:8px;min-width:0}
 .sc-team-member:hover{background:#eae4d9}
 .sc-story-link:focus-visible,.sc-team-member:focus-visible{outline:2px solid #344c70;outline-offset:2px}
-.sc-avatar{height:30px;width:30px;display:grid;place-items:center;border-radius:50%;font:650 11px/1 system-ui,sans-serif;flex:none}
+.sc-team-photo{width:40px;height:40px;flex:none;border-radius:50%;object-fit:cover;border:1px solid #201e1b22}
+.sc-project-brand{position:absolute;inset:10px auto auto 0;width:54px;height:38px;object-fit:contain;object-position:center;border-radius:5px}
+.sc-project[data-sc-brand="revels"] .sc-project-brand{height:30px}
 .sc-member-copy{display:grid;gap:2px;min-width:0;flex:1}
 .sc-member-copy strong{font-size:14px;overflow-wrap:anywhere}
-.sc-member-copy>span{font-size:12px;color:#514b45}
 .sc-team-arrow{color:#514b45;display:flex;flex:none}
 @media(max-width:700px){
  #details[data-view="scdev"]:not([data-view="picker"]){width:100%}
@@ -1561,5 +1558,12 @@ body:has(#world[data-lighting="day"]) #details[data-view]:not([data-view="picker
  background:#e1edfa;color:#1e4169;border-color:#809cbb;
 }
 #world#world #exhibit-pins button[data-sc-role="projects"]:not([data-highlighted]){
- background:#233750;color:#f6f9ff;border-color:#637a95;
+ background:#333438;color:#fbfaf7;border-color:#a4a1a0;
 }
+
+.profile-award-rank[data-place]{display:inline-flex;align-items:center;gap:4px;padding:4px 7px;border:1px solid transparent}
+.profile-award-rank[data-place] svg{flex:none}
+.profile-award-rank[data-place="1"]{background:#f3e4b5;color:#6c4914;border-color:#c29851}
+.profile-award-rank[data-place="2"]{background:#e7eaee;color:#495465;border-color:#aab2bf}
+.profile-award-rank[data-place="3"]{background:#efdbce;color:#77472d;border-color:#c2957d}
+.sc-team-member:not(:has(.sc-team-photo)) .sc-member-copy{margin-inline-start:49px}

@@ -40,6 +40,17 @@ const studioShots=[
  {short:"Property Bento",title:"Premium Property Management & Real Estate Bento Box Grid",category:"Dashboard design",copy:"A modular dashboard that groups occupancy, payouts, and move-out tasks into separate panels, so each kind of work has a clear place.",link:"https://dribbble.com/shots/27409414-Premium-Property-Management-Real-Estate-Bento-Box-Grid",image:new URL("./assets/studio-property.webp",import.meta.url),alt:"Premium Property Management & Real Estate Bento Box Grid by Manav Mehta"},
  {short:"Public Services",title:"Modernizing the Government Service Experience",category:"Public service design",copy:"A search-first public-service portal concept. Instead of making people know which department runs a service, the interface gives them one place to start.",link:"https://dribbble.com/shots/27195399-Modernizing-the-Government-Service-Experience",image:new URL("./assets/studio-services.webp",import.meta.url),alt:"Modernizing the Government Service Experience by Manav Mehta"}
 ];
+const scAppMarks={
+ swvista:new URL("./assets/sc-logo-swvista.webp",import.meta.url),
+ bitepay:new URL("./assets/sc-logo-bitepay.webp",import.meta.url),
+ perm:new URL("./assets/sc-logo-perm.webp",import.meta.url),
+ revels:new URL("./assets/sc-logo-revels.webp",import.meta.url)
+};
+const scPortraits={
+ Manav:new URL("./assets/sc-team-manav.webp",import.meta.url),
+ Pragun:new URL("./assets/sc-team-pragun.webp",import.meta.url),
+ Lakshya:new URL("./assets/sc-team-lakshya.webp",import.meta.url)
+};
 let focusBack=null;
 function node(tag,cls,text){
  const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n;
@@ -140,12 +151,20 @@ function showCard(i,selected,trigger=document.activeElement){
  body.append(...source.childNodes);layout.append(body);a.append(layout);
  if(p[0]==="scdev"){
   const team=body.querySelector("[data-sc-team]");
+  for(const app of body.querySelectorAll("[data-sc-brand]")){
+   const logo=node("img","sc-project-brand");logo.src=scAppMarks[app.dataset.scBrand];logo.alt="";logo.decoding="async";
+   app.prepend(logo);
+  }
   for(const person of scDevTeam){
    const tag=node("a","sc-team-member");tag.href=person.href;tag.target="_blank";tag.rel="noopener noreferrer";
-   const avatar=node("span","sc-avatar",person.initials);avatar.style.color=person.ink;avatar.style.background=person.tint;avatar.setAttribute("aria-hidden","true");
-   const copy=node("span","sc-member-copy");copy.append(node("strong","",person.fullName),node("span","",person.name==="Manav"?"Development Team Lead":"SC Dev teammate"));
+   const portrait=scPortraits[person.name];
+   if(portrait){
+    const img=node("img","sc-team-photo");img.src=portrait;img.alt="";img.decoding="async";img.width=40;img.height=40;
+    tag.append(img);
+   }
+   const copy=node("span","sc-member-copy");copy.append(node("strong","",person.fullName));
    const arrow=node("span","sc-team-arrow");arrow.innerHTML='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>';
-   tag.append(avatar,copy,arrow);team?.append(tag);
+   tag.append(copy,arrow);team?.append(tag);
   }
  }
  const view=i===4?"case-study":i===5?"skyclub":i===6?"lighthouse":p[0]==="scdev"?"scdev":"project";
@@ -802,6 +821,7 @@ function init(){
   const dt=Math.max(0,Math.min(.095,(now-last)/1000));last=now;
   updateBuilding(dt);
   const time=reduced?0:now/1000;
+  openBuilding?.cabinet.updateInterior?.(time,reduced);
   blendDay=reduced?goalDay:T.MathUtils.damp(blendDay,goalDay,3.7,dt);
   if(Math.abs(blendDay-goalDay)<.003)blendDay=goalDay;
   const color=(dest,i)=>dest.copy(dayColors.night[i]).lerp(dayColors.day[i],blendDay);
