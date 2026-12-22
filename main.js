@@ -152,7 +152,7 @@ function showCard(i,selected,trigger=document.activeElement){
  if(p[0]==="scdev"){
   const team=body.querySelector("[data-sc-team]");
   for(const app of body.querySelectorAll("[data-sc-brand]")){
-   const logo=node("img","sc-project-brand");logo.src=scAppMarks[app.dataset.scBrand];logo.alt="";logo.decoding="async";
+   const logo=node("img","sc-project-brand");logo.src=scAppMarks[app.dataset.scBrand];logo.alt=app.dataset.scBrand==="perm"?"MIT Manipal Student Council":"";logo.decoding="async";
    app.prepend(logo);
   }
   for(const person of scDevTeam){
@@ -161,6 +161,11 @@ function showCard(i,selected,trigger=document.activeElement){
    if(portrait){
     const img=node("img","sc-team-photo");img.src=portrait;img.alt="";img.decoding="async";img.width=40;img.height=40;
     tag.append(img);
+   }else{
+    const marker=node("span","sc-team-photo-placeholder");
+    marker.title="LinkedIn profile • photo unavailable";
+    marker.innerHTML='<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>';
+    tag.append(marker);
    }
    const copy=node("span","sc-member-copy");copy.append(node("strong","",person.fullName));
    const arrow=node("span","sc-team-arrow");arrow.innerHTML='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>';

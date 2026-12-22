@@ -11,10 +11,14 @@ test("SC Dev portraits and marks load from local portfolio assets",()=>{
  assert.doesNotMatch(html,/class="sc-project-icon"/);
  assert.match(html,/class="detail-link sc-story-link"/);
  assert.doesNotMatch(main,/SC Dev teammate/);
+ assert.match(main,/sc-team-photo-placeholder/);
+ assert.match(main,/MIT Manipal Student Council/);
  assert.match(main,/updateInterior\?\.\(time,reduced\)/);
 });
 test("Lighthouse gives the three places distinct medal treatments",()=>{
  const html=read("index.html").toString(),css=read("style.css").toString();
+ assert.match(css,/linear-gradient\(155deg,var\(--metal-light\)/);
+ assert.match(html,/medal-glint/);
  for(const place of ["1","2","3"]){
   assert.match(html,new RegExp('profile-award-rank" data-place="'+place+'"'));
   assert.ok(css.includes('data-place="'+place+'"'));

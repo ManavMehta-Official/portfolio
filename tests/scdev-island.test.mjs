@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {test} from "node:test";
-import {Scene,Vector3,PerspectiveCamera,Raycaster} from "three";
+import {Box3,Scene,Vector3,PerspectiveCamera,Raycaster} from "three";
 import {island,points,islandCollision,batchStatic} from "../scenery.js";
 import {arrivalPose,planTourLeg,sidewaysMooring,galleryFootprints,placeGalleryPills} from "../navigation.js";
 import {projects} from "../projects.js";
@@ -155,4 +155,23 @@ test("All five team members work from their own keyboards, with independent moti
  for(const {hands,passive} of people)assert(hands.every((hand,i)=>hand.position.equals(passive[i])));
  c.setOpen(0);c.updateInterior(11.2,false);
  for(const {hands,passive} of people)assert(hands.every((hand,i)=>hand.position.equals(passive[i])));
+});
+
+test("Techshila characters have distinct builds and colors; Lakshya's eyes are unobstructed",()=>{
+ const scene=new Scene(),a=island(scene,9),c=a.cabinet;
+ const people=c.furnish(6).slice(0,5);
+ c.prepare();batchStatic(scene);c.setOpen(1);scene.updateMatrixWorld(true);
+ const models=people.map(({object})=>{
+  const torso=object.getObjectByName("techshila-avatar-torso");
+  const head=object.getObjectByName("techshila-avatar-head");
+  const size=new Box3().setFromObject(torso).getSize(new Vector3());
+  const shades=new Set();head.traverse(o=>{if(o.isMesh)shades.add(o.material.color.getHex());});
+  return {size,shades};
+ });
+ const [manav,praket,pragun,sarthak,lakshya]=models;
+ assert.deepEqual(models.map(({shades},i)=>shades.has([0xd39a78,0x865438,0xe8b08c,0xe9b18a,0xb78362][i])),[true,true,true,true,true]);
+ assert(manav.size.x<praket.size.x&&lakshya.size.x<pragun.size.x);
+ assert(sarthak.size.z>pragun.size.z&&sarthak.size.z>praket.size.z);
+ assert(!lakshya.shades.has(0x292830)&&lakshya.shades.has(0x322c30));
+ assert(pragun.shades.has(0x292930)&&manav.shades.has(0x34333b));
 });

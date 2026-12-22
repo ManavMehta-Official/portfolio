@@ -4283,12 +4283,22 @@ function scDevFoldout(hall){
  function workbench(p,i){
   const lead=!i;
   const [shirt,skin,hair,accent,style]=[
-   [0x76a9ce,0xba825d,0x282326,0xf7c276,0],
-   [0xa05b48,0xb97d59,0x302526,0xf0a97f,1],
-   [0x355348,0xab7351,0x282422,0x84d3c1,2],
-   [0xd2a460,0xbd8965,0x342b27,0xefd17d,3],
+   [0x76a9ce,0xd39a78,0x282326,0xf7c276,0],
+   [0xa05b48,0x865438,0x302526,0xf0a97f,1],
+   [0x355348,0xe8b08c,0x282422,0x84d3c1,2],
+   [0xd2a460,0xe9b18a,0x342b27,0xefd17d,3],
    [0xe0dccf,0xb78362,0x25252a,0xc6b5e7,4],
   ][i];
+  // Chest, waist, depth, hip, limb radius, face broadness, lower-cheek width.
+  // Different meshes, not uniform scaling: the athletic silhouettes taper
+  // from the shoulder and Sarthak's crewneck rounds out through the waist.
+  const [chest,waist,depth,hips,limb,faceWidth,jaw]=[
+   [.412,.349,.270,.393,.80,.93,.89],
+   [.548,.411,.330,.444,1.07,.98,.99],
+   [.544,.420,.320,.449,1.04,.98,.96],
+   [.534,.520,.387,.514,1.04,1.06,1.13],
+   [.409,.369,.276,.377,.81,.95,.92],
+  ][style];
   const bench=group(p);bench.name="techshila-bench";
   rounded(bench,0,.018,.07,1.64,.036,1.42,lead?0x487d86:0x818a7d,.070);
   for(const sign of [-1,1])box(bench,sign*.73,.037,.07,.018,.007,1.22,lead?0xd1ae73:0xb2ae98);
@@ -4315,20 +4325,24 @@ function scDevFoldout(hall){
   const person=group(p,laptopSide*.056,0,-.192);
   const size=lead?1.25:1.12;
   person.scale.setScalar(size);
-  rounded(person,0,.562,.024,.51,.49,.331,shirt,.15).rotation.x=.17;
-  rounded(person,0,.508,.174,.34,.021,.027,style===2?0x2b453c:shirt,.009);
+  const torso=group(person);torso.name="techshila-avatar-torso";torso.userData.batchBoundary=true;
+  rounded(torso,0,.620,.025,chest,.349,depth,shirt,.141).rotation.x=.15;
+  rounded(torso,0,.512,.045,waist,.267,depth+(style===3?.021:.001),shirt,.126).rotation.x=.13;
+  rounded(torso,0,.508,depth*.50,.66*waist,.021,.024,style===2?0x2b453c:shirt,.009);
+  batchStatic(torso);
   const arms=[];
   const aim=new T.Vector3();
-  rounded(person,0,.435,.041,.45,.139,.36,0x405464,.055);
+  rounded(person,0,.435,.041,hips,.139,depth+.021,0x405464,.055);
   for(const sign of [-1,1]){
-   bough(person,[sign*.13,.424,.19],[sign*.156,.400,.43],.072,0x405464);
-   bough(person,[sign*.156,.4,.43],[sign*.164,.13,.446],.064,0x405464);
-   rounded(person,sign*.164,.116,.506,.156,.089,.196,ink,.039);
-   const elbow=new T.Vector3(sign*.269,.535,.329);
-   bough(person,[sign*.217,.685,.079],elbow.toArray(),.084,shirt);
+   const stance=hips*.365;
+   bough(person,[sign*hips*.288,.424,.19],[sign*hips*.345,.400,.43],.072*limb,0x405464);
+   bough(person,[sign*hips*.345,.4,.43],[sign*stance,.13,.446],.064*limb,0x405464);
+   rounded(person,sign*stance,.116,.506,.156*limb,.089,.196,ink,.039);
+   const elbow=new T.Vector3(sign*(chest*.37+.076),.535,.329);
+   bough(person,[sign*chest*.423,.685,.079],elbow.toArray(),.084*limb,shirt);
    const sleeve=group(person,...elbow);sleeve.userData.batchBoundary=true;
-   cyl(sleeve,0,.46,0,.053,.073,.92,shirt,12);
-   cyl(sleeve,0,.936,0,.052,.058,.128,[0x648caa,0x824d42,0x2d4940,0xad854f,0xc9c4b7][i],12);
+   cyl(sleeve,0,.46,0,.053*limb,.073*limb,.92,shirt,12);
+   cyl(sleeve,0,.936,0,.052*limb,.058*limb,.128,[0x648caa,0x824d42,0x2d4940,0xad854f,0xc9c4b7][i],12);
    batchStatic(sleeve);
    const hand=group(person);hand.name=sign<0?"techshila-left-hand":"techshila-right-hand";
    hand.userData.batchBoundary=true;
@@ -4345,7 +4359,7 @@ function scDevFoldout(hall){
     .add(laptop.position).sub(person.position).divideScalar(size);
    arms.push({elbow,sleeve,hand,rest,sign});
   }
-  rounded(person,0,.757,.055,.21,.08,.197,style===1?accent:0xe7ded1,.027);
+  rounded(person,0,.757,.055,.21*(.82+chest*.35),.08,.197,style===1?accent:0xe7ded1,.027);
   if(style===1||style===3)for(const sign of [-1,1]){
    const seam=box(person,sign*.12,.624,.196,.031,.248,.011,style===3?0x805a3c:0x69372a);seam.rotation.z=sign*.13;
   }
@@ -4358,8 +4372,13 @@ function scDevFoldout(hall){
   head.name="techshila-avatar-head";head.userData.batchBoundary=true;
   const lookPitch=-.25,lookYaw=[.06,.13,-.10,.12,-.13][i],lookTilt=i===4?-.065:.025;
   head.rotation.set(lookPitch,lookYaw,lookTilt);
-  sphere(head,0,.001,0,lead?.212:.197,skin).scale.set(style===3?.94:1,1.06,.88);
-  for(const sign of [-1,1])sphere(head,sign*.177,-.016,-.001,.043,skin).scale.set(.70,1,.83);
+  sphere(head,0,.001,0,lead?.212:.197,skin).scale.set(faceWidth,style===3?1.018:1.06,.88);
+  if(style===3){
+   // Rounded cheeks integrate with the lower silhouette instead of thickening
+   // facial accessories or hiding the mouth under a second opaque shape.
+   for(const sign of [-1,1])sphere(head,sign*.069,-.053,.049,.125,skin).scale.set(jaw,1,.88);
+  }
+  for(const sign of [-1,1])sphere(head,sign*.177*faceWidth,-.016,-.001,.043,skin).scale.set(.70,1,.83);
   sphere(head,0,.144,-.036,.174,hair).scale.set(1.06,style===2?.79:style===4?.51:.66,1);
   sphere(head,0,.065,-.137,.122,hair).scale.set(1.49,1.05,.58);
   const strands=style===1?[-.12,-.048,.036,.115]:style===2?[-.133,-.068,0,.072,.14]:[-.104,-.032,.042,.114];
@@ -4400,11 +4419,6 @@ function scDevFoldout(hall){
     const sweep=sphere(head,-.061,.179,.081,.075,hair);
     sweep.scale.set(1.93,.65,1.40);sweep.rotation.z=.29;
    }
-  }
-  if(style===4)for(const sign of [-1,1]){
-   rounded(head,sign*.078,.017,.167,.118,.079,.023,0x292830,.014);
-   box(head,sign*.081,.032,.181,.067,.011,.004,0x484955);
-   if(sign===1)box(head,0,.025,.173,.045,.011,.014,0x292830);
   }
   const anchor=group(p,0,lead?1.272:1.151,-.055);
   const face=group(head,0,.012,.15);face.name="techshila-avatar-face";

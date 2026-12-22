@@ -1561,9 +1561,35 @@ body:has(#world[data-lighting="day"]) #details[data-view]:not([data-view="picker
  background:#333438;color:#fbfaf7;border-color:#a4a1a0;
 }
 
-.profile-award-rank[data-place]{display:inline-flex;align-items:center;gap:4px;padding:4px 7px;border:1px solid transparent}
-.profile-award-rank[data-place] svg{flex:none}
-.profile-award-rank[data-place="1"]{background:#f3e4b5;color:#6c4914;border-color:#c29851}
-.profile-award-rank[data-place="2"]{background:#e7eaee;color:#495465;border-color:#aab2bf}
-.profile-award-rank[data-place="3"]{background:#efdbce;color:#77472d;border-color:#c2957d}
-.sc-team-member:not(:has(.sc-team-photo)) .sc-member-copy{margin-inline-start:49px}
+
+/* Podium medals use a raised rim, an embossed mark, and color-specific metal. */
+#details[data-view="lighthouse"] .profile-awards li{grid-template-columns:97px minmax(0,1fr)}
+.profile-award-rank[data-place]{
+ display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:3px 8px 3px 5px;
+ border:1px solid var(--metal-edge);color:var(--metal-ink);
+ background:linear-gradient(155deg,var(--metal-light) 0%,var(--metal-mid) 55%,var(--metal-rich) 100%);
+ text-shadow:0 1px #fff7;font-weight:750;
+ box-shadow:inset 0 1px 0 #fffc,inset 0 -2px 0 var(--metal-base),0 2px 0 var(--metal-edge),0 3px 5px #16130930;
+}
+.profile-award-rank[data-place="1"]{
+ --metal-light:#fff1a9;--metal-mid:#ffda53;--metal-rich:#f0a91e;--metal-edge:#b27216;--metal-base:#d99018;--metal-ink:#542e08;--medal-ribbon:#cb5725;--medal-ribbon-base:#83330f;
+}
+.profile-award-rank[data-place="2"]{
+ --metal-light:#f4fcff;--metal-mid:#d1e6f7;--metal-rich:#a2bfde;--metal-edge:#6988af;--metal-base:#829fc6;--metal-ink:#193a60;--medal-ribbon:#427dc5;--medal-ribbon-base:#224c91;
+}
+.profile-award-rank[data-place="3"]{
+ --metal-light:#ffe2c1;--metal-mid:#ffb57c;--metal-rich:#e88a4b;--metal-edge:#ab5d30;--metal-base:#c37540;--metal-ink:#642e14;--medal-ribbon:#a64c56;--medal-ribbon-base:#752b3a;
+}
+.profile-award-rank[data-place] svg{flex:none;filter:drop-shadow(0 1px 1px #3a220e4a)}
+.medal-ribbon{fill:var(--medal-ribbon)}
+.medal-ribbon-shadow{fill:var(--medal-ribbon-base)}
+.medal-edge{fill:var(--metal-edge)}
+.medal-disc{fill:var(--metal-mid);stroke:var(--metal-light);stroke-width:.65}
+.medal-star{fill:var(--metal-edge)}
+.medal-glint{fill:none;stroke:#fff9;stroke-width:1;stroke-linecap:round}
+.sc-team-photo-placeholder{
+ display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;
+ border:1px solid #06578232;color:#08679c;background:#e9eef0;
+}
+.sc-team-photo-placeholder svg{width:17px;height:17px;fill:currentColor}
+.sc-project[data-sc-brand="revels"] .sc-project-brand{height:42px}
