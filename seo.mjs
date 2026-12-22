@@ -30,18 +30,19 @@ function origins(env){
   const canonical=httpsOrigin(env.PORTFOLIO_SITE_URL||productionDefault);
   const preview=env.VERCEL_ENV==="preview";
   const branch=env.VERCEL_BRANCH_URL||env.VERCEL_URL;
-  return {canonical,shared:preview&&branch?httpsOrigin(branch):canonical,preview};
+  return {canonical,shared:preview&&branch?httpsOrigin(branch):canonical,preview,analytics:env.VERCEL_ENV==="production"};
 }
 
-function webHead({canonical,shared,preview},path,title,summary,schema){
+function webHead({canonical,shared,preview,analytics},path,title,summary,schema){
   const image=shared+"/assets/portfolio-share.jpg";
   return [
     `<meta name="description" content="${e(summary)}">`,
     '<meta name="theme-color" content="#151932">',
     `<meta name="robots" content="${preview?"noindex, follow":"index, follow, max-image-preview:large"}">`,
     `<link rel="canonical" href="${e(canonical+path)}">`,
+    '<link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48" media="(prefers-color-scheme: light)">',
+    '<link rel="icon" href="/favicon-dark-48.png" type="image/png" sizes="48x48" media="(prefers-color-scheme: dark)">',
     '<link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any">',
-    '<link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">',
     '<link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">',
     ...Object.entries({"og:type":"website","og:site_name":name,"og:locale":"en_IN","og:title":title,
       "og:description":summary,"og:url":shared+path,"og:image":image,
@@ -49,7 +50,11 @@ function webHead({canonical,shared,preview},path,title,summary,schema){
       .map(([key,value])=>`<meta property="${key}" content="${e(value)}">`),
     ...Object.entries({"twitter:card":"summary_large_image","twitter:title":title,"twitter:description":summary,
       "twitter:image":image,"twitter:image:alt":shareAlt}).map(([key,value])=>`<meta name="${key}" content="${e(value)}">`),
-    `<script type="application/ld+json">${json(schema)}</script>`
+    `<script type="application/ld+json">${json(schema)}</script>`,
+    ...(analytics?[
+      '<script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments);};</script>',
+      '<script defer src="/_vercel/insights/script.js"></script>'
+    ]:[])
   ].join("\n  ");
 }
 

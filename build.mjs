@@ -7,7 +7,7 @@ for(const f of ["three.module.min.js","three.core.min.js"]) await copyFile("node
 await copyFile("node_modules/three/LICENSE","dist/vendor/THREE-LICENSE.txt");
 await cp("assets","dist/assets",{recursive:true});
 for(const f of ["main.js","scenery.js","projects.js","navigation.js","night.js","style.css"]) await copyFile(f,"dist/"+f);
-for(const f of ["favicon.svg","favicon-48.png","favicon.ico","apple-touch-icon.png"]) await copyFile("assets/"+f,"dist/"+f);
+for(const f of ["favicon.svg","favicon-48.png","favicon-dark-48.png","favicon.ico","apple-touch-icon.png"]) await copyFile("assets/"+f,"dist/"+f);
 const source=await rd("index.html");
 const {canonical,description}=await writeSeo(source);
 if(process.argv.includes("--portable")){

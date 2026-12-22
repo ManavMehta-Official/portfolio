@@ -1,6 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
- <rect width="64" height="64" rx="15" fill="#202b48"/>
- <path d="M14 43V18l18 17 18-17v25" fill="none" stroke="#fff0d5" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
- <path d="M37 30.3 50 18v11" fill="none" stroke="#abf2da" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
- <path d="M20 51c4-3 8-3 12 0s8 3 12 0" fill="none" stroke="#80cabb" stroke-width="2.8" stroke-linecap="round"/>
+ <style>@media(prefers-color-scheme:dark){.monogram{fill:#fff}}</style>
+ <g class="monogram" fill="#000">
+  <path d="M5 49V15h10.5l10.2 15.3L35.9 15H46v34H35.7V31L27 43.5h-3L15.3 31v18z"/>
+  <circle cx="55" cy="44" r="5"/>
+ </g>
 </svg>
