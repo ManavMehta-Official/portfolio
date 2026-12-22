@@ -53,6 +53,11 @@ const scPortraits={
  Praket:new URL("./assets/sc-team-praket.webp",import.meta.url),
  Sarthak:new URL("./assets/sc-team-sarthak.webp",import.meta.url)
 };
+const projectArtwork={
+ bitepay:new URL("./assets/bitepay.webp",import.meta.url),
+ deccan:new URL("./assets/deccan-admin-dashboard.webp",import.meta.url),
+ frame:new URL("./assets/frame-pipeline.svg",import.meta.url)
+};
 let focusBack=null;
 function node(tag,cls,text){
  const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n;
@@ -60,7 +65,17 @@ function node(tag,cls,text){
 function buildProjectDirectory(){
  const list=el("projectlist"),fragment=document.createDocumentFragment();
  const order=["playroom","studio","bitepay","deccan","scdev","frame","notes","skyclub","oviya","achievements","home"];
- const features={playroom:playroomGames[3].image,studio:studioShots[0].image};
+ const images={
+  playroom:playroomGames[0].image,studio:studioShots[0].image,
+  bitepay:projectArtwork.bitepay,deccan:projectArtwork.deccan,frame:projectArtwork.frame,
+  achievements:awardProjectScreens[1][0].src
+ };
+ const motifs={
+  notes:'<rect x="66" y="14" width="43" height="56" rx="6"/><path d="M77 30h20m-20 11h20m-20 11h13m23-20h14m-7-7 7 7-7 7M59 54H45m7-7-7 7 7 7"/>',
+  skyclub:'<path d="m37 57 26-7 39-31c5-4 12-5 16-2 2 4-1 9-6 13L95 44l19 19-8 6-25-14-17 13-17 4 7-10Z"/><path stroke-dasharray="4 5" d="M26 72h18m67 4h38m-8-8 8 8-8 8"/>',
+  oviya:'<path d="M87 65C54 68 41 48 37 35c16-1 32 4 43 15m7 15c33 3 46-17 50-30-16-1-32 4-43 15M87 65c-14-14-15-32 0-48 15 16 14 34 0 48Z"/><path d="M54 67c9 9 21 12 33 10 12 2 24-1 33-10"/>',
+  home:'<path d="m77 71 4-33h19l4 33m-32 0h37m-31-33h25l-4-14H82Zm3-14 9-8 10 8m-15 7h10m-5 13v9m-4 18V60h8v11m17-44 15-6m-15 15 19 3M52 77c4-3 8-3 12 0s8 3 12 0m35 0c4-3 8-3 12 0s8 3 12 0"/>'
+ };
  const blurbs={
   playroom:"A browser arcade for friends. One link, no accounts or installs.",
   studio:"Six interface designs, from concert passes to public services.",
@@ -86,10 +101,22 @@ function buildProjectDirectory(){
   top.append(node("span","project-tile-category",category),arrow);
   const heading=node("span","project-tile-title",title);heading.id=label;
   tile.append(top,heading,node("span","project-tile-copy",blurbs[key]));
-  if(features[key]){
-   const media=node("span","project-tile-media"),img=node("img");
-   img.src=features[key];img.alt="";img.decoding="async";media.append(img);tile.append(media);
+  const media=node("span","project-tile-media");
+  media.setAttribute("aria-hidden","true");
+  if(images[key]){
+   const img=node("img");img.src=images[key];img.alt="";img.decoding="async";
+   img.loading=key==="playroom"||key==="studio"?"eager":"lazy";
+   media.append(img);
+  }else if(key==="scdev"){
+   media.classList.add("project-tile-marks");
+   for(const mark of Object.values(scAppMarks)){
+    const img=node("img");img.src=mark;img.alt="";img.decoding="async";img.loading="lazy";media.append(img);
+   }
+  }else{
+   media.classList.add("project-tile-motif");
+   media.innerHTML='<svg viewBox="0 0 174 88" width="174" height="88" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+motifs[key]+'</svg>';
   }
+  tile.append(media);
   tile.onclick=()=>showCard(index,undefined,tile);
   fragment.append(tile);
  }
@@ -241,14 +268,14 @@ function showCard(i,selected,trigger=document.activeElement){
  if(i===1){
   const visuals=node("div","detail-media frame-visuals");
   visuals.append(
-   detailImage(new URL("./assets/frame-pipeline.svg",import.meta.url),"Diagram showing film metadata, plot text and optional poster features feeding Frame’s box-office return and downside estimates","Project pipeline · inputs and outputs"),
+   detailImage(projectArtwork.frame,"Diagram showing film metadata, plot text and optional poster features feeding Frame’s box-office return and downside estimates","Project pipeline · inputs and outputs"),
    detailImage(new URL("./assets/frame-benchmark.svg",import.meta.url),"Exploratory benchmark ROI error: metadata only 2.32, median baseline 2.38, and full multimodal 2.39; lower is better","Model comparison · 391 films in the reused temporal benchmark")
   );
   layout.append(visuals);
  }
- if(i===2)layout.append(detailImage(new URL("./assets/bitepay.webp",import.meta.url),"BitePay mobile wallet design with the balance card and Scan action","BitePay · wallet interface design"));
+ if(i===2)layout.append(detailImage(projectArtwork.bitepay,"BitePay mobile wallet design with the balance card and Scan action","BitePay · wallet interface design"));
  if(i===3)layout.append(detailImage(studioShots[0].image,studioShots[0].alt,"Selected work · digital ticket passes"));
- if(p[0]==="deccan")layout.append(detailImage(new URL("./assets/deccan-admin-dashboard.webp",import.meta.url),"Deccan Admin overview with user counts, 14-day activity charts, and recent audit events","Deccan · admin dashboard"));
+ if(p[0]==="deccan")layout.append(detailImage(projectArtwork.deccan,"Deccan Admin overview with user counts, 14-day activity charts, and recent audit events","Deccan · admin dashboard"));
  body.append(...source.childNodes);layout.append(body);a.append(layout);
  if(p[0]==="scdev"){
   const team=body.querySelector("[data-sc-team]");

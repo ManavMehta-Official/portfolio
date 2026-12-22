@@ -1768,7 +1768,7 @@ body:has(#details[open]) #project-directory[open]::backdrop{background:transpare
 }
 .project-tile-copy{display:block;color:#514c44;font-size:14px;line-height:1.45}
 .project-tile:has(.project-tile-media){grid-template-rows:auto auto auto 1fr}
-.project-tile:has(.project-tile-media) .project-tile-title{font-size:clamp(24px,2.7vw,37px)}
+#projectlist .project-tile:is([data-project="playroom"],[data-project="studio"]) .project-tile-title{font-size:clamp(24px,2.7vw,37px)}
 .project-tile-media{
  display:block;margin-top:9px;height:clamp(150px,17vw,225px);background:#201e1b0a;
  overflow:hidden;border-radius:10px;
@@ -1787,7 +1787,7 @@ body:has(#details[open]) #project-directory[open]::backdrop{background:transpare
 @media(max-width:520px){
  #project-directory #projectlist{gap:8px}
  #projectlist .project-tile[data-project]{min-height:116px}
- #projectlist .project-tile:has(.project-tile-media){grid-column:1/-1}
+ #projectlist .project-tile:is([data-project="playroom"],[data-project="studio"]){grid-column:1/-1}
  .project-tile-category{font-size:10px}
  .project-tile-arrow{width:25px;height:25px}
  .project-tile-arrow svg{width:13px;height:13px}
@@ -1795,4 +1795,41 @@ body:has(#details[open]) #project-directory[open]::backdrop{background:transpare
 }
 @media(prefers-reduced-motion:reduce){
  #project-directory[open],#projectlist .project-tile,.project-tile-arrow{animation:none;transition:none}
+}
+
+/* Different tile proportions, with real artifacts where available. */
+@media(min-width:901px){
+ #projectlist .project-tile:is([data-project="deccan"],[data-project="frame"],[data-project="achievements"]){grid-column:span 5}
+ #projectlist .project-tile:is([data-project="scdev"],[data-project="notes"],[data-project="home"]){grid-column:span 3}
+}
+#projectlist .project-tile:not([data-project="playroom"],[data-project="studio"]) .project-tile-media{
+ height:clamp(93px,10vw,148px);align-self:end;
+}
+#projectlist .project-tile[data-project="playroom"] .project-tile-media{background:#242633}
+#projectlist .project-tile[data-project="playroom"] .project-tile-media img{object-fit:contain}
+#projectlist .project-tile[data-project="bitepay"] .project-tile-media img{object-position:center 30%}
+#projectlist .project-tile[data-project="deccan"] .project-tile-media img{object-position:center 25%}
+#projectlist .project-tile[data-project="frame"] .project-tile-media{background:#222f43}
+#projectlist .project-tile[data-project="frame"] .project-tile-media img{object-fit:contain}
+#projectlist .project-tile[data-project="achievements"] .project-tile-media img{object-position:center 37%}
+#projectlist .project-tile[data-project="notes"]{--tile-paper:#eeeae0}
+#projectlist .project-tile[data-project="skyclub"]{--tile-paper:#e6eef2}
+#projectlist .project-tile[data-project="oviya"]{--tile-paper:#f2e8e9}
+#projectlist .project-tile[data-project="achievements"]{--tile-paper:#f3ecdc}
+#projectlist .project-tile[data-project="home"]{--tile-paper:#e9eeea}
+.project-tile-motif{display:grid;place-items:center;background:transparent;color:#5e6770}
+.project-tile-motif svg{display:block;width:min(100%,174px);height:100%;max-height:88px}
+[data-project="oviya"] .project-tile-motif{color:#8f5364}
+[data-project="home"] .project-tile-motif{color:#4b6559}
+.project-tile-marks{
+ display:grid;grid-template-columns:repeat(2,minmax(0,43px));gap:7px;place-content:center;
+ background:#ece7de;
+}
+.project-tile-marks img{
+ width:100%;height:auto;aspect-ratio:1;object-fit:contain;
+ border:1px solid #30282016;border-radius:9px;background:#fff;
+}
+@media(max-width:520px){
+ #projectlist .project-tile:not([data-project="playroom"],[data-project="studio"]) .project-tile-media{height:76px}
+ .project-tile-marks{grid-template-columns:repeat(2,minmax(0,29px));gap:5px}
 }
