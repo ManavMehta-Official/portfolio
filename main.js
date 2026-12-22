@@ -543,6 +543,7 @@ function init(){
   const names=isAwards?awardExhibits:isFrame?["Frame"]:isBitePay?["QR checkout"]:isPlayroom?playroomGames.map(game=>game.name):isStudio?studioShots.map(shot=>shot.short):isLab?[p[3]]:isSky?[p[1]]:isDeccan?["Admin Dashboard","Deccan Ecommerce"]:isOviya?oviyaCollections.map(({name})=>name):isSCDev?[...scDevTeam.map(({name})=>name),"Campus projects"]:isHome?["Ginger cat",...keeperProfiles.map(([label])=>label)]:p[6].map(([label])=>label);
   const props=cabinet.furnish(names.length);
   const open={cabinet,props,names,isFrame,isBitePay,isPlayroom,isStudio,isLab,isSky,isHome,isDeccan,isOviya,isSCDev,isAwards,meowUntil:0,nextMeow:isHome?performance.now()+1800+Math.random()*2500:Infinity,progress:reduced?1:0,closing:false,buttons:[],highlight:-1,pinsLayout:-1,meowPlacement:null,leaders:[],pickables:props.filter((_,i)=>!isHome||i!==0).map(a=>a.object)};
+  exhibitPins.removeAttribute("data-revealed");
   openBuilding=open;mode="room";ui();exhibitPins.replaceChildren();
   el("exhibit-controls").toggleAttribute("data-playroom",isPlayroom);
   el("exhibit-controls").toggleAttribute("data-studio",isStudio);
@@ -742,6 +743,8 @@ function init(){
    }
   });
   o.pinsLayout=exhibitLayout;
+  // First publication starts one opacity-only fade; resize never resets it.
+  if(!exhibitPins.hasAttribute("data-revealed"))exhibitPins.setAttribute("data-revealed","");
  }
  function startGuidedTour(){touring=true;route(guidedTourOrder[0])}
  el("startTour").onclick=startGuidedTour;

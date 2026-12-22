@@ -77,3 +77,31 @@ test("Keeper's cottage uses four outward folding walls and carries four directly
   
  }
 });
+
+test("the ginger cat has a smaller head, stays on the red cushion, and has a visible face",()=>{
+ const scene=new Scene(),a=island(scene,6),c=a.cabinet;
+ c.prepare();batchStatic(scene);
+ const [{object,anchor}]=c.furnish(4);c.setOpen(1);scene.updateMatrixWorld(true);
+ const head=object.getObjectByName("keeper-cat-head"),body=object.getObjectByName("keeper-cat-body");
+ assert.ok(head&&body);
+ const faceBounds=new Box3().setFromObject(head,true),bodyBounds=new Box3().setFromObject(body,true);
+ const faceWidth=faceBounds.getSize(new Vector3()).x,bodyWidth=bodyBounds.getSize(new Vector3()).x;
+ assert.ok(faceWidth>.40&&faceWidth<bodyWidth*.86,`head width ${faceWidth} vs seated body ${bodyWidth}`);
+ const cushionTop=object.localToWorld(new Vector3(0,.134,0)).y;
+ assert.ok(bodyBounds.min.y<=cushionTop+.004&&bodyBounds.min.y>=cushionTop-.055,"paws meet cushion without floating");
+ assert.ok(anchor.getWorldPosition(new Vector3()).y>faceBounds.max.y+.055,"meow remains above the complete head");
+ const seen=o=>o?.visible&&(!o.parent||seen(o.parent)),lens=new Raycaster();
+ for(const [w,h] of [[320,568],[390,844],[667,420],[1200,800]]){
+  const phone=w<661,eye=new Vector3(),look=new Vector3(),cam=new PerspectiveCamera(55,w/h,.2,340);
+  arrivalPose(a.center,a.dock,phone,eye,look);
+  exhibitPose(eye,look,c.focus.getWorldPosition(new Vector3()),1,phone,true);
+  cam.position.copy(eye);cam.lookAt(look);cam.updateMatrixWorld();
+  const face=head.localToWorld(new Vector3(0,.037,.223));
+  const q=face.clone().project(cam);assert.ok(Math.abs(q.x)<.9&&Math.abs(q.y)<.87&&q.z<1);
+  lens.set(eye,face.sub(eye).normalize());
+  const hits=lens.intersectObject(a.object,true);
+  let mesh=hits.find(h=>h.object.isMesh&&seen(h.object))?.object;
+  while(mesh&&mesh!==head)mesh=mesh.parent;
+  assert.ok(mesh,`face visible at ${w}×${h}`);
+ }
+});

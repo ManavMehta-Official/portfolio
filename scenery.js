@@ -3956,51 +3956,63 @@ function caseLabFoldout(lab){
  return {hinge,focus,prepare,furnish,setOpen};
 }
 function gingerKeeperCat(obj){
- const c=keeperPaint, ginger=0xe7aa78, warm=0xeeb88b, cream=0xffe5c2, rose=0xcb9292, ink=0x534047;
+ const c=keeperPaint,ginger=0xe4a477,warm=0xefb486,cream=0xffe6c6,rose=0xc58e91,ink=0x514048;
  function ell(p,x,y,z,r,sx,sy,sz,color){
   const o=useSoft(mesh(p,new T.SphereGeometry(r,20,13),color,x,y,z),color);
   o.scale.set(sx,sy,sz);return o;
  }
  rounded(obj,0,.057,0,.94,.119,.689,c.berry,.044);
  rounded(obj,0,.114,0,.913,.040,.662,0xbc7972,.014);
- ell(obj,0,.354,-.056,.273,.90,1.08,.74,ginger);
- ell(obj,0,.376,.099,.202,.76,1.06,.45,cream);
- for(const s of [-1,1]){
-  ell(obj,s*.182,.247,-.095,.170,.88,.76,1.04,ginger);
-  ell(obj,s*.119,.185,.093,.122,.86,.59,1.25,cream);
- }
- // The tucked tail is one soft, unstriped volume.
- const tail=new T.CatmullRomCurve3([[.169,.252,-.163],[.321,.213,-.150],[.421,.173,-.019],
-  [.383,.172,.160],[.260,.177,.233]].map(p=>new T.Vector3(...p)));
- useSoft(mesh(obj,new T.TubeGeometry(tail,22,.053,10,false),ginger,0,0,0),ginger);
- ell(obj,.260,.177,.233,.053,1,1,1,ginger);
- const head=group(obj,0,.600,.038);
- head.rotation.z=.091;
- ell(head,0,0,0,.296,1.02,.873,.84,warm);
- function ear(sign,scale,z,color){
-  const a=new T.Shape().moveTo(-.090*scale,-.058*scale)
-   .quadraticCurveTo(-.103*scale,.030*scale,sign*.016*scale,.136*scale)
-   .quadraticCurveTo(sign*.043*scale,.173*scale,sign*.068*scale,.141*scale)
-   .quadraticCurveTo(sign*.107*scale,.064*scale,.090*scale,-.045*scale).closePath();
-  mesh(head,new T.ExtrudeGeometry(a,{depth:.032,bevelEnabled:true,bevelThickness:.020,bevelSize:.019,bevelSegments:3,curveSegments:10}),color,sign*.162,.159,z);
- }
- for(const sign of [-1,1]){
-  ear(sign,1,-.039,warm);ear(sign,.64,.008,0xebb4a3);
-  ell(head,sign*.119,-.119,.169,.133,1.06,.72,.59,cream);
-  ell(head,sign*.109,.051,.199,.081,.92,1.07,.70,0x809678);
-  ell(head,sign*.111,.056,.241,.060,.88,1.08,.43,0x2e2c31);
-  luminous(ell(head,sign*.111-.016,.082,.260,.021,.95,1,.43,cream),cream);
-  luminous(ell(head,sign*.111+.017,.038,.263,.008,1,1,.40,cream),cream);
-  for(let j=0;j<2;j++){
-   const y=-.106-j*.033;
-   bough(head,[sign*.204,y,.231],[sign*(.310-j*.018),y+(.015-j*.017),.210],.0045,0xa98372);
+
+ // Round seated haunches and two little forepaws balance the smaller head.
+ const body=group(obj);body.name="keeper-cat-body";body.userData.batchBoundary=true;
+ ell(body,0,.382,-.055,.281,.95,.92,.78,ginger);
+ ell(body,0,.362,.112,.196,.83,.94,.52,cream);
+ for(const side of [-1,1]){
+  ell(body,side*.179,.236,-.087,.171,.91,.73,1.04,ginger);
+  ell(body,side*.125,.239,.116,.114,.78,.91,.91,warm);
+  ell(body,side*.115,.170,.138,.116,.86,.46,1.03,cream);
+  for(const toe of [-1,1]){
+   ell(body,side*.115+toe*.030,.179,.242,.015,.42,.25,.77,0xe5bd9d);
   }
  }
- ell(head,0,-.109,.225,.088,1.55,.69,.46,cream);
- ell(head,0,-.083,.273,.034,1.09,.63,.47,rose);
- const smile=new T.CatmullRomCurve3([[-.051,-.149,.269],[-.033,-.155,.270],[0,-.133,.277],
-  [.028,-.152,.272],[.049,-.146,.267]].map(p=>new T.Vector3(...p)));
- mesh(head,new T.TubeGeometry(smile,15,.0057,6,false),ink,0,0,0);
+ const tail=new T.CatmullRomCurve3([[.169,.253,-.162],[.317,.205,-.148],[.413,.168,-.009],
+  [.361,.165,.174],[.245,.171,.224]].map(p=>new T.Vector3(...p)));
+ useSoft(mesh(obj,new T.TubeGeometry(tail,22,.054,10,false),ginger,0,0,0),ginger);
+ ell(obj,.245,.171,.224,.054,1,1,1,warm);
+
+ // Scale the complete face silhouette as a unit so ears and eyes remain attached.
+ const head=group(obj,0,.579,.087);
+ head.name="keeper-cat-head";head.userData.batchBoundary=true;
+ head.scale.setScalar(.77);
+ head.rotation.z=.105;
+ ell(head,0,0,0,.296,1.02,.88,.83,warm);
+ function ear(sign,scale,z,color){
+  const a=new T.Shape().moveTo(-.087*scale,-.055*scale)
+   .quadraticCurveTo(-.105*scale,.024*scale,sign*.009*scale,.119*scale)
+   .quadraticCurveTo(sign*.039*scale,.154*scale,sign*.067*scale,.122*scale)
+   .quadraticCurveTo(sign*.098*scale,.054*scale,.086*scale,-.044*scale).closePath();
+  mesh(head,new T.ExtrudeGeometry(a,{depth:.031,bevelEnabled:true,bevelThickness:.020,bevelSize:.018,bevelSegments:3,curveSegments:10}),color,sign*.160,.153,z);
+ }
+ for(const sign of [-1,1]){
+  ear(sign,1,-.042,warm);ear(sign,.65,.005,0xeab2a1);
+  ell(head,sign*.114,-.111,.162,.119,1.13,.68,.63,cream);
+  ell(head,sign*.112,.047,.198,.082,.94,1.04,.70,0x829374);
+  ell(head,sign*.112,.052,.239,.062,.90,1.02,.43,0x332c31);
+  luminous(ell(head,sign*.112-.019,.080,.260,.020,.96,1,.42,cream),cream);
+  luminous(ell(head,sign*.112+.019,.035,.263,.008,1,1,.40,cream),cream);
+  ell(head,sign*.186,-.072,.187,.034,1.14,.47,.45,0xe9a98b);
+  for(let j=0;j<2;j++){
+   const y=-.106-j*.031;
+   bough(head,[sign*.201,y,.222],[sign*(.292-j*.016),y+(.014-j*.016),.204],.0039,0xa98372);
+  }
+ }
+ ell(head,0,-.102,.217,.081,1.49,.70,.47,cream);
+ ell(head,0,-.075,.261,.031,1.11,.65,.48,rose);
+ const smile=new T.CatmullRomCurve3([[-.045,-.139,.255],[-.027,-.147,.261],[0,-.126,.268],
+  [.026,-.145,.260],[.044,-.138,.254]].map(p=>new T.Vector3(...p)));
+ mesh(head,new T.TubeGeometry(smile,15,.0055,6,false),ink,0,0,0);
+ batchStatic(body);batchStatic(head);
 }
 function keeperPlaque(obj,kind){
  const c=keeperPaint, colors=[0x4c9bd1,0x34313f,0x2b75ac],color=colors[kind];
