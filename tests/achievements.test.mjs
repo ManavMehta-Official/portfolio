@@ -43,3 +43,19 @@ test("Each podium finish gives its national context and credits the right team",
  assert.match(exhibit(1),/data-mayank-recap[^>]*target="_blank" rel="noopener noreferrer"/);
  assert.match(read("style.css"),/\.award-podium\s*\{\s*background:transparent;border:0/);
 });
+
+test("The campus exhibits render genuine demo screenshots and make the sample data clear",()=>{
+ const main=read("main.js"),build=read("build.mjs");
+ for(const path of ["vaultone-calculator.webp","vaultone-landing.webp","freshline-checkout.webp","freshline-sales-report.webp"]){
+  assert(main.includes('new URL("./assets/'+path+'"'));
+  assert(build.includes(path));
+  const asset=readFileSync(new URL("../assets/"+path,import.meta.url));
+  assert.equal(asset.subarray(8,12).toString(),"WEBP");
+ }
+ assert.match(main,/attachAwardScreens\(copy,awardProjectScreens\[selected\]\)/);
+ assert.match(main,/not a live deposit offer/);
+});
+test("Frame credits Vansh Jaju in the article reused by its detail view",()=>{
+ const frame=read("index.html").split('<article id="frame"')[1].split("</article>")[0];
+ assert.match(frame,/Built with Vansh Jaju/);
+});

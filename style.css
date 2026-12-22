@@ -1653,3 +1653,9 @@ body:has(#world[data-lighting="day"]) #details[data-view]:not([data-view="picker
 }
 .award-scope strong{font-size:.86rem;font-weight:750;color:#302820}
 .award-scope span{font-size:.85rem;color:#62584c}
+
+.award-product-media{display:grid;gap:14px;margin:16px 0 20px}
+.award-product-shot{margin:0;min-width:0}
+.award-product-shot img{display:block;width:100%;height:auto;border:1px solid #ddd4c5;border-radius:12px;background:#f3eee6}
+.award-product-shot figcaption{margin:6px 0 0;color:#5c5144;font-size:.82rem;line-height:1.4}
+.award-product-media>.award-product-context{margin:0;font-size:.86rem;color:#5c5144}
