@@ -48,10 +48,11 @@ function detailHeading(title){
  const head=node("div","detail-intro");
  const h=node("h3","",title);h.id="dtitle";
  const longTitle=title.length>34;
- const separator=title.indexOf(" — ");
- if(longTitle&&separator>0){
-  h.textContent=title.slice(0,separator);
-  h.append(document.createTextNode(" "),node("span","detail-title-subtitle",title.slice(separator+3)));
+ const parts=longTitle?title.match(/^(.+?)(?: — |: | & )(.+)$/):null;
+ if(parts){
+  h.textContent=parts[1];
+  head.toggleAttribute("data-long-title",parts[1].length>24);
+  h.append(document.createTextNode(" "),node("span","detail-title-subtitle",parts[2]));
  }else{
   head.toggleAttribute("data-long-title",longTitle);
  }

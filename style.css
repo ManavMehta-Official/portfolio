@@ -1384,7 +1384,7 @@ body:has(#world[data-lighting="day"]) #details[data-view]:not([data-view="picker
 #details[data-view]:not([data-view="picker"]) .detail-intro[data-long-title] h3{
  font-size:clamp(27px,3.15vw,43px);line-height:1.15;letter-spacing:-.025em;
 }
-#details[data-view]:not([data-view="picker"]) .detail-intro h3:has(.detail-title-subtitle){
+#details[data-view]:not([data-view="picker"]) .detail-intro:not([data-long-title]) h3:has(.detail-title-subtitle){
  font-size:clamp(32px,4vw,52px);
 }
 #details[data-view]:not([data-view="picker"]) .detail-title-subtitle{
