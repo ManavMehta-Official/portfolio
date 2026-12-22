@@ -3,7 +3,7 @@ import {readFileSync} from "node:fs";
 import {test} from "node:test";
 import {Scene,Vector3,PerspectiveCamera,Raycaster} from "three";
 import {island,points,islandCollision,batchStatic} from "../scenery.js";
-import {arrivalPose,exhibitPose,planTourLeg,sidewaysMooring,galleryFootprints,placeGalleryPills} from "../navigation.js";
+import {arrivalPose,planTourLeg,sidewaysMooring,galleryFootprints,placeGalleryPills} from "../navigation.js";
 import {projects} from "../projects.js";
 
 test("Student Council Dev is the tenth stop, with accessible mooring and the Techshila façade",()=>{
@@ -25,13 +25,17 @@ test("Student Council Dev is the tenth stop, with accessible mooring and the Tec
  assert.deepEqual(c.walls.map(w=>w.userData.fold.dir),[1,1,-1,-1]);
  c.prepare();batchStatic(scene);
  const shown=o=>o?.visible&&(!o.parent||shown(o.parent));
- c.setOpen(0);assert(!exhibits.some(({object})=>shown(object)));assert(shown(c.roof));
+ const core=scene.getObjectByName("techshila-wall-core");assert(core?.children.length);
+ c.setOpen(0);assert(!exhibits.some(({object})=>shown(object)));assert(shown(c.roof));assert(shown(core));
  c.setOpen(1);scene.updateMatrixWorld(true);
- assert(!shown(c.roof));assert(c.walls.every(w=>Math.abs(w.rotation[w.userData.fold.axis])===Math.PI/2));
+ assert(!shown(c.roof));assert(!shown(core));assert(c.walls.every(w=>Math.abs(w.rotation[w.userData.fold.axis])===Math.PI/2));
  for(const [w,h] of [[320,568],[390,844],[667,420],[1200,800],[1366,900],[1920,1080]]){
   const eye=new Vector3(),look=new Vector3(),cam=new PerspectiveCamera(55,w/h,.2,340),phone=w<661,s=new Vector3();
   arrivalPose(a.center,a.dock,phone,eye,look);
-  exhibitPose(eye,look,c.focus.getWorldPosition(new Vector3()),1,phone);
+  const arrivalEye=eye.clone(),arrivalLook=look.clone();
+  c.interiorPose(eye,look,0,phone,w/h);
+  assert.deepEqual(eye,arrivalEye);assert.deepEqual(look,arrivalLook);
+  c.interiorPose(eye,look,1,phone,w/h);
   cam.position.copy(eye);cam.lookAt(look);cam.updateMatrixWorld();
   const art=galleryFootprints(exhibits,cam,w,h,s),sizes=[66,67,67,70,78,114];
   const anchors=exhibits.map(({anchor},i)=>{
@@ -42,6 +46,26 @@ test("Student Council Dev is the tenth stop, with accessible mooring and the Tec
    phone?{left:14,top:h-83,right:w-14,bottom:h-18}:{left:Math.max(16,w*.04),top:h-(h<500?128:168),right:Math.max(16,w*.04)+(h<500?585:350),bottom:h-16}];
   const pills=placeGalleryPills(anchors,art,w,h,blockers);
   assert.equal(pills.filter(Boolean).length,6, "all signs fit without overlap at "+w+"×"+h);
+  const silhouettes=exhibits.slice(0,5).map(({object,face},i)=>{
+   const target=new Vector3();
+   let visible=0;
+   for(const [x,y,z] of [[0,0,.06],[-.086,.035,.022],[.086,.035,.022],[0,.095,.010],[0,-.063,.014]]){
+    face.localToWorld(target.set(x,y,z));
+    const ray=new Raycaster(eye,target.clone().sub(eye).normalize());
+    let hit=ray.intersectObject(a.object,true).find(h=>shown(h.object)&&h.object.isMesh)?.object;
+    while(hit&&hit!==object)hit=hit.parent;
+    if(hit)visible++;
+   }
+   assert(visible>=4,object.name+" face does not hide behind walls or another desk "+w+"×"+h+": "+visible);
+   const bounds=art[i];
+   assert(bounds.left>=12&&bounds.right<=w-12&&bounds.top>=74&&bounds.bottom<=h-88,object.name+" face is framed at "+w+"×"+h+": "+JSON.stringify(bounds));
+   assert(bounds.right-bounds.left>=16&&bounds.bottom-bounds.top>=18,object.name+" stays readable at "+w+"×"+h);
+   return bounds;
+  });
+  for(let i=0;i<silhouettes.length;i++)for(let j=i+1;j<silhouettes.length;j++){
+   const a=silhouettes[i],b=silhouettes[j];
+   assert(a.right+4<b.left||b.right+4<a.left||a.bottom+4<b.top||b.bottom+4<a.top,"head silhouettes remain separated at "+w+"×"+h);
+  }
   for(const {object,anchor} of exhibits){
    const visibleSpot=[[0,0,0],[-.10,0,0],[.10,0,0],[0,-.18,.45],[0,-.36,.32]].some(([dx,dy,dz])=>{
     anchor.getWorldPosition(s).add(new Vector3(dx,dy,dz));

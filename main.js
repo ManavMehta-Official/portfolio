@@ -440,7 +440,7 @@ function init(){
  function goInside(before=measurePanel()){
   if(mode!=="land")return;
   const p=projects[docked],cabinet=land[docked].cabinet,isFrame=docked===1,isPlayroom=docked===0,isStudio=docked===3,isLab=docked===4,isSky=docked===5,isHome=docked===6,isDeccan=p[0]==="deccan",isOviya=p[0]==="oviya",isSCDev=p[0]==="scdev";
-  const names=isFrame?["Film camera"]:isPlayroom?playroomGames.map(game=>game.name):isStudio?studioShots.map(shot=>shot.short):isLab?[p[3]]:isSky?[p[1]]:isDeccan?["Admin Dashboard","Deccan Ecommerce"]:isOviya?oviyaCollections.map(({name})=>name):isSCDev?[...scDevTeam.map(({name})=>name),"Campus projects"]:isHome?["Ginger cat",...keeperProfiles.map(([label])=>label)]:p[6].map(([label])=>label);
+  const names=isFrame?["Frame"]:isPlayroom?playroomGames.map(game=>game.name):isStudio?studioShots.map(shot=>shot.short):isLab?[p[3]]:isSky?[p[1]]:isDeccan?["Admin Dashboard","Deccan Ecommerce"]:isOviya?oviyaCollections.map(({name})=>name):isSCDev?[...scDevTeam.map(({name})=>name),"Campus projects"]:isHome?["Ginger cat",...keeperProfiles.map(([label])=>label)]:p[6].map(([label])=>label);
   const props=cabinet.furnish(names.length);
   const open={cabinet,props,names,isFrame,isPlayroom,isStudio,isLab,isSky,isHome,isDeccan,isOviya,isSCDev,meowUntil:0,nextMeow:isHome?performance.now()+1800+Math.random()*2500:Infinity,progress:reduced?1:0,closing:false,buttons:[],highlight:-1,pinsLayout:-1,pinSizes:[],leaders:[],pickables:props.filter((_,i)=>!isHome||i!==0).map(a=>a.object)};
   openBuilding=open;mode="room";ui();exhibitPins.replaceChildren();
@@ -884,7 +884,8 @@ function init(){
     const a=land[docked];arrivalPose(a.center,a.dock,portrait(),camGoal,lookGoal);
     if(openBuilding){
      a.cabinet.focus.getWorldPosition(roomFocus);
-     exhibitPose(camGoal,lookGoal,roomFocus,openBuilding.progress,portrait(),openBuilding.isHome,openBuilding.isOviya);
+     if(a.cabinet.interiorPose)a.cabinet.interiorPose(camGoal,lookGoal,openBuilding.progress,portrait(),camera.aspect);
+     else exhibitPose(camGoal,lookGoal,roomFocus,openBuilding.progress,portrait(),openBuilding.isHome,openBuilding.isOviya);
     }
    }
    else{

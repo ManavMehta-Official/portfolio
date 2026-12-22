@@ -2349,6 +2349,9 @@ function scDevTechshila(town){
  }
  forecourt(false);forecourt(true);
  const middle=group(g);middle.name="techshila-wall-core";
+ // This animated core must not be merged into the non-animated hall. Otherwise
+ // hiding it leaves the baked opaque box standing in front of the back row.
+ middle.userData.batchBoundary=true;
  inkBox(middle,0,1.450,.015,6.092,2.53,2.289,c.ink);
  // Keep the matching façades intact. Only their mounts change: the panels
  // rotate outward and their inner linings become decking, as in Playroom.
@@ -2360,6 +2363,9 @@ function scDevTechshila(town){
   // The lining faces the interior when closed and points up when the wall opens.
   lining.rotation.y=axis==="z"?-dir*Math.PI/2:dir<0?Math.PI:0;
   wallLining(lining,0,.02,width,2.43,0x775749);
+  // Put the inner parquet above the folded brick and mullions so the four
+  // open walls read as continuous decking, not exposed roof-colored slabs.
+  lining.translateZ(axis==="x"?-.29:-.21);
   lining.visible=false;lining.userData.batchBoundary=true;hinge.deckLining=lining;
   return {hinge,face:group(hinge,-x,-deck,-z)};
  };
@@ -4232,7 +4238,17 @@ function deccanFoldout(town,hall){
 }
 function scDevFoldout(hall){
  const {roof,walls,middle,deck}=hall.foldout;
- const focus=group(hall,0,1.04,.37);
+ const focus=group(hall,0,.86,.27);
+ const stagedEye=new T.Vector3(),stagedLook=new T.Vector3();
+ function interiorPose(eye,look,progress,portrait,aspect){
+  const u=T.MathUtils.smoothstep(progress,.065,1);
+  const fit=Math.max(1,.68/Math.max(.3,aspect));
+  // A square-on view retains the two-row silhouette, even on narrow phones.
+  hall.localToWorld(stagedEye.set(portrait?.19:.40,1.4+(portrait?7.0:6.9)*fit,.27+(portrait?9.8:9.4)*fit));
+  focus.getWorldPosition(stagedLook);
+  eye.lerp(stagedEye,u);
+  look.lerp(stagedLook,u);
+ }
  const ease=(a,b,u)=>T.MathUtils.smoothstep(u,a,b);
  const ink=0x334350,oak=0xbc8a5c,trim=0xe2bf92,teal=0x477f90,cream=0xf3e9da;
  let room,props=[];
@@ -4265,7 +4281,8 @@ function scDevFoldout(hall){
    [0xe0dccf,0xb78362,0x25252a,0xc6b5e7,4],
   ][i];
   const bench=group(p);bench.name="techshila-bench";
-  rounded(bench,0,.045,.06,1.66,.09,1.37,lead?0x2d5967:0x777d78,.055);
+  rounded(bench,0,.018,.07,1.64,.036,1.42,lead?0x487d86:0x818a7d,.070);
+  for(const sign of [-1,1])box(bench,sign*.73,.037,.07,.018,.007,1.22,lead?0xd1ae73:0xb2ae98);
   for(const x of [-.66,.66])for(const z of [.20,.69])rounded(bench,x,.310,z,.071,.44,.073,ink,.015);
   rounded(bench,0,.55,.459,1.55,.10,.71,oak,.039);
   const strip=box(bench,0,.546,.823,1.32,.031,.017,accent);
@@ -4273,15 +4290,17 @@ function scDevFoldout(hall){
   rounded(bench,0,.35,-.247,.62,.085,.54,0x546c76,.04);
   rounded(bench,0,.58,-.51,.62,.40,.086,0x546c76,.04);
   cyl(bench,0,.224,-.255,.068,.091,.32,ink,10);
-  faceLaptop(bench,.10,.614,.657,lead?.67:.57,accent);
-  rounded(bench,-.51,.617,.62,.25,.046,.21,0xd8c7a4,.015).rotation.y=-.18;
-  for(let j=0;j<3;j++)box(bench,-.51,.643,.572+j*.065,.158,.006,.013,0x998675);
-  cyl(bench,.565,.664,.601,.067,.063,.133,0xf4e5d2,12);
-  cyl(bench,.565,.733,.601,.052,.052,.008,0x634a42,12);
-  const mug=mesh(bench,new T.TorusGeometry(.052,.011,5,12),cream,.635,.67,.599);mug.rotation.y=.16;
+  const laptopSide=i%2?-1:1;
+  const laptop=group(bench,laptopSide*.28,0,.04);laptop.rotation.y=-laptopSide*.13;
+  faceLaptop(laptop,0,.614,.615,lead?.58:.50,accent);
+  rounded(bench,-laptopSide*.51,.617,.62,.25,.046,.21,0xd8c7a4,.015).rotation.y=-.18;
+  for(let j=0;j<3;j++)box(bench,-laptopSide*.51,.643,.572+j*.065,.158,.006,.013,0x998675);
+  cyl(bench,laptopSide*.602,.664,.601,.067,.063,.133,0xf4e5d2,12);
+  cyl(bench,laptopSide*.602,.733,.601,.052,.052,.008,0x634a42,12);
+  const mug=mesh(bench,new T.TorusGeometry(.052,.011,5,12),cream,laptopSide*.672,.67,.599);mug.rotation.y=.16;
   // Sculptures lean toward the keyboard, with sleeves separated from their hands.
   const person=group(p,0,0,-.192);
-  person.scale.setScalar(lead?1.13:1);
+  person.scale.setScalar(lead?1.25:1.12);
   rounded(person,0,.562,.024,.51,.49,.331,shirt,.15).rotation.x=.12;
   rounded(person,0,.435,.041,.45,.139,.36,0x405464,.055);
   for(const sign of [-1,1]){
@@ -4301,7 +4320,7 @@ function scDevFoldout(hall){
    box(person,.012,.735,.205,.027,.031,.010,0x9fada1);
   }
   cyl(person,0,.809,.038,.102,.102,.143,skin,14);
-  const head=group(person,0,style===3?1.039:1.017,.057);head.rotation.set(-.13,[.11,.13,-.12,.21,-.19][i],(i===4?-.065:.025));
+  const head=group(person,0,style===3?1.039:1.017,.057);head.name="techshila-avatar-head";head.rotation.set(-.30,[.04,.14,-.13,.14,-.14][i],i===4?-.065:.025);
   sphere(head,0,.001,0,lead?.212:.197,skin).scale.set(style===3?.94:1,1.06,.88);
   for(const sign of [-1,1])sphere(head,sign*.177,-.016,-.001,.043,skin).scale.set(.70,1,.83);
   sphere(head,0,.144,-.036,.174,hair).scale.set(1.06,style===2?.79:style===4?.51:.66,1);
@@ -4341,41 +4360,73 @@ function scDevFoldout(hall){
    box(head,sign*.081,.032,.181,.067,.011,.004,0x484955);
    if(sign===1)box(head,0,.025,.173,.045,.011,.014,0x292830);
   }
-  const anchor=group(p,0,lead?1.244:1.125,-.055);
-  return {anchor,hit:head,setHighlighted:on=>strip.material.color.setHex(on?0xffefd2:accent)};
+  const anchor=group(p,0,lead?1.272:1.151,-.055);
+  const face=group(head,0,.012,.15);face.name="techshila-avatar-face";
+  return {anchor,face,setHighlighted:on=>strip.material.color.setHex(on?0xffefd2:accent)};
  }
  function furnish(){
   if(room)return props;
   room=group(hall);room.name="techshila-open-workspace";room.visible=false;room.userData.batchBoundary=true;
-  const floor=group(room);
-  inkBox(floor,0,.217,.015,6.45,.095,2.68,0xcdb69c);
-  for(let k=0;k<8;k++){
-   const z=-1.10+k*.315;
-   box(floor,0,.267,z,6.43,.008,.015,0x9d856c);
-   for(const x of [-2.10,-.7,.7,2.10])box(floor,x+(k%2?.28:0),.267,z+.156,.011,.006,.30,0xb29a81);
+  const floor=group(room,0,.235,0);
+  // Raised maple floor, area rugs and a flexible team lounge. Keep the
+  // sightlines between the center laptop and each face free of tall props.
+  inkBox(floor,0,.165,.140,6.44,.19,3.02,0x92765f);
+  inkBox(floor,0,.243,.140,6.36,.055,2.99,0xd9ba99);
+  for(let k=0;k<11;k++){
+   const z=-1.255+k*.265;
+   box(floor,0,.273,z,6.33,.008,.013,0xaa8d74);
+   for(const x of [-2.10,-.7,.7,2.10])box(floor,x+(k%2?.23:0),.273,z+.132,.013,.009,.242,0xc1a589);
   }
-  rounded(floor,0,.280,.319,2.14,.025,2.47,0x6b8b81,.15);
-  for(const x of [-.96,.96])box(floor,x,.294,.32,.025,.013,2.17,0xb5c7a8);
-  // Rear shelves carry plants, books, and the little shared pinboard.
-  for(const side of [-1,1]){
-   const rack=group(floor,side*2.94,.268,-1.15);
-   rounded(rack,0,.172,0,.47,.33,.33,0x78908e,.037);
-   for(let j=0;j<3;j++)box(rack,(j-1)*.116,.405,.036,.075,.15+j*.014,.11,[0xcd9b69,0x53798d,0xd3ccaf][j]).rotation.z=(j-1)*.12;
-   cyl(rack,.085,.54,-.049,.07,.055,.13,0xd1a57b,12);
-   for(let k=0;k<4;k++){
-    const leaf=sphere(rack,.085+(k%2-.5)*.102,.642+(k%2)*.03,-.068+(k-1.5)*.028,.064,k%2?0x80a078:0x597d65);
-    leaf.scale.set(.61,1.35,.84);leaf.rotation.z=(k%2?-.43:.44);
+  rounded(floor,0,.285,.30,2.56,.029,3.17,0x658982,.16);
+  for(const x of [-1.09,1.09]){
+   box(floor,x,.302,.30,.020,.009,2.84,0xb8c6a6);
+   box(floor,x*.92,.302,.30,.013,.009,2.84,0x9aae96);
+  }
+  for(let i=0;i<5;i++){
+   const tile=mesh(floor,new T.CircleGeometry(.067,4),0xb8c6a6,0,.304,.12+i*.25);
+   tile.rotation.x=-Math.PI/2;
+  }
+  function planter(parent,x,y,z,shade,scale=1){
+   const pot=group(parent,x,y,z);pot.scale.setScalar(scale);
+   cyl(pot,0,.119,0,.116,.088,.235,shade,12);
+   cyl(pot,0,.230,0,.108,.108,.016,0x746459,12);
+   for(let j=0;j<5;j++){
+    const a=j*1.7;
+    const leaf=sphere(pot,Math.sin(a)*.075,.30+(j%3)*.055,Math.cos(a)*.066,.086,j%2?0x69997b:0x477b65);
+    leaf.scale.set(.55,1.51,.66);leaf.rotation.set(Math.cos(a)*.37,a,Math.sin(a)*.40);
    }
   }
+  const back=group(floor,0,.275,-2.29);back.name="techshila-team-lounge";
+  rounded(back,0,.017,.035,2.28,.035,1.10,0x78968d,.072);
+  rounded(back,0,.219,-.136,1.69,.15,.47,0x527b80,.047);
+  rounded(back,0,.406,-.333,1.69,.32,.111,0x537980,.049);
+  for(const k of [-1,1]){
+   const cushion=rounded(back,k*.51,.332,-.242,.31,.20,.147,k===1?0xc8846f:0xdbb485,.065);
+   cushion.rotation.z=k*.13;
+   rounded(back,k*.788,.299,-.097,.114,.176,.40,0x4c6a71,.032);
+   rounded(back,k*.65,.101,-.138,.052,.138,.31,ink,.015);
+   planter(back,k*1.19,.015,-.136,0xb07862,1.18);
+  }
+  for(const sign of [-1,1]){
+   const rack=group(floor,sign*3.19,.275,-.84);
+   rounded(rack,0,.182,0,.56,.36,.45,0x537d80,.027);
+   rounded(rack,0,.370,0,.59,.041,.47,trim,.018);
+   for(const x of [-.14,.14])rounded(rack,x,.20,.228,.23,.213,.014,0x73908f,.018);
+   for(let j=0;j<3;j++)box(rack,(j-1)*.103,.419,.026,.091,.019,.194,[0xcb9671,0x5c7b93,0xd5be94][j]).rotation.y=j*.13;
+   planter(rack,sign*.16,.394,-.056,0xcc9b78,.63);
+   const plinth=group(floor,sign*3.02,.275,1.34);
+   planter(plinth,0,0,0,0xcd9d78,1.02);
+   rounded(plinth,-sign*.27,.04,.02,.255,.075,.24,0xd2b295,.025);
+  }
   batchStatic(floor);
-  const positions=[[0,-.96],[-2.16,-.84],[2.16,-.84],[-2.20,1.50],[2.20,1.50],[0,1.49]];
+  const positions=[[0,-.80],[-1.96,-.80],[1.96,-.80],[-2.17,1.32],[2.17,1.32],[0,1.47]];
   for(const [i,[x,z]] of positions.entries()){
-   const obj=group(room,x,.276,z);
+   const obj=group(room,x,.515,z);
    obj.name="techshila-"+["manav","praket","pragun","sarthak","lakshya","project-laptop"][i];
    obj.userData.exhibitIndex=i;obj.userData.batchBoundary=true;
-   let anchor,setHighlighted;
+   let anchor,face,setHighlighted;
    if(i<5){
-    ({anchor,setHighlighted}=workbench(obj,i));
+    ({anchor,face,setHighlighted}=workbench(obj,i));
    }else{
     rounded(obj,0,.10,.033,1.56,.20,1.15,0x345e68,.095);
     rounded(obj,0,.242,.033,1.51,.068,1.09,trim,.034);
@@ -4387,8 +4438,16 @@ function scDevFoldout(hall){
    }
    const corners=[];
    // A narrower custom footprint leaves space between desks for labels.
-   for(const xx of (i<5?[-.75,.75]:[-.73,.73]))for(const y of [i<5?.30:.17,i===0?1.43:i<5?1.27:1.08])for(const zz of (i<5?[-.54,.79]:[-.42,.57]))corners.push(new T.Vector3(xx,y,zz));
-   batchStatic(obj);props.push({object:obj,anchor,corners,setHighlighted});
+   if(face){
+    // Exact, lifted face bounds keep labels off all character silhouettes.
+    for(const fx of [-.245,.245])for(const fy of [-.24,.31])for(const fz of [-.38,.06]){
+     const head=face.parent;const person=head.parent;
+     const point=new T.Vector3(fx,fy,fz).add(face.position)
+      .applyEuler(head.rotation).add(head.position).multiply(person.scale).add(person.position);
+     corners.push(point);
+    }
+   }else for(const xx of [-.76,.76])for(const y of [.14,1.11])for(const zz of [-.44,.60])corners.push(new T.Vector3(xx,y,zz));
+   batchStatic(obj);props.push({object:obj,anchor,face,corners,setHighlighted});
   }
   return props;
  }
@@ -4407,11 +4466,11 @@ function scDevFoldout(hall){
    room.visible=u>.19;
    const reveal=ease(.59,.95,u);
    for(const {object} of props){
-    object.visible=reveal>.01;object.position.y=.276-.79*(1-reveal);
+    object.visible=reveal>.01;object.position.y=.515-.92*(1-reveal);
    }
   }
  }
- return {walls,roof,focus,prepare,furnish,setOpen};
+ return {walls,roof,focus,interiorPose,prepare,furnish,setOpen};
 }
 
 function furnishFrameSet(inside,w,d){
