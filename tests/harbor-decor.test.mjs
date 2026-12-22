@@ -60,11 +60,13 @@ test("Frame’s rear production bay and its fixed loading apron are separate fro
  assert(apron.getWorldPosition(new Vector3()).distanceTo(before)<1e-8);
 });
 
-test("Achievement pavilion opens to four distinct, reachable exhibits without hidden objects",()=>{
- const scene=new Scene(),{object,cabinet,center,dock}=island(scene,10),exhibits=cabinet.furnish(4);
+test("Achievement pavilion opens to five distinct, reachable exhibits without hidden objects",()=>{
+ const scene=new Scene(),{object,cabinet,center,dock}=island(scene,10),exhibits=cabinet.furnish(5);
  const seen=o=>o?.visible&&(!o.parent||seen(o.parent));
- assert.deepEqual(exhibits.map(({object})=>object.name),["gold","silver","bronze","certificates"].map(k=>"awards-exhibit-"+k));
- assert.deepEqual(exhibits.map(({object})=>object.userData.exhibitIndex),[0,1,2,3]);
+ assert.deepEqual(exhibits.map(({object})=>object.name),["gold","silver","bronze","certificates","m-sharp"].map(k=>"awards-exhibit-"+k));
+ assert.deepEqual(exhibits.map(({object})=>object.userData.exhibitIndex),[0,1,2,3,4]);
+ assert(exhibits[4].object.getObjectByName("awards-m-sharp-terminal"));
+ assert(exhibits[4].object.getObjectByName("awards-terminal-m-sharp-mark"));
  assert.equal(cabinet.walls.length,4);
  cabinet.prepare();batchStatic(scene);cabinet.setOpen(0);scene.updateMatrixWorld(true);
  assert(seen(cabinet.roof));assert(exhibits.every(({object})=>!seen(object)));
@@ -79,11 +81,19 @@ test("Achievement pavilion opens to four distinct, reachable exhibits without hi
   assert(art.every(({left,right,top,bottom})=>left>12&&right<w-12&&top>60&&bottom<h-82));
   const anchors=exhibits.map(({anchor},i)=>{
    anchor.getWorldPosition(work).project(cam);
-   return {x:(work.x+1)*w/2,y:(1-work.y)*h/2,width:[110,113,118,110][i],height:26,hidden:work.z>=1};
+   return {x:(work.x+1)*w/2,y:(1-work.y)*h/2,width:[110,113,118,110,72][i],height:26,hidden:work.z>=1};
   });
   const blockers=[{left:0,top:0,right:w,bottom:phone?64:75},
    phone?{left:14,top:h-83,right:w-14,bottom:h-18}:{left:Math.max(16,w*.04),top:h-(h<500?128:168),right:Math.max(16,w*.04)+(h<500?585:350),bottom:h-16}];
-  assert.equal(placeGalleryPills(anchors,art,w,h,blockers).filter(Boolean).length,4,`all signs fit at ${w}×${h}`);
+  assert.equal(placeGalleryPills(anchors,art,w,h,blockers).filter(Boolean).length,5,`all signs fit at ${w}×${h}`);
+  const logo=exhibits[4].object.getObjectByName("awards-terminal-m-sharp-mark");
+  const visibleGlyph=[[-.244,.056],[-.050,.041],[.12,-.030]].filter(([x,y])=>{
+   logo.localToWorld(work.set(x,y,.009));
+   const hit=new Raycaster(eye,work.sub(eye).normalize()).intersectObject(object,true)
+    .find(({object:o})=>o.isMesh&&seen(o));
+   return hit?.object.material.color.getHex()===0x9de6cb;
+  });
+  assert(visibleGlyph.length>=2,`M# terminal's in-scene lettering is visible at ${w}×${h}`);
   for(const {object:item,anchor} of exhibits){
    const hit=[[0,0,0],[.091,-.13,0],[-.10,-.20,.047],[0,-.47,.18]].some(([x,y,z])=>{
     anchor.getWorldPosition(work).add(new Vector3(x,y,z));

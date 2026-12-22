@@ -130,17 +130,19 @@ function showDeccanEcommerce(trigger){
  );
  layout.append(body);a.append(layout);displayDetails(a,"project","Deccan / Ecommerce",trigger);
 }
-const awardExhibits=["1st Place","2nd Place","3rd Place","Certificates"];
+const awardExhibits=["1st Place","2nd Place","3rd Place","Certificates","M#"];
 function showAwards(selected,trigger){
  const a=node("article","entry portfolio-detail");
- a.append(detailHeading(selected===undefined?"Achievements":awardExhibits[selected]));
+ a.append(detailHeading(selected===undefined?"Achievements":selected===4?"M# Hackathon":awardExhibits[selected]));
  const source=cardSource.getElementById("achievements");
  const gallery=source.querySelector(".award-gallery");
  if(selected===undefined)a.append(source.querySelector(".awards-intro").cloneNode(true),gallery.cloneNode(true));
  else{
   const exhibit=gallery.querySelector('[data-award-exhibit="'+selected+'"]');
   if(!exhibit)return;
-  const layout=node("div","award-gallery");layout.append(exhibit.cloneNode(true));a.append(layout);
+  const layout=node("div","award-gallery"),copy=exhibit.cloneNode(true);
+  if(selected===4)copy.querySelector("h4").textContent="Organizing the hackathon";
+  layout.append(copy);a.append(layout);
  }
  displayDetails(a,"achievements",selected===undefined?"Awards & certificates":"Achievements / "+awardExhibits[selected],trigger);
 }
@@ -501,7 +503,7 @@ function init(){
   el("exhibit-hint").textContent=isPlayroom
    ?"I built Playroom so friends could start game night with a single link. It runs right in the browser, with no app or account needed."
    :isStudio?"Six projects, one approach: make the next step obvious."
-   :isFrame?"Select the vintage film camera to explore the project.":isLab?"A working paper on Slice and how college-age users choose UPI apps.":isSky?"A runway, a parked plane, and a project about finding affordable flights.":isHome?"A warm place to stay. Find me around the web below.":isDeccan?"Two templates: one for the admin workspace, one for managing a product catalog.":isOviya?"Explore five handcrafted collections inside the lotus.":isSCDev?"Meet the team at their desks, or open the laptop for our campus projects.":isAwards?"Choose a trophy or browse the certificates.":"Pick an object to explore.";
+   :isFrame?"Select the vintage film camera to explore the project.":isLab?"A working paper on Slice and how college-age users choose UPI apps.":isSky?"A runway, a parked plane, and a project about finding affordable flights.":isHome?"A warm place to stay. Find me around the web below.":isDeccan?"Two templates: one for the admin workspace, one for managing a product catalog.":isOviya?"Explore five handcrafted collections inside the lotus.":isSCDev?"Meet the team at their desks, or open the laptop for our campus projects.":isAwards?"Explore the trophies, certificates, or the M# hackathon.":"Pick an object to explore.";
   const instruction=el("exhibit-instruction");instruction.hidden=!isPlayroom;
   instruction.textContent=isPlayroom?"Choose a game to see it in action.":"";
   el("exhibit-title").dataset.mobileTitle=p[1];
@@ -513,7 +515,7 @@ function init(){
     pin.className="game-exhibit-hit";
     if(isSCDev)pin.dataset.scRole=i===0?"lead":i===scDevTeam.length?"projects":"teammate";
     const arrow=document.createElement("span");arrow.setAttribute("aria-hidden","true");
-    if(open.isDeccan||open.isOviya)arrow.innerHTML='<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>';
+    if(open.isDeccan||open.isOviya||open.isAwards)arrow.innerHTML='<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>';
     else arrow.textContent="↗";
     pin.append(isLab?"UPI Paper":label==="Four in a Row"?"4 in a Row":label);
     if(!isSky&&(!isHome||i>0))pin.append(arrow);

@@ -19,8 +19,17 @@ test("Podium shades remain distinct and the two non-podium pills use one neutral
 });
 test("The directory records all listed credentials without exposing a résumé or credential IDs",()=>{
  const all=read("index.html").split('<article id="achievements"')[1].split("</article>")[0];
- assert.equal((all.match(/data-award-exhibit=/g)??[]).length,4);
+ assert.equal((all.match(/data-award-exhibit=/g)??[]).length,5);
  for(const name of ["Mayank Arora","Divyansh Singh Chouhan","Yashovardhan Singh"])assert(all.includes(name));
- assert.equal((all.match(/<li><strong>/g)??[]).length,8);
+ const credentials=all.split('data-award-exhibit="3"')[1].split("</section>")[0];
+ assert.equal((credentials.match(/<li><strong>/g)??[]).length,8);
  assert.doesNotMatch(all,/\b(?:UC-[0-9a-f]|YOGBJXWK|K5WRCSGO|CV\.pdf|resume\.pdf)/i);
+});
+
+test("M# is a separate exhibit, credits the full committee and keeps coursework distinct",()=>{
+ const h=read("index.html").split('data-award-exhibit="4"')[1].split("</article>")[0];
+ assert.match(read("main.js"),/"Certificates","M#"/);
+ assert.match(h,/one of 18 Core Committee members/);
+ for(const label of ["GitHub","Build checkpoints","VaultOne","Freshline"])assert(h.includes(label));
+ assert.doesNotMatch(h,/won|participants served|5,000\+/i);
 });

@@ -4776,6 +4776,41 @@ function awardsFoldout(hall){
    const seal=cyl(p,.13,-h*.259,.082,w*.076,w*.076,.009,0xbc806a,12);seal.rotation.x=Math.PI/2;
   }
  }
+ function mSharpTerminal(parent){
+  // A little working-space terminal, not a fifth trophy. The M# glyph is
+  // modeled rather than a size-sensitive texture on the illuminated screen.
+  const caseColor=0x4a6068,bezel=0x344047,screenDark=0x243f43,light=0x9de6cb;
+  const terminal=group(parent);terminal.name="awards-m-sharp-terminal";
+  rounded(terminal,0,.093,-.021,.87,.148,.65,a.dark,.049);
+  rounded(terminal,0,.173,-.106,.75,.076,.48,caseColor,.031);
+  const monitor=group(terminal,0,.296,-.137);monitor.rotation.x=-.145;
+  rounded(monitor,0,.272,-.007,1.013,.560,.429,caseColor,.065);
+  rounded(monitor,0,.271,.217,.976,.516,.069,bezel,.045);
+  rounded(monitor,0,.280,.254,.839,.414,.026,screenDark,.031);
+  // Cyan scan strokes and a single glyph give the exhibit its silhouette
+  // without relying on the tour overlay to tell it apart.
+  for(let j=0;j<7;j++)box(monitor,0,.131+j*.047,.271,.747,.006,.005,0x345459);
+  const mark=group(monitor,0,.27,.279);mark.name="awards-terminal-m-sharp-mark";
+  const stroke=(x1,y1,x2,y2,width=.025)=>{
+   const ink=box(mark,(x1+x2)*.5,(y1+y2)*.5,0,Math.hypot(x2-x1,y2-y1)+.015,width,.012,light);
+   ink.rotation.z=Math.atan2(y2-y1,x2-x1);
+   luminous(ink,light);
+  };
+  for(const [x1,y1,x2,y2] of [
+   [-.244,-.091,-.244,.105],[-.244,.105,-.146,-.017],[-.146,-.017,-.050,.105],[-.050,.105,-.050,-.091],
+   [.052,-.101,.107,.096],[.136,-.101,.191,.096],[.040,-.030,.204,-.030],[.063,.039,.222,.039]
+  ])stroke(x1,y1,x2,y2);
+  luminous(box(monitor,.335,.096,.275,.062,.010,.009,0x78ac9f),0x78ac9f);
+  for(let j=0;j<5;j++)box(monitor,0,.124+j*.045,-.233,.594,.013,.011,0x3a4e55);
+  const keyboard=group(terminal,0,.146,.264);keyboard.rotation.x=-.205;
+  rounded(keyboard,0,0,0,.728,.075,.284,caseColor,.027);
+  for(let row=0;row<3;row++)for(let col=0;col<9;col++){
+   rounded(keyboard,(col-4)*.071,.040,(row-1)*.064,.055,.013,.044,
+    (row===2&&col>1&&col<7)?0xb7d0c8:0x9caaa1,.006);
+  }
+  rounded(keyboard,.209,.04,.087,.106,.013,.049,0xd7a479,.007);
+  for(const x of [-.338,.338])box(keyboard,x,-.010,.071,.028,.013,.119,bezel);
+ }
  function furnish(){
   if(room)return props;
   room=group(hall);room.name="awards-open-gallery";room.visible=false;room.userData.batchBoundary=true;
@@ -4791,22 +4826,24 @@ function awardsFoldout(hall){
    rounded(bench,0,.203,0,.68,.095,.39,a.oak,.027);
   }
   batchStatic(floor);
-  const exhibits=[[0,-1.12,.14,"gold"],[-1.70,-.07,.06,"silver"],[1.70,-.07,.06,"bronze"],[0,1.34,.015,"certificates"]];
+  const exhibits=[[0,-1.12,.14,"gold"],[-1.70,-.07,.06,"silver"],[1.70,-.07,.06,"bronze"],[-.90,1.34,.015,"certificates"],[.90,1.34,.015,"m-sharp"]];
   for(const [i,[x,z,step,key]] of exhibits.entries()){
    const object=group(room,x,.34,z);object.name="awards-exhibit-"+key;
    object.userData.exhibitIndex=i;object.userData.batchBoundary=true;
-   const tone=[a.brassBright,0xc0d9dd,0xd8a080,0xcabd9a][i];
-   const base=cyl(object,0,.077+step*.5,0,i===3?.639:.56,i===3?.66:.59,.154+step,a.dark,20);
-   const wood=rounded(object,0,.165+step,0,i===3?1.21:1.05,.058,i===3?.82:.963,a.oak,.045);
-   const accent=cyl(object,0,.125+step,0,i===3?.645:.571,i===3?.647:.575,.022,tone,20);
+   const tone=[a.brassBright,0xc0d9dd,0xd8a080,0xcabd9a,0x96dcc9][i];
+   const wide=i>=3;
+   const base=cyl(object,0,.077+step*.5,0,wide?.639:.56,wide?.66:.59,.154+step,a.dark,20);
+   const wood=rounded(object,0,.165+step,0,wide?1.21:1.05,.058,wide?.82:.963,a.oak,.045);
+   const accent=cyl(object,0,.125+step,0,wide?.645:.571,wide?.647:.575,.022,tone,20);
    accent.material=new T.MeshBasicMaterial({color:tone,toneMapped:false});accent.userData.batchBoundary=true;
    const item=group(object,0,.187+step,0);item.name="awards-item-"+key;
    if(i<2)furnishingCup(item,i?0x9caeb7:0xc9a156,tone,!!i);
    else if(i===2)bronzeMedal(item);
-   else certificates(item);
-   const anchor=group(object,0,[.96,.88,.75,.80][i]+step,.106);
+   else if(i===3)certificates(item);
+   else mSharpTerminal(item);
+   const anchor=group(object,0,[.96,.88,.75,.80,.67][i]+step,.106);
    const corners=[];
-   for(const px of (i===3?[-.63,.63]:[-.55,.55]))for(const yy of [.14,[1.11,1.08,.98,1.12][i]+step])for(const pz of [-.39,.51])corners.push(new T.Vector3(px,yy,pz));
+   for(const px of (wide?[-.63,.63]:[-.55,.55]))for(const yy of [.14,[1.11,1.08,.98,1.12,1.08][i]+step])for(const pz of [-.39,.51])corners.push(new T.Vector3(px,yy,pz));
    batchStatic(object);props.push({object,anchor,corners,setHighlighted:on=>accent.material.color.setHex(on?0xffefd3:tone)});
   }
   return props;
