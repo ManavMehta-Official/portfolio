@@ -4212,6 +4212,89 @@ function deccanFoldout(town,hall){
  }
  return {walls,roof,focus,prepare,furnish,setOpen};
 }
+function furnishFrameSet(inside,w,d){
+ const ink=0x242630,brass=0xe5a35f,cream=0xffdfb4,red=0x944154,wood=0x805b47,metal=0x77737c;
+ inside.name="frame-interior-backlot";
+ inkBox(inside,0,.075,0,w,.24,d,0x42333d);
+ inkBox(inside,0,.208,0,w*.97,.071,d*.96,0xa77c5b);
+ for(let j=1;j<8;j++)box(inside,0,.247,d*(j/8-.5),w*.95,.012,.018,wood);
+ const back=group(inside,0,0,-d*.43);back.name="frame-cyclorama";
+ inkBox(back,0,.70,0,w*.93,.91,.078,0x432739);
+ for(let j=-10;j<=10;j++){
+  if(Math.abs(j)<4)continue;
+  const fold=box(back,j*.237,.70,.059,.136,.84,.115,j%2?red:0x6a334c);
+  fold.rotation.y=j%2?.20:-.22;
+ }
+ box(back,0,1.18,.055,w*.92,.09,.16,0x553747);
+ for(const x of [-1.09,1.09])luminous(box(back,x,.70,.067,.035,.77,.033,brass),0xfbc184);
+ const screen=group(back,0,.70,.065);
+ inkBox(screen,0,0,0,1.98,.83,.077,0x272736);
+ box(screen,0,0,.043,1.80,.67,.02,0x506975);
+ const sun=mesh(screen,new T.CircleGeometry(.181,24),0xf1bf79,.49,.074,.056);luminous(sun,0xf1bf79);
+ for(const [x,y,width,h,c] of [[-.52,-.12,.59,.31,0x394852],[-.14,-.20,.63,.24,0x48555c],[.60,-.19,.54,.23,0x394852]]){
+  const m=mesh(screen,new T.CircleGeometry(1,3),c,x,y,.058);m.scale.set(width,h,1);
+ }
+ for(const side of [-1,1]){
+  const lamp=group(inside,side*w*.35,.249,-.14);lamp.name="frame-practical-spotlight";
+  for(const [x,z] of [[-.18,.19],[.18,.19],[0,-.17]])bough(lamp,[0,.49,0],[x,.012,z],.021,ink);
+  cyl(lamp,0,.445,0,.033,.033,.87,metal,8);
+  const head=group(lamp,0,.905,0);head.rotation.y=-side*.48;head.rotation.x=.09;
+  inkBox(head,0,0,0,.34,.25,.25,ink);
+  luminous(box(head,0,0,.132,.245,.163,.018,cream),0xffd592);
+  for(const sign of [-1,1]){const flap=box(head,sign*.177,0,.157,.074,.24,.032,ink);flap.rotation.y=-sign*.46;}
+ }
+ const chest=group(inside,-w*.375,.249,d*.34);chest.name="frame-flight-case";
+ inkBox(chest,0,.155,0,.91,.30,.44,ink);
+ for(const x of [-.39,.39])box(chest,x,.156,.228,.050,.28,.028,metal);
+ for(const x of [-.21,.21])box(chest,x,.161,.235,.072,.099,.026,brass);
+ const slate=group(chest,.09,.42,-.025);slate.rotation.x=-.28;slate.rotation.z=-.11;
+ inkBox(slate,0,0,0,.50,.30,.053,ink);
+ box(slate,0,.175,0,.51,.079,.060,cream);
+ for(let j=0;j<4;j++){const stripe=box(slate,(j-1.5)*.104,.174,.034,.040,.073,.01,ink);stripe.rotation.z=-.45;}
+ for(const y of [-.068,.013])box(slate,0,y,.029,.34,.014,.009,cream);
+ const chair=group(inside,w*.383,.246,d*.31);chair.name="frame-directors-chair";chair.rotation.y=-.21;
+ for(const side of [-1,1]){
+  const x=side*.265;
+  bough(chair,[x,.015,-.19],[x,.38,.17],.028,0xca8864);
+  bough(chair,[x,.014,.22],[x,.66,-.18],.028,0xca8864);
+  box(chair,x,.49,.009,.081,.039,.42,0xd6a07a);
+ }
+ box(chair,0,.368,.01,.52,.053,.39,red);box(chair,0,.615,-.177,.51,.19,.052,red);
+ const obj=group(inside,0,.27,.32);obj.name="frame-vintage-film-camera";
+ obj.userData.exhibitIndex=0;obj.userData.batchBoundary=true;
+ cyl(obj,0,-.012,0,.90,.94,.038,0x684452,24);
+ for(const [x,z] of [[-.62,.37],[.60,.40],[.04,-.52]]){
+  bough(obj,[0,.58,0],[x,.07,z],.043,ink);
+  bough(obj,[x*.54,.335,z*.54],[x,.093,z],.035,metal);
+  box(obj,x,.043,z,.15,.061,.15,ink);
+ }
+ cyl(obj,0,.558,0,.205,.165,.16,brass,16);
+ const head=group(obj,0,.806,0);head.rotation.y=-.19;
+ rounded(head,0,0,0,.85,.43,.60,0x3d3b46,.058);
+ rounded(head,.033,.004,.264,.74,.34,.107,ink,.040);
+ for(const [x,y,r] of [[-.238,.343,.240],[.243,.319,.196]]){
+  const reel=cyl(head,x,y,-.032,r,r,.190,ink,24);reel.rotation.x=Math.PI/2;
+  const disk=cyl(head,x,y,.075,r*.87,r*.87,.058,metal,24);disk.rotation.x=Math.PI/2;
+  for(let j=0;j<5;j++){
+   const theta=j*Math.PI*.4;
+   mesh(head,new T.CircleGeometry(r*.156,10),ink,x+Math.cos(theta)*r*.61,y+Math.sin(theta)*r*.61,.106);
+  }
+  mesh(head,new T.CircleGeometry(r*.18,12),brass,x,y,.110);
+ }
+ for(const [z,r,len,color] of [[.34,.177,.15,metal],[.46,.147,.15,ink],[.56,.201,.088,brass],[.63,.165,.059,ink]]){
+  const barrel=cyl(head,-.03,0,z,r,r,len,color,24);barrel.rotation.x=Math.PI/2;
+ }
+ const glass=mesh(head,new T.CircleGeometry(.127,28),0x548294,-.03,0,.664);
+ glass.material=new T.MeshBasicMaterial({color:0x548294,toneMapped:false});glass.userData.batchBoundary=true;
+ mesh(head,new T.CircleGeometry(.025,12),0xe5f6e7,-.076,.047,.667);
+ inkBox(head,.53,.003,-.126,.25,.122,.129,ink);
+ const anchor=group(obj,0,1.18,.26);
+ const corners=[];
+ for(const x of [-.75,.75])for(const y of [.038,1.41])for(const z of [-.58,.73])corners.push(new T.Vector3(x,y,z));
+ batchStatic(obj);batchStatic(inside);
+ return {object:obj,anchor,corners,setHighlighted(on){glass.material.color.setHex(on?0x91e6eb:0x548294);}};
+}
+
 function openingBuilding(town,shell,i){
  if(i===7)return deccanFoldout(town,shell);
  if(i===8)return oviyaLotusFoldout(shell);
@@ -4230,6 +4313,7 @@ function openingBuilding(town,shell,i){
  function furnish(count){
   if(inside)return props;
   inside=group(town,x,.09,z);inside.visible=false;
+  if(i===1){props=[furnishFrameSet(inside,w,d)];return props;}
   const accent=[0x895244,0x567583,0x4e8478,0xa9686d,0x65618a,0x567965,0xa45d47,0x477baa,0,0x9a6550][i],frame=i===7?0x354754:i===9?0x605550:0x594456;
   inkBox(inside,0,.07,0,w,.22,d,frame);
   inkBox(inside,0,.205,0,w*.97,.08,d*.96,i===7?0xa6bac4:0xd4ae7d);

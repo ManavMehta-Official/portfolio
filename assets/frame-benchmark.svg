@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 432" width="840" height="432" role="img" aria-labelledby="title">
+<title id="title">Frame’s model comparison on a reused chronological benchmark of 391 films</title>
+<rect width="840" height="432" rx="14" fill="#171923"/>
+<g font-family="system-ui,sans-serif" fill="#f5eee5">
+<text x="42" y="50" font-size="19" font-weight="700" letter-spacing="3" fill="#ffc58e">FRAME / MODEL EVALUATION</text>
+<text x="42" y="98" font-size="37" font-weight="700">Metadata alone edged ahead</text>
+<text x="42" y="131" font-size="20" fill="#c7bdcb">Mean absolute error in ROI units · lower is better</text>
+<g stroke="#454657" stroke-width="1" stroke-dasharray="4 5"><path d="M279 158v178m160-178v178m160-178v178m160-178v178"/></g>
+<g font-size="19" font-weight="640"><text x="42" y="192">Metadata only</text><text x="42" y="250">Median baseline</text><text x="42" y="308">Full multimodal</text></g>
+<rect x="279" y="171" width="371.2" height="28" rx="5" fill="#90c4c8"/><rect x="279" y="229" width="380.8" height="28" rx="5" fill="#9c90ac"/><rect x="279" y="287" width="382.4" height="28" rx="5" fill="#eeaf80"/>
+<g font-size="20" font-weight="700"><text x="666" y="192">2.32</text><text x="676" y="250">2.38</text><text x="678" y="308">2.39</text></g>
+<path d="M279 336h480" fill="none" stroke="#8a8394"/><g fill="#d5cddd" font-size="18" text-anchor="middle"><text x="279" y="365">0</text><text x="439" y="365">1</text><text x="599" y="365">2</text><text x="759" y="365">3</text></g>
+<text x="42" y="402" font-size="17" fill="#c7bdcb">391 films · reused exploratory chronological benchmark, not a fresh test</text>
+</g></svg>

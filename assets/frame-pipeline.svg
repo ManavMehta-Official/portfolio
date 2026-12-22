@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 402" width="840" height="402" role="img" aria-labelledby="title">
+<title id="title">Frame’s pipeline: movie metadata, plot text, and optional poster features</title>
+<rect width="840" height="402" rx="14" fill="#171923"/>
+<g font-family="system-ui,sans-serif" fill="#f5eee5">
+<text x="42" y="51" font-size="19" font-weight="700" letter-spacing="3" fill="#ffc58e">FRAME / RESEARCH PIPELINE</text>
+<text x="42" y="100" font-size="37" font-weight="700">How the experiment works</text>
+<g fill="#222635" stroke="#424957" stroke-width="1.5"><rect x="42" y="135" width="329" height="59" rx="9"/><rect x="42" y="205" width="329" height="59" rx="9"/><rect x="42" y="275" width="329" height="59" rx="9"/></g>
+<g font-size="21" font-weight="640"><text x="97" y="170">Film metadata</text><text x="97" y="241">Plot text</text><text x="97" y="311">Poster features <tspan fill="#b9adca" font-size="16">· optional</tspan></text></g>
+<g fill="none" stroke="#f5b879" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M60 158h24v17H60zM60 164h24m-12-6v17M62 223h18v23H62zM66 229h10m-10 5h10m-10 5h7M60 294h24v22H60zM62 312l6-6 4 4 6-8 4 6"/><circle cx="66" cy="300" r="1.5"/></g>
+<path d="M371 164h44v140h-44m0-70h100m-56 0h-1m48-7 9 7-9 7" fill="none" stroke="#ffc58e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="484" y="135" width="314" height="199" rx="11" fill="#293242" stroke="#687c8f" stroke-width="1.5"/>
+<text x="508" y="173" font-size="18" font-weight="700" letter-spacing="2" fill="#aedbe0">ESTIMATES</text>
+<text x="508" y="219" font-size="25" font-weight="650">Box-office ROI proxy</text><text x="508" y="253" font-size="19" fill="#d5dce2">Downside probability</text><text x="508" y="285" font-size="19" fill="#d5dce2">Uncertainty range</text>
+<text x="42" y="371" font-size="17" fill="#c7bdcb">Academic prototype · does not estimate investor or studio profit</text>
+</g></svg>

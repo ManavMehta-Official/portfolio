@@ -120,18 +120,26 @@ function showDeccanEcommerce(trigger){
 function showCard(i,selected,trigger=document.activeElement){
  if(i===0){showPlayroomOverview();return;}
  const p=projects[i],source=cardSource.getElementById(p[0]).cloneNode(true);
- const title=i===4?p[3]:source.querySelector("h3").textContent;
+ const title=i===4?p[3]:i===6?"Manav Mehta":source.querySelector("h3").textContent;
  if(i===4)source.querySelector(".case-subtitle")?.remove();
  const a=node("article","entry portfolio-detail");
  a.append(detailHeading(title));
  source.querySelector(".eyebrow").remove();source.querySelector("h3").remove();
  const layout=node("div","detail-grid"),body=node("div","detail-notes detail-project-copy");
+ if(i===1){
+  const visuals=node("div","detail-media frame-visuals");
+  visuals.append(
+   detailImage(new URL("./assets/frame-pipeline.svg",import.meta.url),"Diagram showing film metadata, plot text and optional poster features feeding Frame’s box-office return and downside estimates","Project pipeline · inputs and outputs"),
+   detailImage(new URL("./assets/frame-benchmark.svg",import.meta.url),"Exploratory benchmark ROI error: metadata only 2.32, median baseline 2.38, and full multimodal 2.39; lower is better","Model comparison · 391 films in the reused temporal benchmark")
+  );
+  layout.append(visuals);
+ }
  if(i===2)layout.append(detailImage(new URL("./assets/bitepay.webp",import.meta.url),"BitePay wallet screen","BitePay · campus wallet concept"));
  if(i===3)layout.append(detailImage(studioShots[0].image,studioShots[0].alt,"Selected work · digital ticket passes"));
  if(p[0]==="deccan")layout.append(detailImage(new URL("./assets/deccan-admin-dashboard.webp",import.meta.url),"Deccan Admin overview with user counts, 14-day activity charts, and recent audit events","Deccan · admin dashboard"));
  body.append(...source.childNodes);layout.append(body);a.append(layout);
- const view=i===4?"case-study":i===5?"skyclub":"project";
- displayDetails(a,view,p[1]+" / "+(i===4?"Research paper":"Project details"),trigger);
+ const view=i===4?"case-study":i===5?"skyclub":i===6?"lighthouse":"project";
+ displayDetails(a,view,p[1]+" / "+(i===4?"Research paper":i===6?"About me":"Project details"),trigger);
 }
 el("close").addEventListener("click",()=>dialog.close());
 dialog.addEventListener("close",()=>focusBack?.focus?.({preventScroll:true}));
@@ -421,10 +429,10 @@ function init(){
  }
  function goInside(before=measurePanel()){
   if(mode!=="land")return;
-  const p=projects[docked],cabinet=land[docked].cabinet,isPlayroom=docked===0,isStudio=docked===3,isLab=docked===4,isSky=docked===5,isHome=docked===6,isDeccan=p[0]==="deccan",isOviya=p[0]==="oviya",isSCDev=p[0]==="scdev";
-  const names=isPlayroom?playroomGames.map(game=>game.name):isStudio?studioShots.map(shot=>shot.short):isLab?[p[3]]:isSky?["Parked aircraft"]:isDeccan?["Admin Dashboard","Deccan Ecommerce"]:isOviya?oviyaCollections.map(({name})=>name):isSCDev?["Dev workbench"]:isHome?["Ginger cat",...keeperProfiles.map(([label])=>label)]:p[6].map(([label])=>label);
+  const p=projects[docked],cabinet=land[docked].cabinet,isFrame=docked===1,isPlayroom=docked===0,isStudio=docked===3,isLab=docked===4,isSky=docked===5,isHome=docked===6,isDeccan=p[0]==="deccan",isOviya=p[0]==="oviya",isSCDev=p[0]==="scdev";
+  const names=isFrame?["Film camera"]:isPlayroom?playroomGames.map(game=>game.name):isStudio?studioShots.map(shot=>shot.short):isLab?[p[3]]:isSky?[p[1]]:isDeccan?["Admin Dashboard","Deccan Ecommerce"]:isOviya?oviyaCollections.map(({name})=>name):isSCDev?["Dev workbench"]:isHome?["Ginger cat",...keeperProfiles.map(([label])=>label)]:p[6].map(([label])=>label);
   const props=cabinet.furnish(names.length);
-  const open={cabinet,props,names,isPlayroom,isStudio,isLab,isSky,isHome,isDeccan,isOviya,isSCDev,meowUntil:0,nextMeow:isHome?performance.now()+1800+Math.random()*2500:Infinity,progress:reduced?1:0,closing:false,buttons:[],highlight:-1,pinsLayout:-1,pinSizes:[],leaders:[],pickables:props.filter((_,i)=>!isHome||i!==0).map(a=>a.object)};
+  const open={cabinet,props,names,isFrame,isPlayroom,isStudio,isLab,isSky,isHome,isDeccan,isOviya,isSCDev,meowUntil:0,nextMeow:isHome?performance.now()+1800+Math.random()*2500:Infinity,progress:reduced?1:0,closing:false,buttons:[],highlight:-1,pinsLayout:-1,pinSizes:[],leaders:[],pickables:props.filter((_,i)=>!isHome||i!==0).map(a=>a.object)};
   openBuilding=open;mode="room";ui();exhibitPins.replaceChildren();
   el("exhibit-controls").toggleAttribute("data-playroom",isPlayroom);
   el("exhibit-controls").toggleAttribute("data-studio",isStudio);
@@ -439,7 +447,7 @@ function init(){
   el("exhibit-hint").textContent=isPlayroom
    ?"I built Playroom so friends could start game night with a single link. It runs right in the browser, with no app or account needed."
    :isStudio?"Six projects, one approach: make the next step obvious."
-   :isLab?"A working paper on Slice and how college-age users choose UPI apps.":isSky?"A runway, a parked plane, and a project about finding affordable flights.":isHome?"A warm place to stay. Find me around the web below.":isDeccan?"Two templates: one for the admin workspace, one for managing a product catalog.":isOviya?"Explore five handcrafted collections inside the lotus.":isSCDev?"A little workbench for the team that builds campus tools.":"Pick an object to explore.";
+   :isFrame?"Select the vintage film camera to explore the project.":isLab?"A working paper on Slice and how college-age users choose UPI apps.":isSky?"A runway, a parked plane, and a project about finding affordable flights.":isHome?"A warm place to stay. Find me around the web below.":isDeccan?"Two templates: one for the admin workspace, one for managing a product catalog.":isOviya?"Explore five handcrafted collections inside the lotus.":isSCDev?"A little workbench for the team that builds campus tools.":"Pick an object to explore.";
   const instruction=el("exhibit-instruction");instruction.hidden=!isPlayroom;
   instruction.textContent=isPlayroom?"Choose a game to see it in action.":"";
   el("exhibit-title").dataset.mobileTitle=p[1];
@@ -447,7 +455,7 @@ function init(){
   names.forEach((label,i)=>{
    if(isHome&&i===0)return;
    const pin=document.createElement("button");
-   pin.type="button";pin.dataset.exhibitIndex=i;pin.title=label;pin.setAttribute("aria-label",label);if(open.isPlayroom||open.isStudio||open.isLab||open.isSky||open.isHome||open.isDeccan||open.isOviya||open.isSCDev){
+   pin.type="button";pin.dataset.exhibitIndex=i;pin.title=label;pin.setAttribute("aria-label",label);if(open.isFrame||open.isPlayroom||open.isStudio||open.isLab||open.isSky||open.isHome||open.isDeccan||open.isOviya||open.isSCDev){
     pin.className="game-exhibit-hit";
     const arrow=document.createElement("span");arrow.setAttribute("aria-hidden","true");
     if(open.isDeccan||open.isOviya)arrow.innerHTML='<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>';
@@ -508,7 +516,7 @@ function init(){
  el("browse-exhibits").onclick=showRoomPicker;
  function highlightExhibit(index){
   const o=openBuilding;
-  if(!o||!(o.isPlayroom||o.isStudio||o.isLab||o.isSky||o.isHome||o.isDeccan||o.isOviya))return;
+  if(!o||!(o.isFrame||o.isPlayroom||o.isStudio||o.isLab||o.isSky||o.isHome||o.isDeccan||o.isOviya))return;
   const next=index??-1;
   if(o.highlight===next)return;
   const last=o.highlight;
@@ -579,7 +587,7 @@ function init(){
    if(bubble){
     meow.style.left=bubble.x+"px";meow.style.top=bubble.y+"px";
    }
-  }else if(o.isOviya){
+  }else if(o.isOviya||o.isFrame){
    const art=galleryFootprints(o.props,view,width,height,work);
    const signature=[width,height,...art.flatMap(({left,right,top,bottom})=>[left,right,top,bottom]),
     ...anchors.flatMap(({x,y,width,height,hidden})=>[x,y,width,height,Number(hidden)]),
@@ -601,7 +609,7 @@ function init(){
    if(p.shifted){
     guide.setAttribute("x1",anchor.x);guide.setAttribute("y1",anchor.y);
     const dx=anchor.x-p.x,dy=anchor.y-p.y;
-    const ratio=o.isOviya?Math.min(1,1/Math.max(Math.abs(dx)/(anchor.width/2),Math.abs(dy)/(anchor.height/2))):0;
+    const ratio=(o.isOviya||o.isFrame)?Math.min(1,1/Math.max(Math.abs(dx)/(anchor.width/2),Math.abs(dy)/(anchor.height/2))):0;
     guide.setAttribute("x2",p.x+dx*ratio);guide.setAttribute("y2",p.y+dy*ratio);
    }
   });

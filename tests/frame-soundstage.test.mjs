@@ -27,6 +27,10 @@ test('Frame has a grounded production studio and still opens to its film exhibit
  cabinet.prepare();batchStatic(scene);
  const [{object,anchor}]=cabinet.furnish(1);
  assert.equal(object.userData.exhibitIndex,0);
+ assert.equal(object.name,"frame-vintage-film-camera");
+ for(const prop of ["frame-cyclorama","frame-practical-spotlight","frame-directors-chair","frame-flight-case"]){
+  assert(object.parent.getObjectByName(prop),prop+" is on the set");
+ }
  const stationary=yard.getWorldPosition(new Vector3());
  cabinet.setOpen(1);scene.updateMatrixWorld(true);
  assert(yard.getWorldPosition(new Vector3()).distanceTo(stationary)<1e-8);
@@ -39,11 +43,11 @@ test('Frame has a grounded production studio and still opens to its film exhibit
   camera.position.copy(view);camera.lookAt(look);camera.updateMatrixWorld();
   const q=anchor.getWorldPosition(new Vector3()).project(camera);
   assert(Math.abs(q.x)<.7&&Math.abs(q.y)<.7&&q.z<1);
-  const target=object.localToWorld(new Vector3(0,.66,.08));
+  const target=object.localToWorld(new Vector3(-.147,.806,.626));
   const ray=new Raycaster(view,target.sub(view).normalize());
   let hit=ray.intersectObject(land.object,true).find(h=>shown(h.object))?.object;
   while(hit&&hit!==object)hit=hit.parent;
-  assert(hit,`clapperboard available to select at ${width}×${height}`);
+  assert(hit,`film camera available to select at ${width}×${height}`);
  }
  cabinet.setOpen(0);
  assert.equal(object.parent.visible,false);
