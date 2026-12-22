@@ -1817,36 +1817,58 @@ function deccanHeadquarters(town){
  const g=group(town,0,0,-.55);g.name="deccan-headquarters";g.userData.facet="deccan-headquarters";
  const coal=0x38434c, slate=0x4a5660, paper=0xe5d5bc, stone=0xb6a999, trim=0x819597;
  const glass=0x365369, air=0x628395, blue=0x416c9e, indigo=0x344e72, cobalt=0x537eaf, mist=0xb7d5df;
+ const deckY=.34;
+ const panelPart=(name,x,z,axis,dir,start)=>{
+  const hinge=group(g,x,deckY,z);hinge.name="deccan-wall-"+name;hinge.userData.batchBoundary=true;
+  hinge.userData.fold={axis,dir,start};
+  return {hinge,face:group(hinge,-x,-deckY,-z)};
+ };
+ const front=panelPart("front",0,1.36,"x",1,.13),back=panelPart("back",0,-1.45,"x",-1,.28);
+ const left=panelPart("left",-2.80,0,"z",1,.21),right=panelPart("right",2.72,0,"z",-1,.24);
+ const roof=group(g,0,deckY,0),cap=group(roof,0,-deckY,0);roof.name="deccan-roof";roof.userData.batchBoundary=true;
+ g.foldout={roof,walls:[front.hinge,left.hinge,right.hinge,back.hinge]};
+ const f=front.face;
  // Three visibly joined volumes: concrete plinth, long glass operations hall and taller east tower.
  inkBox(g,0,.133,0,5.734,.268,3.044,stone);
  inkBox(g,0,.290,-.017,5.638,.100,2.995,slate);
- inkBox(g,-.564,1.435,-.059,4.438,2.268,2.734,coal);
- inkBox(g,1.819,1.913,-.243,1.759,3.199,2.711,slate);
- inkBox(g,-.639,2.618,-.070,4.649,.185,2.965,paper);
- inkBox(g,1.831,3.550,-.220,1.882,.195,2.819,paper);
- inkBox(g,1.835,3.691,-.238,1.482,.093,2.384,coal);
- for(const x of [1.394,2.214])box(g,x,3.753,-.459,.075,.038,.851,trim);
+ inkBox(f,-.563,1.435,1.268,4.456,2.268,.151,coal);
+ inkBox(f,1.819,1.913,1.193,1.759,3.199,.209,slate);
+ inkBox(back.face,-.56,1.435,-1.414,4.45,2.268,.15,coal);
+ inkBox(back.face,1.819,1.913,-1.513,1.759,3.199,.18,slate);
+ inkBox(left.face,-2.767,1.435,-.072,.15,2.268,2.80,coal);
+ inkBox(right.face,2.658,1.913,-.19,.17,3.199,2.77,slate);
+ for(const [side,x] of [[left,-2.66],[right,2.56]])for(let j=0;j<4;j++){
+  box(side.face,x,.922+j*.423,-.19,.035,.032,2.43,trim);
+ }
+ for(let j=0;j<9;j++)for(let row=0;row<3;row++){
+  const x=-2.51+j*.594;
+  box(back.face,x,.77+row*.59,x>.95?-1.607:-1.497,.49,.48,.028,row%2?air:glass);
+ }
+ inkBox(cap,-.639,2.618,-.070,4.649,.185,2.965,paper);
+ inkBox(cap,1.831,3.550,-.220,1.882,.195,2.819,paper);
+ inkBox(cap,1.835,3.691,-.238,1.482,.093,2.384,coal);
+ for(const x of [1.394,2.214])box(cap,x,3.753,-.459,.075,.038,.851,trim);
  // Reflective glazing sits behind deep frames; alternating broad blue shades are fixed painterly washes.
  const tones=[glass,0x49667a,0x446074,air,0x4d7187,0x526e80];
  for(let j=0;j<7;j++){
   const x=-2.591+j*.563;
-  for(let k=0;k<3;k++)box(g,x,.725+k*.594,1.333,.521,.537,.052,tones[(j*3+k)%tones.length]);
-  box(g,x-.278,1.346,1.369,.031,1.78,.049,coal);
+  for(let k=0;k<3;k++)box(f,x,.725+k*.594,1.333,.521,.537,.052,tones[(j*3+k)%tones.length]);
+  box(f,x-.278,1.346,1.369,.031,1.78,.049,coal);
  }
- for(let k=0;k<4;k++)box(g,-.894,.435+k*.597,1.372,3.967,.041,.060,slate);
+ for(let k=0;k<4;k++)box(f,-.894,.435+k*.597,1.372,3.967,.041,.060,slate);
  for(const side of [-1,1]){
-  const x=side*(side>0?2.715:2.811);
+  const x=side*(side>0?2.715:2.811),face=side>0?right.face:left.face;
   for(let j=0;j<5;j++)for(let k=0;k<3;k++){
-   box(g,x,.713+k*.624,(j-2)*.480-.041,.077,.558,.436,tones[(j*2+k+Number(side>0))%tones.length]);
+   box(face,x,.713+k*.624,(j-2)*.480-.041,.077,.558,.436,tones[(j*2+k+Number(side>0))%tones.length]);
   }
-  for(let j=0;j<6;j++)box(g,x+side*.050,1.352,(j-2.5)*.485-.041,.058,1.90,.045,coal);
-  for(const y of [.407,1.014,1.644,2.273])box(g,x+side*.053,y,-.041,.076,.044,2.437,slate);
+  for(let j=0;j<6;j++)box(face,x+side*.050,1.352,(j-2.5)*.485-.041,.058,1.90,.045,coal);
+  for(const y of [.407,1.014,1.644,2.273])box(face,x+side*.053,y,-.041,.076,.044,2.437,slate);
  }
  // A dark volumetric sign band rests between projecting cream cornices.
- inkBox(g,-.723,2.251,1.386,4.153,.612,.183,coal);
- box(g,-.722,2.519,1.484,4.196,.043,.075,blue);
- box(g,-.794,1.958,1.486,3.987,.032,.074,trim);
- const word=group(g,-.713,2.252,1.493);word.name="deccan-wordmark";
+ inkBox(f,-.723,2.251,1.386,4.153,.612,.183,coal);
+ box(f,-.722,2.519,1.484,4.196,.043,.075,blue);
+ box(f,-.794,1.958,1.486,3.987,.032,.074,trim);
+ const word=group(f,-.713,2.252,1.493);word.name="deccan-wordmark";
  const polygon=(points)=>{
   const p=new T.Shape();points.forEach(([x,y],i)=>i?p.lineTo(x,y):p.moveTo(x,y));p.closePath();return p;
  };
@@ -1878,7 +1900,7 @@ function deccanHeadquarters(town){
   luminous(mesh(word,geo,paper,(j-2.5)*.408-.165,-.182,0),0xf5e7d1);
  }
  // Large physical data-wall: an architectural motif inspired by activity and audit dashboards.
- const panel=group(g,1.881,1.962,1.161);panel.name="deccan-dashboard-wall";
+ const panel=group(f,1.881,1.962,1.161);panel.name="deccan-dashboard-wall";
  inkBox(panel,0,0,0,1.535,2.654,.122,coal);
  inkBox(panel,0,0,.071,1.331,2.439,.079,indigo);
  box(panel,0,.927,.117,1.204,.391,.017,blue);
@@ -1902,15 +1924,15 @@ function deccanHeadquarters(town){
   box(panel,.271,y,.153,.361,.022,.015,cobalt);
  }
  // Concrete portals and recessed entrance; low warm pins avoid competing with the blue wall.
- for(const x of [-2.72,-.039,.889,2.764])inkBox(g,x,1.254,1.412,.111,1.934,.177,paper);
- inkBox(g,-.241,1.232,1.417,1.83,.141,.799,paper);
- box(g,-.241,1.142,1.767,1.663,.032,.055,coal);
- for(const x of [-.849,-.244,.363])luminous(box(g,x,1.134,1.691,.187,.029,.073,paper),0xf0c99a);
+ for(const x of [-2.72,-.039,.889,2.764])inkBox(f,x,1.254,1.412,.111,1.934,.177,paper);
+ inkBox(f,-.241,1.232,1.417,1.83,.141,.799,paper);
+ box(f,-.241,1.142,1.767,1.663,.032,.055,coal);
+ for(const x of [-.849,-.244,.363])luminous(box(f,x,1.134,1.691,.187,.029,.073,paper),0xf0c99a);
  for(const x of [-.541,.034]){
-  inkBox(g,x,.773,1.411,.497,.835,.137,coal);
-  box(g,x,.789,1.500,.408,.748,.054,glass);
-  box(g,x,.811,1.536,.336,.598,.032,air);
-  box(g,x+(x<0?.117:-.117),.726,1.565,.028,.188,.045,paper);
+  inkBox(f,x,.773,1.411,.497,.835,.137,coal);
+  box(f,x,.789,1.500,.408,.748,.054,glass);
+  box(f,x,.811,1.536,.336,.598,.032,air);
+  box(f,x+(x<0?.117:-.117),.726,1.565,.028,.188,.045,paper);
  }
  for(let j=0;j<3;j++){
   const z=1.524+j*.149,y=.251-j*.070;
@@ -4059,7 +4081,55 @@ function keeperFoldout(home){
  }
  return {walls,roof,focus,prepare,furnish,setOpen};
 }
+function deccanFoldout(town,hall){
+ const {roof,walls}=hall.foldout,roofY=roof.position.y;
+ const focus=group(town,hall.position.x,.68,hall.position.z+.08);
+ const ease=(a,b,t)=>T.MathUtils.smoothstep(t,a,b);
+ let interior,props=[];
+ function furnish(){
+  if(interior)return props;
+  interior=group(hall);interior.name="deccan-showroom";interior.userData.batchBoundary=true;interior.visible=false;
+  const stage=group(interior),stone=0xc1cbd0,navy=0x334856;
+  inkBox(stage,0,.374,0,5.45,.063,2.64,stone);
+  box(stage,0,.411,0,4.97,.018,2.33,0x859bab);
+  for(const x of [-2.64,2.64]){
+   inkBox(stage,x,.54,-.60,.38,.29,.78,navy);
+   for(let k=0;k<3;k++)sphere(stage,x+(k%2?.07:-.06),.78+(k%2)*.08,-.75+k*.15,.13,0x759b83).scale.set(.95,1.23,.90);
+  }
+  for(let k=0;k<5;k++)box(stage,0,.429,(k-2)*.38,.022,.010,.17,0xc5d7db);
+  batchStatic(stage);
+  for(const [j,x] of [-1.32,1.32].entries()){
+   const obj=group(interior,x,.44,j?.20:.01);obj.userData.exhibitIndex=j;
+   inkBox(obj,0,.15,0,1.52,.29,.86,navy);
+   inkBox(obj,0,.315,0,1.65,.092,.94,stone);
+   const edge=box(obj,0,.275,.477,1.41,.027,.015,0x95a8b4);
+   edge.material=new T.MeshBasicMaterial({color:0x9cacb9,toneMapped:false});edge.userData.batchBoundary=true;
+   addExhibit(obj,7,j,navy);
+   const anchor=group(obj,0,.33,.48);
+   batchStatic(obj);props.push({object:obj,anchor,setHighlighted(value){edge.material.color.setHex(value?0xf4f8fb:0x9cacb9);}});
+  }
+  return props;
+ }
+ function prepare(){for(const wall of walls)batchStatic(wall);batchStatic(roof);batchStatic(hall);}
+ function setOpen(u){
+  const shrink=ease(.015,.39,u);
+  roof.visible=shrink<1;roof.scale.set(1-.28*shrink,1-.997*shrink,1-.28*shrink);roof.position.y=roofY-.26*shrink;
+  for(const wall of walls){
+   const {axis,dir,start}=wall.userData.fold;
+   wall.rotation[axis]=dir*Math.PI/2*ease(start,.92,u);
+  }
+  if(interior){
+   interior.visible=u>.19;
+   for(const {object} of props){
+    const reveal=ease(.59,.95,u);
+    object.visible=reveal>.01;object.position.y=.44-.81*(1-reveal);
+   }
+  }
+ }
+ return {walls,roof,focus,prepare,furnish,setOpen};
+}
 function openingBuilding(town,shell,i){
+ if(i===7)return deccanFoldout(town,shell);
  if(i===8)return oviyaLotusFoldout(shell);
  if(i===5)return skyClubFoldout(shell);
  if(i===6)return keeperFoldout(shell);
@@ -4217,6 +4287,25 @@ function addExhibit(p,i,j,accent){
   const book=group(c,.35,.080,.255);book.rotation.y=.29;
   inkBox(book,0,0,0,.240,.076,.279,0xb47961);
   box(book,0,.007,.138,.208,.043,.020,0xeadbc2);
+ }else if(i===7&&j===1){
+  // A catalog screen beside two packed orders, with a storefront-green accent.
+  p.name="deccan-ecommerce-exhibit";
+  const screen=group(p,-.27,.757,-.075);screen.rotation.x=-.20;
+  rounded(screen,0,0,0,.83,.74,.111,0x263b42,.038);
+  luminous(box(screen,0,0,.065,.746,.641,.018,0xe0e9da),0xe0e9da);
+  luminous(box(screen,0,.247,.078,.718,.117,.013,0x476f61),0x476f61);
+  for(let row=0;row<2;row++)for(let col=0;col<2;col++){
+   const x=(col-.5)*.337,y=.084-row*.242,colr=[0xb68564,0x7a9ba0,0xcaab72,0x839f79][row*2+col];
+   box(screen,x,y,.083,.285,.178,.015,colr);
+   box(screen,x-.047,y-.112,.083,.173,.019,.017,0x5c7165);
+  }
+  box(p,-.27,.447,-.09,.14,.154,.11,0x3c5558);
+  rounded(p,-.27,.379,-.035,.48,.056,.225,0x415c60,.015);
+  for(const [x,y,z,w,h,d] of [[.387,.50,.102,.41,.30,.39],[.487,.755,.078,.28,.22,.27]]){
+   const parcel=inkBox(p,x,y,z,w,h,d,0xc59764);parcel.rotation.y=-.14;
+   box(p,x,y+h/2+.007,z,w*.23,.015,d*.91,0xe4bd80).rotation.y=-.14;
+   box(p,x+.047,y,z+d/2-.006,.102,.079,.027,0xe7d9ba).rotation.y=-.14;
+  }
  }else if(i===7){
   p.name="deccan-dashboard-exhibit";
   const monitor=group(p,0,.812,-.056);monitor.rotation.x=-.18;

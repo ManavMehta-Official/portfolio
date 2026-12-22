@@ -97,6 +97,16 @@ function showStudioShot(i,trigger=document.activeElement){
  body.append(detailSection("Design intent",shot.copy),detailLink("View on Dribbble",shot.link));
  layout.append(body);a.append(layout);displayDetails(a,"studio","Design Studio / "+String(i+1).padStart(2,"0"),trigger);
 }
+function showDeccanEcommerce(trigger){
+ const a=node("article","entry portfolio-detail");a.append(detailHeading("Deccan Ecommerce"));
+ const layout=node("div","detail-grid"),body=node("div","detail-notes detail-project-copy");
+ body.append(
+  detailSection("What it is","A back-office template for running a product catalog. It brings products, categories, stock, pricing and images into one place."),
+  detailSection("How it works","Admins can filter and edit products, organize their images and choose a cover photo. The media library keeps product images easy to find and reuse."),
+  detailLink("View Deccan Ecommerce on GitHub","https://github.com/ManavMehta-Official/deccan-ecommerce")
+ );
+ layout.append(body);a.append(layout);displayDetails(a,"project","Deccan / Ecommerce",trigger);
+}
 function showCard(i,selected,trigger=document.activeElement){
  if(i===0){showPlayroomOverview();return;}
  const p=projects[i],source=cardSource.getElementById(p[0]).cloneNode(true);
@@ -401,44 +411,40 @@ function init(){
  function goInside(before=measurePanel()){
   if(mode!=="land")return;
   const p=projects[docked],cabinet=land[docked].cabinet,isPlayroom=docked===0,isStudio=docked===3,isLab=docked===4,isSky=docked===5,isHome=docked===6,isDeccan=p[0]==="deccan",isOviya=p[0]==="oviya",isSCDev=p[0]==="scdev";
-  const names=isPlayroom?playroomGames.map(game=>game.name):isStudio?studioShots.map(shot=>shot.short):isLab?[p[3]]:isSky?["Parked aircraft"]:isDeccan?["Admin dashboard"]:isOviya?["Oviya craft display"]:isSCDev?["Dev workbench"]:isHome?["Ginger cat",...keeperProfiles.map(([label])=>label)]:p[6].map(([label])=>label);
+  const names=isPlayroom?playroomGames.map(game=>game.name):isStudio?studioShots.map(shot=>shot.short):isLab?[p[3]]:isSky?["Parked aircraft"]:isDeccan?["Admin Dashboard","Deccan Ecommerce"]:isOviya?["Oviya craft display"]:isSCDev?["Dev workbench"]:isHome?["Ginger cat",...keeperProfiles.map(([label])=>label)]:p[6].map(([label])=>label);
   const props=cabinet.furnish(names.length);
-  const open={cabinet,props,names,isPlayroom,isStudio,isLab,isSky,isHome,isDeccan,isOviya,isSCDev,meowUntil:0,nextMeow:isHome?performance.now()+1800+Math.random()*2500:Infinity,progress:reduced?1:0,closing:false,buttons:[],controls:[],highlight:-1,pinsLayout:-1,pinSizes:[],leaders:[],pickables:props.filter((_,i)=>!isHome||i!==0).map(a=>a.object)};
-  openBuilding=open;mode="room";ui();exhibitPins.replaceChildren();el("exhibits").replaceChildren();
+  const open={cabinet,props,names,isPlayroom,isStudio,isLab,isSky,isHome,isDeccan,isOviya,isSCDev,meowUntil:0,nextMeow:isHome?performance.now()+1800+Math.random()*2500:Infinity,progress:reduced?1:0,closing:false,buttons:[],highlight:-1,pinsLayout:-1,pinSizes:[],leaders:[],pickables:props.filter((_,i)=>!isHome||i!==0).map(a=>a.object)};
+  openBuilding=open;mode="room";ui();exhibitPins.replaceChildren();
   el("exhibit-controls").toggleAttribute("data-playroom",isPlayroom);
   el("exhibit-controls").toggleAttribute("data-studio",isStudio);
   el("exhibit-controls").toggleAttribute("data-case-lab",isLab);
   el("exhibit-controls").toggleAttribute("data-airfield",isSky);
   el("exhibit-controls").toggleAttribute("data-keeper",isHome);
   el("exhibit-controls").toggleAttribute("data-deccan",isDeccan);
-  el("browse-exhibits").textContent=isPlayroom?"Browse games":isStudio?"Browse artwork":isLab?"Read paper":isSky?"About SkyClub":isHome?"Social links":isDeccan?"Explore dashboard":isOviya?"See the craft":isSCDev?"About SC Dev":"View exhibits";
+  el("browse-exhibits").textContent="Exhibits";
   const story=el("studio-story");story.hidden=!isStudio;
   const leaders=document.createElementNS("http://www.w3.org/2000/svg","svg");
   leaders.classList.add("exhibit-leaders");leaders.setAttribute("aria-hidden","true");exhibitPins.append(leaders);
   el("exhibit-hint").textContent=isPlayroom
    ?"I built Playroom so friends could start game night with a single link. It runs right in the browser, with no app or account needed."
    :isStudio?"Six projects, one approach: make the next step obvious."
-   :isLab?"A working paper on Slice and how college-age users choose UPI apps.":isSky?"A runway, a parked plane, and a project about finding affordable flights.":isHome?"A warm place to stay. Find me around the web below.":isDeccan?"Step up to the terminal to explore the admin template and its source.":isOviya?"At the center of the lotus is a handcrafted décor display.":isSCDev?"A little workbench for the team that builds campus tools.":"Pick an object to explore.";
+   :isLab?"A working paper on Slice and how college-age users choose UPI apps.":isSky?"A runway, a parked plane, and a project about finding affordable flights.":isHome?"A warm place to stay. Find me around the web below.":isDeccan?"Two templates: one for the admin workspace, one for managing a product catalog.":isOviya?"At the center of the lotus is a handcrafted décor display.":isSCDev?"A little workbench for the team that builds campus tools.":"Pick an object to explore.";
   const instruction=el("exhibit-instruction");instruction.hidden=!(isPlayroom||isStudio);
   instruction.textContent=isPlayroom?"Choose a game to see it in action.":isStudio?"Choose a project to see the design.":"";
   el("exhibit-title").dataset.mobileTitle=p[1];
   el("exhibit-title").textContent=docked===6?"Inside the keeper’s cottage":isSky?"SkyClub India hangar":"Inside "+p[1];
   names.forEach((label,i)=>{
    if(isHome&&i===0)return;
-   const control=document.createElement("button");
-   const pick=()=>{if(openBuilding===open&&!open.closing)openExhibit(i,control);};
-   control.type="button";control.dataset.exhibitIndex=i;control.textContent=isLab?"Read paper":isSky?"About SkyClub":isDeccan?"Explore dashboard":isOviya?"See the craft":isSCDev?"About SC Dev":isPlayroom||isStudio||isHome&&i===0?label:label+" ↗";
-   if(isLab)control.setAttribute("aria-label",label);control.onclick=pick;el("exhibits").append(control);open.controls[i]=control;
    const pin=document.createElement("button");
    pin.type="button";pin.dataset.exhibitIndex=i;pin.title=label;pin.setAttribute("aria-label",label);if(open.isPlayroom||open.isStudio||open.isLab||open.isSky||open.isHome||open.isDeccan||open.isOviya||open.isSCDev){
-    pin.className="game-exhibit-hit";pin.tabIndex=-1;
+    pin.className="game-exhibit-hit";
     const arrow=document.createElement("span");arrow.setAttribute("aria-hidden","true");
     if(open.isDeccan||open.isOviya)arrow.innerHTML='<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>';
     else arrow.textContent="↗";
     pin.append(isLab?"UPI Paper":label==="Four in a Row"?"4 in a Row":label);
     if(!isSky&&(!isHome||i>0))pin.append(arrow);
    }else pin.textContent="+";
-   pin.onclick=pick;pin.hidden=true;
+   pin.onclick=()=>{if(openBuilding===open&&!open.closing)openExhibit(i,pin);};pin.hidden=true;
    exhibitPins.append(pin);open.buttons[i]=pin;
    const guide=document.createElementNS("http://www.w3.org/2000/svg","line");
    guide.style.display="none";leaders.append(guide);open.leaders[i]=guide;
@@ -463,11 +469,11 @@ function init(){
    const profile=keeperProfiles[index-1];
    if(profile)window.open(profile[1],"_blank","noopener,noreferrer");
   }
+  else if(openBuilding.isDeccan&&index===1)showDeccanEcommerce(trigger);
   else showCard(docked,index,trigger);
  }
  function showRoomPicker(){
   const o=openBuilding;if(mode!=="room"||!o||o.closing)return;
-  if(o.isLab||o.isSky||o.isDeccan||o.isOviya||o.isSCDev){openExhibit(0,el("browse-exhibits"));return;}
   const a=node("article","entry portfolio-detail room-picker");
   a.append(detailHeading(projects[docked][1]));
   a.append(node("p","room-picker-intro",el("exhibit-hint").textContent));
@@ -487,17 +493,15 @@ function init(){
  el("browse-exhibits").onclick=showRoomPicker;
  function highlightExhibit(index){
   const o=openBuilding;
-  if(!o||!(o.isPlayroom||o.isStudio||o.isLab||o.isSky||o.isHome))return;
+  if(!o||!(o.isPlayroom||o.isStudio||o.isLab||o.isSky||o.isHome||o.isDeccan))return;
   const next=index??-1;
   if(o.highlight===next)return;
   const last=o.highlight;
   o.props[last]?.setHighlighted?.(false);
   o.buttons[last]?.removeAttribute("data-highlighted");
-  o.controls[last]?.removeAttribute("data-highlighted");
   o.highlight=next;
   o.props[next]?.setHighlighted?.(true);
   o.buttons[next]?.setAttribute("data-highlighted","");
-  o.controls[next]?.setAttribute("data-highlighted","");
  }
  function leaveBuilding(){
   if(!openBuilding||openBuilding.closing)return;
@@ -681,7 +685,7 @@ function init(){
   while(o&&o.userData.exhibitIndex===undefined)o=o.parent;
   return o?.userData.exhibitIndex??null;
  }
- c.addEventListener("click",e=>{const i=pickExhibit(e);if(i!==null){(openBuilding.buttons[i]?.hidden?openBuilding.controls[i]:openBuilding.buttons[i])?.focus({preventScroll:true});openExhibit(i,openBuilding.controls[i])}});
+ c.addEventListener("click",e=>{const i=pickExhibit(e);if(i!==null){const pin=openBuilding.buttons[i];const trigger=pin&&!pin.hidden?pin:el("browse-exhibits");trigger.focus({preventScroll:true});openExhibit(i,trigger);}});
  function refreshExhibitHover(){
   if(mode!=="room"||openBuilding?.closing||dialog.open||directory.open){
    if(c.style.cursor)c.style.cursor="";
@@ -689,7 +693,7 @@ function init(){
   }
   const under=mouseAt?document.elementFromPoint(mouseAt.clientX,mouseAt.clientY):null;
   const pill=under?.closest("[data-exhibit-index]");
-  const focused=document.activeElement?.matches("#exhibits button:focus-visible")?document.activeElement:null;
+  const focused=document.activeElement?.matches("#exhibit-pins button:focus-visible")?document.activeElement:null;
   const onModel=under===c?pickExhibit(mouseAt):null;
   const index=pill?Number(pill.dataset.exhibitIndex):onModel??(focused?Number(focused.dataset.exhibitIndex):null);
   c.style.cursor=onModel===null?"":"pointer";
